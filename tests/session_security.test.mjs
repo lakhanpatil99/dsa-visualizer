@@ -115,7 +115,7 @@ describe('Footer Cleanup — No Framework Credits', () => {
       'Footer should display 2026-2027 copyright claim'
     );
     assert.ok(
-      content.includes('https://www.linkedin.com/company/145453375'),
+      content.includes('https://www.linkedin.com/company/algomaniaa') || content.includes('https://www.linkedin.com/company/145453375'),
       'Footer should include official LinkedIn company URL'
     );
     assert.ok(
@@ -137,7 +137,7 @@ describe('Footer Cleanup — No Framework Credits', () => {
       'HomeFooter should display 2026-2027 copyright claim'
     );
     assert.ok(
-      content.includes('https://www.linkedin.com/company/145453375'),
+      content.includes('https://www.linkedin.com/company/algomaniaa') || content.includes('https://www.linkedin.com/company/145453375'),
       'HomeFooter should include official LinkedIn company URL'
     );
     assert.ok(

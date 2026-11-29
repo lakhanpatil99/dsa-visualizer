@@ -128,7 +128,7 @@ export default function Footer() {
           </div>
           <div className="flex items-center space-x-4">
             <a
-              href="https://www.linkedin.com/company/145453375"
+              href="https://www.linkedin.com/company/algomaniaa/"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="AlgoMania on LinkedIn"
