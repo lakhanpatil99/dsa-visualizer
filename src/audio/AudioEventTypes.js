@@ -9,6 +9,10 @@ export const AudioEventTypes = {
   UI_TOGGLE: 'ui.toggle',
   UI_SUCCESS: 'ui.success',
   UI_PREVIEW: 'ui.preview',
+  UI_BUBBLE_DROP: 'ui.bubbleDrop',
+  UI_BUBBLE_DROP_LIGHT: 'ui.bubbleDropLight',
+  UI_PAGE_ENTER: 'ui.pageEnter',
+  UI_AUTH_SUCCESS: 'ui.authSuccess',
 
   // Sorting Operations
   SORT_COMPARE: 'sorting.compare',

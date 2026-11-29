@@ -98,6 +98,10 @@ export const AudioConfig = {
     [AudioEventTypes.UI_TOGGLE]: 80,
     [AudioEventTypes.UI_SUCCESS]: 150,
     [AudioEventTypes.UI_PREVIEW]: 100,
+    [AudioEventTypes.UI_BUBBLE_DROP]: 120,
+    [AudioEventTypes.UI_BUBBLE_DROP_LIGHT]: 100,
+    [AudioEventTypes.UI_PAGE_ENTER]: 800,
+    [AudioEventTypes.UI_AUTH_SUCCESS]: 500,
 
     [AudioEventTypes.ALGO_COMPLETE]: 300,
     default: 40

@@ -301,7 +301,130 @@ class WebAudioSynthesizer {
     });
   }
 
-  // UI
+  // UI — Premium Bubble-Drop Sounds
+  bubbleDrop(gain = 0.18) {
+    // Satisfying liquid bubble-pop: short frequency sweep with resonant decay
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const dur = 0.16;
+
+      // Primary bubble oscillator — descending sine sweep
+      const osc1 = ctx.createOscillator();
+      const g1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(680, now);
+      osc1.frequency.exponentialRampToValueAtTime(280, now + dur * 0.6);
+      osc1.frequency.exponentialRampToValueAtTime(220, now + dur);
+      g1.gain.setValueAtTime(0.0001, now);
+      g1.gain.linearRampToValueAtTime(gain, now + 0.006);
+      g1.gain.exponentialRampToValueAtTime(gain * 0.4, now + dur * 0.35);
+      g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc1.connect(g1);
+      g1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + dur + 0.02);
+
+      // Harmonic overtone — adds liquid shimmer
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(1360, now);
+      osc2.frequency.exponentialRampToValueAtTime(440, now + dur * 0.5);
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.linearRampToValueAtTime(gain * 0.25, now + 0.004);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.5);
+      osc2.connect(g2);
+      g2.connect(ctx.destination);
+      osc2.start(now);
+      osc2.stop(now + dur * 0.5 + 0.02);
+    } catch (e) {}
+  }
+
+  bubbleDropLight(gain = 0.12) {
+    // Lighter, softer bubble for secondary interactions (modals, dropdowns)
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const dur = 0.10;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+
+  pageEnter(gain = 0.14) {
+    // Subtle ambient page-entry chime — two gentle rising bubbles
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+
+      // First soft bubble
+      const osc1 = ctx.createOscillator();
+      const g1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(400, now);
+      osc1.frequency.exponentialRampToValueAtTime(550, now + 0.08);
+      osc1.frequency.exponentialRampToValueAtTime(480, now + 0.14);
+      g1.gain.setValueAtTime(0.0001, now);
+      g1.gain.linearRampToValueAtTime(gain * 0.7, now + 0.008);
+      g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc1.connect(g1);
+      g1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.16);
+
+      // Second gentle bubble, slightly delayed
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(520, now + 0.07);
+      osc2.frequency.exponentialRampToValueAtTime(700, now + 0.15);
+      osc2.frequency.exponentialRampToValueAtTime(620, now + 0.22);
+      g2.gain.setValueAtTime(0.0001, now + 0.07);
+      g2.gain.linearRampToValueAtTime(gain * 0.55, now + 0.08);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      osc2.connect(g2);
+      g2.connect(ctx.destination);
+      osc2.start(now + 0.07);
+      osc2.stop(now + 0.24);
+    } catch (e) {}
+  }
+
+  authSuccess(gain = 0.2) {
+    // Warm 3-note ascending bubble chime for auth success
+    const notes = [
+      { freq: 523, endFreq: 480, delay: 0 },
+      { freq: 659, endFreq: 620, delay: 80 },
+      { freq: 784, endFreq: 740, delay: 160 }
+    ];
+    notes.forEach(({ freq, endFreq, delay }) => {
+      setTimeout(() => {
+        this.playTone({
+          freq,
+          endFreq,
+          type: 'sine',
+          duration: 0.14,
+          gain: gain * 0.75,
+          attack: 0.006,
+          decay: 0.13
+        });
+      }, delay);
+    });
+  }
+
   uiClick(gain = 0.15) {
     this.playTone({ freq: 900, endFreq: 600, type: 'sine', duration: 0.02, gain, attack: 0.002 });
   }

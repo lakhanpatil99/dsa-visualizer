@@ -135,3 +135,21 @@ test('Audio Engine - AudioEventDispatcher resilience and error isolation', () =>
 
   unsubscribe();
 });
+
+test('Audio Engine - Bubble-drop UI sounds and synthesizers', () => {
+  const bubbleEvents = [
+    AudioEventTypes.UI_BUBBLE_DROP,
+    AudioEventTypes.UI_BUBBLE_DROP_LIGHT,
+    AudioEventTypes.UI_PAGE_ENTER,
+    AudioEventTypes.UI_AUTH_SUCCESS
+  ];
+
+  bubbleEvents.forEach((evt) => {
+    assert.ok(evt, `Event ${evt} must be defined`);
+    const reg = AudioRegistry[evt];
+    assert.ok(reg, `Registry entry for ${evt} must exist`);
+    assert.equal(reg.category, AudioCategories.UI);
+    assert.ok(typeof reg.synthMethod === 'string');
+    assert.ok(AudioConfig.cooldowns[evt] >= 60, `Cooldown for ${evt} should be >= 60ms`);
+  });
+});

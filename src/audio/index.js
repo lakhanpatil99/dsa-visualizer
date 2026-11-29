@@ -10,3 +10,4 @@ export { audioManager, default as AudioManager } from './AudioManager.js';
 export { audioDispatcher, dispatchAudio, default as AudioEventDispatcher } from './AudioEventDispatcher.js';
 export { AudioProvider, useAudio, AudioContext } from './AudioProvider.js';
 export { synthesizer, default as WebAudioSynthesizer } from './WebAudioSynthesizer.js';
+export { useBubbleSound } from './useBubbleSound.js';

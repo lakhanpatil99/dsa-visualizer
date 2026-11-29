@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useAuth } from '../src/contexts/AuthContext';
+import { useBubbleSound } from '../src/audio/useBubbleSound';
 import PublicOnlyRoute from '../src/components/PublicOnlyRoute';
 import Logo from '../src/components/Logo';
 
@@ -21,6 +22,7 @@ export default function Register() {
 
   const router = useRouter();
   const { register, loginWithGoogle } = useAuth();
+  const { bubbleDrop, bubbleDropLight, authSuccess } = useBubbleSound();
 
   const nameId = useId();
   const emailId = useId();
@@ -90,6 +92,7 @@ export default function Register() {
 
     setIsSubmitting(true);
     setServerError('');
+    bubbleDrop();
 
     try {
       const result = await register(
@@ -99,6 +102,7 @@ export default function Register() {
       );
 
       if (result.success) {
+        authSuccess();
         // Fire-and-forget: create pending onboarding event for Brevo welcome email.
         // This NEVER blocks or delays the registration flow.
         try {
@@ -132,10 +136,12 @@ export default function Register() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     setServerError('');
+    bubbleDrop();
 
     try {
       const result = await loginWithGoogle();
       if (result.success) {
+        authSuccess();
         const returnUrl = router.query.returnUrl || '/app';
         router.push(returnUrl);
       } else {
@@ -330,7 +336,10 @@ export default function Register() {
                       />
                       <button
                         type="button"
-                        onClick={() => setShowPassword(!showPassword)}
+                        onClick={() => {
+                          setShowPassword(!showPassword);
+                          bubbleDropLight();
+                        }}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#69665F] hover:text-[#24231F] transition-colors text-xs font-mono font-bold"
                       >
                         {showPassword ? 'Hide' : 'Show'}
@@ -390,7 +399,10 @@ export default function Register() {
                       />
                       <button
                         type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        onClick={() => {
+                          setShowConfirmPassword(!showConfirmPassword);
+                          bubbleDropLight();
+                        }}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#69665F] hover:text-[#24231F] transition-colors text-xs font-mono font-bold"
                       >
                         {showConfirmPassword ? 'Hide' : 'Show'}
@@ -426,6 +438,7 @@ export default function Register() {
                   Already have an account?{' '}
                   <Link
                     href="/login"
+                    onClick={bubbleDropLight}
                     className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                   >
                     Sign in

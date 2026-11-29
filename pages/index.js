@@ -2,6 +2,7 @@ import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useAuth } from '../src/contexts/AuthContext';
+import { useBubbleSound } from '../src/audio/useBubbleSound';
 import HomeHeader from '../src/components/home/HomeHeader';
 import HeroEditorialGraphic from '../src/components/home/HeroEditorialGraphic';
 import FeaturedInteractivePreview from '../src/components/home/FeaturedInteractivePreview';
@@ -10,6 +11,7 @@ import styles from '../styles/home.module.css';
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
+  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
 
   const curriculumIndex = [
     {
@@ -149,12 +151,14 @@ export default function Home() {
                     <>
                       <Link
                         href="/app"
+                        onClick={bubbleDrop}
                         className="px-7 py-3.5 rounded-lg text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] text-center"
                       >
                         Continue Learning →
                       </Link>
                       <Link
                         href="/dashboard"
+                        onClick={bubbleDropLight}
                         className="px-6 py-3.5 rounded-lg text-sm font-semibold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] border border-[#DED9CE] hover:border-[#24231F] transition-all text-center"
                       >
                         View Dashboard
@@ -164,12 +168,14 @@ export default function Home() {
                     <>
                       <a
                         href="#algorithm-index"
+                        onClick={bubbleDrop}
                         className="px-7 py-3.5 rounded-lg text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] text-center"
                       >
                         Explore the Visual Lab
                       </a>
                       <Link
                         href="/register"
+                        onClick={bubbleDrop}
                         className="px-6 py-3.5 rounded-lg text-sm font-semibold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] border border-[#DED9CE] hover:border-[#24231F] transition-all text-center"
                       >
                         Create Your Account
@@ -253,6 +259,7 @@ export default function Home() {
                         <Link
                           key={sub.label}
                           href={sub.href}
+                          onClick={bubbleDropLight}
                           className="text-[11px] font-mono bg-[#F8F5ED] hover:bg-[#F6DDD0] text-[#24231F] px-2.5 py-1 rounded border border-[#DED9CE] transition-colors"
                         >
                           {sub.label}
@@ -265,6 +272,7 @@ export default function Home() {
                   <div className="md:col-span-3 flex md:justify-end">
                     <Link
                       href={item.primaryHref}
+                      onClick={bubbleDrop}
                       className="inline-flex items-center text-xs sm:text-sm font-bold text-[#24231F] hover:text-[#EF592A] group"
                     >
                       <span>Open Visualizer</span>
@@ -408,6 +416,7 @@ export default function Home() {
               {isAuthenticated ? (
                 <Link
                   href="/app"
+                  onClick={bubbleDrop}
                   className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
                 >
                   Continue Learning →
@@ -416,12 +425,14 @@ export default function Home() {
                 <>
                   <Link
                     href="/register"
+                    onClick={bubbleDrop}
                     className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
                     Create Free Account
                   </Link>
                   <Link
                     href="/login"
+                    onClick={bubbleDropLight}
                     className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-transparent hover:bg-[#FFFDF8]/10 text-[#FFFDF8] border border-[#FFFDF8]/40 transition-all"
                   >
                     Sign In

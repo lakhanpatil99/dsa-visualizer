@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { DarkModeContext } from '../../context/ThemeContext';
 import Logo from './Logo';
 import AudioControls from './AudioControls';
+import { useBubbleSound } from '../audio/useBubbleSound';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -13,6 +14,7 @@ export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const router = useRouter();
+  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -52,7 +54,10 @@ export default function Navbar() {
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
+                onClick={() => {
+                  setDropdownOpen(!dropdownOpen);
+                  bubbleDropLight();
+                }}
                 className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center space-x-1.5 ${
                   dropdownOpen
                     ? 'bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD]'
@@ -74,7 +79,10 @@ export default function Navbar() {
                     <Link
                       key={item.label}
                       href={item.href}
-                      onClick={() => setDropdownOpen(false)}
+                      onClick={() => {
+                        setDropdownOpen(false);
+                        bubbleDropLight();
+                      }}
                       className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29] transition-colors group"
                     >
                       <span className="font-semibold group-hover:text-[#EF592A] transition-colors">
@@ -92,6 +100,7 @@ export default function Navbar() {
             {/* Career & Achievement Links */}
             <Link
               href="/internships"
+              onClick={bubbleDropLight}
               className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 isActive('/internships') || router.pathname.startsWith('/internships')
                   ? 'bg-[#28533D] text-[#FFFDF8]'
@@ -103,6 +112,7 @@ export default function Navbar() {
 
             <Link
               href="/competitions"
+              onClick={bubbleDropLight}
               className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 isActive('/competitions')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -114,6 +124,7 @@ export default function Navbar() {
 
             <Link
               href="/certificates"
+              onClick={bubbleDropLight}
               className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 isActive('/certificates') || router.pathname.startsWith('/certificates')
                   ? 'bg-[#28533D] text-[#FFFDF8]'
@@ -125,6 +136,7 @@ export default function Navbar() {
 
             <Link
               href="/certificates/verify"
+              onClick={bubbleDropLight}
               className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 router.pathname.startsWith('/certificates/verify')
                   ? 'bg-[#E4E9DD] text-[#28533D]'
@@ -137,6 +149,7 @@ export default function Navbar() {
             {/* Direct Links */}
             <Link
               href="/algorithms"
+              onClick={bubbleDropLight}
               className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 isActive('/algorithms')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -148,6 +161,7 @@ export default function Navbar() {
 
             <Link
               href="/compare"
+              onClick={bubbleDropLight}
               className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 isActive('/compare')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -159,6 +173,7 @@ export default function Navbar() {
 
             <Link
               href="/graphs/route-lab"
+              onClick={bubbleDropLight}
               className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${
                 isActive('/graphs/route-lab')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -176,7 +191,10 @@ export default function Navbar() {
 
             {/* Dark Mode Toggle */}
             <button
-              onClick={toggleDarkMode}
+              onClick={() => {
+                toggleDarkMode();
+                bubbleDropLight();
+              }}
               className="p-2 rounded-lg text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8] hover:bg-[#EAE5D8] dark:hover:bg-[#272622] transition-colors"
               title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               aria-label="Toggle dark mode"
@@ -188,6 +206,7 @@ export default function Navbar() {
               <div className="hidden sm:flex items-center space-x-2">
                 <Link
                   href="/dashboard"
+                  onClick={bubbleDropLight}
                   className={`px-3.5 py-2 rounded-lg text-xs font-mono font-bold transition-colors ${
                     isActive('/dashboard')
                       ? 'bg-[#24231F] text-[#FFFDF8]'
@@ -198,12 +217,16 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/app"
+                  onClick={bubbleDrop}
                   className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
                 >
                   Workspace
                 </Link>
                 <button
-                  onClick={logout}
+                  onClick={() => {
+                    bubbleDropLight();
+                    logout();
+                  }}
                   className="px-3 py-1.5 rounded-lg text-xs font-mono text-[#69665F] dark:text-[#A09D95] hover:text-red-600 transition-colors"
                 >
                   Sign Out
@@ -213,12 +236,14 @@ export default function Navbar() {
               <div className="hidden sm:flex items-center space-x-2">
                 <Link
                   href="/login"
+                  onClick={bubbleDropLight}
                   className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#24231F] dark:text-[#EAE7DF] hover:text-[#EF592A] transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/register"
+                  onClick={bubbleDrop}
                   className="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
                 >
                   Get Started
@@ -228,7 +253,10 @@ export default function Navbar() {
 
             {/* Mobile Menu Button */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => {
+                setMobileMenuOpen(!mobileMenuOpen);
+                bubbleDropLight();
+              }}
               className="lg:hidden p-2 rounded-lg text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]"
               aria-label="Open mobile menu"
             >

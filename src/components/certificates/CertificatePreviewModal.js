@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
+import { useBubbleSound } from '../../audio/useBubbleSound';
 import { getCertificateTheme } from '../../../lib/certificates/certificateThemes.js';
 import { CERTIFICATE_LAYOUT } from '../../../lib/certificates/certificateLayout.js';
 import {
@@ -240,6 +241,7 @@ export default function CertificatePreviewModal({
   const [downloadState, setDownloadState] = useState('idle'); // 'idle' | 'generating' | 'success' | 'error'
   const [downloadStatusText, setDownloadStatusText] = useState('');
   const containerRef = useRef(null);
+  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
 
   const isRevoked = mode === 'REVOKED' || certificate?.status === 'REVOKED';
   const isIssued = mode === 'ISSUED' && !isRevoked;
@@ -252,6 +254,7 @@ export default function CertificatePreviewModal({
 
   const handleDownloadClick = async () => {
     if (downloadState === 'generating' || !onDownload || !certificate) return;
+    bubbleDrop();
     setDownloadState('generating');
     setDownloadStatusText('Generating verified PDF...');
     try {
@@ -429,7 +432,10 @@ export default function CertificatePreviewModal({
                 )}
                 {onShare && (
                   <button
-                    onClick={() => onShare(certificate)}
+                    onClick={() => {
+                      bubbleDropLight();
+                      onShare(certificate);
+                    }}
                     className="hidden sm:inline-block px-3.5 py-1.5 border border-[#28533D]/30 text-[#28533D] dark:text-[#A8C8AE] rounded-xl text-xs font-semibold hover:bg-[#E4E9DD]/60 transition-colors cursor-pointer"
                   >
                     Share Credential ↗
@@ -460,7 +466,10 @@ export default function CertificatePreviewModal({
             )}
 
             <button
-              onClick={onClose}
+              onClick={() => {
+                bubbleDropLight();
+                if (onClose) onClose();
+              }}
               className="p-1.5 text-[#69665F] hover:text-[#24231F] dark:hover:text-[#FFFDF8] rounded-lg text-lg transition-colors cursor-pointer ml-1"
               aria-label="Close modal"
             >
