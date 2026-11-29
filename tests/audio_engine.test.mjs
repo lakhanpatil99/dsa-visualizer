@@ -172,7 +172,7 @@ test('Audio Engine - Page entry lifecycle, pending state and deconfliction', asy
       closest: (sel) => (sel.includes('button') ? true : null)
     }
   };
-  audioManager.handleUserActivation(mockButtonEvent);
+  await audioManager.handleUserActivation(mockButtonEvent);
   assert.equal(audioManager.pendingEntrySound, false, 'Pending entry sound must be cleared');
   assert.equal(audioManager.hasPlayedEntrySound, true, 'Marked as played to prevent duplicate');
 
@@ -184,6 +184,6 @@ test('Audio Engine - Page entry lifecycle, pending state and deconfliction', asy
       closest: () => null
     }
   };
-  audioManager.handleUserActivation(mockBackgroundEvent);
+  await audioManager.handleUserActivation(mockBackgroundEvent);
   assert.equal(audioManager.pendingEntrySound, false, 'Pending entry sound must be cleared after activation');
 });

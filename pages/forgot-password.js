@@ -11,7 +11,7 @@ export default function ForgotPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
   const { forgotPassword } = useAuth();
-  const { bubbleDrop, bubbleDropLight, authSuccess } = useBubbleSound();
+  const { bubbleDrop } = useBubbleSound();
   const emailId = useId();
 
   const handleSubmit = async (e) => {
@@ -134,7 +134,6 @@ export default function ForgotPassword() {
                 Remember your password?{' '}
                 <Link
                   href="/login"
-                  onClick={bubbleDropLight}
                   className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                 >
                   Return to sign in

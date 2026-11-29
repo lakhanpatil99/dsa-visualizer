@@ -43,9 +43,8 @@ class AudioManager {
   async triggerPageEntry({ isRouteChange = false } = {}) {
     if (!this.isClient() || !this.prefs.soundEnabled) return;
 
+    // Ordinary in-app client route changes are silent (clean and minimal UX)
     if (isRouteChange) {
-      // Client-side route transition within active application
-      this.play(AudioEventTypes.UI_PAGE_ENTER, { force: true });
       return;
     }
 
@@ -60,7 +59,7 @@ class AudioManager {
         this.isUnlocked = true;
         this.hasPlayedEntrySound = true;
         this.pendingEntrySound = false;
-        this.play(AudioEventTypes.UI_PAGE_ENTER, { force: true, priority: true });
+        this.play(AudioEventTypes.UI_BUBBLE_DROP, { force: true, priority: true });
       } else {
         // Scenario B: Autoplay blocked — register safe pending entry sound
         this.pendingEntrySound = true;
@@ -71,12 +70,13 @@ class AudioManager {
   }
 
   // Handle first user gesture with smart deconfliction
-  handleUserActivation(event) {
-    this.unlock();
+  async handleUserActivation(event) {
+    const wasPending = this.pendingEntrySound;
+    this.pendingEntrySound = false;
+    await synthesizer.resumeContext();
+    this.isUnlocked = true;
 
-    if (this.pendingEntrySound) {
-      this.pendingEntrySound = false;
-
+    if (wasPending) {
       // Smart Deconfliction:
       // If user clicked a button/link/interactive element, that element triggers its own sound.
       // Suppress the entry sound to prevent an unpleasant double-play clash!
@@ -88,7 +88,7 @@ class AudioManager {
 
       if (!isInteractiveElement && !this.hasPlayedEntrySound && this.prefs.soundEnabled) {
         this.hasPlayedEntrySound = true;
-        this.play(AudioEventTypes.UI_PAGE_ENTER, { force: true, priority: true });
+        this.play(AudioEventTypes.UI_BUBBLE_DROP, { force: true, priority: true });
       } else {
         // Discard pending entry sound since user activated an explicit action
         this.hasPlayedEntrySound = true;

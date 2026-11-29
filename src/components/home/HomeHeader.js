@@ -6,7 +6,7 @@ import Logo from '../Logo';
 
 export default function HomeHeader() {
   const { user, isAuthenticated } = useAuth();
-  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
+  const { bubbleDrop } = useBubbleSound();
 
   return (
     <header className="w-full bg-[#F8F5ED] border-b border-[#DED9CE] sticky top-0 z-50">
@@ -18,7 +18,6 @@ export default function HomeHeader() {
         <nav className="flex items-center space-x-3 sm:space-x-6">
           <a
             href="#algorithm-index"
-            onClick={bubbleDropLight}
             className="text-xs sm:text-sm font-medium text-[#69665F] hover:text-[#24231F] transition-colors hidden md:inline-block"
           >
             Explore Curriculum
@@ -26,7 +25,6 @@ export default function HomeHeader() {
 
           <a
             href="#interactive-preview"
-            onClick={bubbleDropLight}
             className="text-xs sm:text-sm font-medium text-[#69665F] hover:text-[#24231F] transition-colors hidden lg:inline-block"
           >
             Live Demo
@@ -34,7 +32,6 @@ export default function HomeHeader() {
 
           <Link
             href="/certificates/verify"
-            onClick={bubbleDropLight}
             className="inline-flex items-center rounded-lg border border-[#28533D]/25 px-2.5 sm:px-3 py-2 text-[10px] sm:text-sm font-semibold text-[#28533D] hover:bg-[#E4E9DD] transition-colors"
           >
             Verify Certificate
@@ -44,7 +41,6 @@ export default function HomeHeader() {
             <div className="flex items-center space-x-3 sm:space-x-4">
               <Link
                 href="/dashboard"
-                onClick={bubbleDropLight}
                 className="text-xs sm:text-sm font-medium text-[#69665F] hover:text-[#24231F] transition-colors hidden sm:inline-block"
               >
                 Dashboard
@@ -62,7 +58,6 @@ export default function HomeHeader() {
             <div className="flex items-center space-x-2 sm:space-x-4">
               <Link
                 href="/login"
-                onClick={bubbleDropLight}
                 className="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#24231F] hover:text-[#EF592A] transition-colors"
               >
                 Sign In

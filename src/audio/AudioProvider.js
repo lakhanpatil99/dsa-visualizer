@@ -21,25 +21,27 @@ export function AudioProvider({ children }) {
     });
 
     // Auto-unlock Web Audio & resolve pending entry sounds on first user interaction
+    const activationEvents = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'];
+
     const handleFirstInteraction = (event) => {
       audioManager.handleUserActivation(event);
-      window.removeEventListener('click', handleFirstInteraction, true);
-      window.removeEventListener('keydown', handleFirstInteraction, true);
-      window.removeEventListener('touchstart', handleFirstInteraction, true);
+      activationEvents.forEach((ev) => {
+        window.removeEventListener(ev, handleFirstInteraction, true);
+      });
     };
 
-    window.addEventListener('click', handleFirstInteraction, { passive: true, capture: true });
-    window.addEventListener('keydown', handleFirstInteraction, { passive: true, capture: true });
-    window.addEventListener('touchstart', handleFirstInteraction, { passive: true, capture: true });
+    activationEvents.forEach((ev) => {
+      window.addEventListener(ev, handleFirstInteraction, { passive: true, capture: true });
+    });
 
     // Initial page entry sound probe (Scenario A: autoplay, or Scenario B: queue pending)
     audioManager.triggerPageEntry({ isRouteChange: false });
 
     return () => {
       unsubscribe();
-      window.removeEventListener('click', handleFirstInteraction, true);
-      window.removeEventListener('keydown', handleFirstInteraction, true);
-      window.removeEventListener('touchstart', handleFirstInteraction, true);
+      activationEvents.forEach((ev) => {
+        window.removeEventListener(ev, handleFirstInteraction, true);
+      });
     };
   }, []);
 

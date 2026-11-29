@@ -18,7 +18,7 @@ export default function Login() {
 
   const router = useRouter();
   const { login, loginWithGoogle } = useAuth();
-  const { bubbleDrop, bubbleDropLight, authSuccess } = useBubbleSound();
+  const { bubbleDrop, authSuccess } = useBubbleSound();
 
   const emailId = useId();
   const passwordId = useId();
@@ -239,7 +239,6 @@ export default function Login() {
                       </label>
                       <Link
                         href="/forgot-password"
-                        onClick={bubbleDropLight}
                         className="text-xs font-medium text-[#EF592A] hover:text-[#d64b20] transition-colors"
                       >
                         Forgot password?
@@ -261,7 +260,6 @@ export default function Login() {
                         type="button"
                         onClick={() => {
                           setShowPassword(!showPassword);
-                          bubbleDropLight();
                         }}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#69665F] hover:text-[#24231F] transition-colors text-xs font-mono font-bold"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -295,7 +293,6 @@ export default function Login() {
                   Don&apos;t have an account?{' '}
                   <Link
                     href="/register"
-                    onClick={bubbleDropLight}
                     className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                   >
                     Create account

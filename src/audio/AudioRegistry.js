@@ -40,21 +40,21 @@ export const AudioRegistry = {
   [AudioEventTypes.UI_BUBBLE_DROP]: {
     id: AudioEventTypes.UI_BUBBLE_DROP,
     category: AudioCategories.UI,
-    assetPath: '/audio/sfx/ui/click.wav',
+    assetPath: '/audio/sfx/ui/bubble_drop.wav',
     synthMethod: 'bubbleDrop',
     label: 'Bubble Drop'
   },
   [AudioEventTypes.UI_BUBBLE_DROP_LIGHT]: {
     id: AudioEventTypes.UI_BUBBLE_DROP_LIGHT,
     category: AudioCategories.UI,
-    assetPath: '/audio/sfx/ui/click.wav',
+    assetPath: '/audio/sfx/ui/bubble_drop.wav',
     synthMethod: 'bubbleDropLight',
     label: 'Bubble Drop Light'
   },
   [AudioEventTypes.UI_PAGE_ENTER]: {
     id: AudioEventTypes.UI_PAGE_ENTER,
     category: AudioCategories.UI,
-    assetPath: '/audio/sfx/ui/preview.wav',
+    assetPath: '/audio/sfx/ui/bubble_drop.wav',
     synthMethod: 'pageEnter',
     label: 'Page Enter'
   },

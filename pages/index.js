@@ -11,7 +11,7 @@ import styles from '../styles/home.module.css';
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
-  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
+  const { bubbleDrop } = useBubbleSound();
 
   const curriculumIndex = [
     {
@@ -158,7 +158,6 @@ export default function Home() {
                       </Link>
                       <Link
                         href="/dashboard"
-                        onClick={bubbleDropLight}
                         className="px-6 py-3.5 rounded-lg text-sm font-semibold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] border border-[#DED9CE] hover:border-[#24231F] transition-all text-center"
                       >
                         View Dashboard
@@ -259,7 +258,6 @@ export default function Home() {
                         <Link
                           key={sub.label}
                           href={sub.href}
-                          onClick={bubbleDropLight}
                           className="text-[11px] font-mono bg-[#F8F5ED] hover:bg-[#F6DDD0] text-[#24231F] px-2.5 py-1 rounded border border-[#DED9CE] transition-colors"
                         >
                           {sub.label}
@@ -272,7 +270,6 @@ export default function Home() {
                   <div className="md:col-span-3 flex md:justify-end">
                     <Link
                       href={item.primaryHref}
-                      onClick={bubbleDrop}
                       className="inline-flex items-center text-xs sm:text-sm font-bold text-[#24231F] hover:text-[#EF592A] group"
                     >
                       <span>Open Visualizer</span>
@@ -379,7 +376,7 @@ export default function Home() {
                     placeholder="Enter credential reference"
                     className="w-full rounded-xl border border-[#CFC9BC] bg-white px-4 py-3 text-sm font-mono uppercase text-[#24231F] outline-none focus:border-[#28533D] focus:ring-2 focus:ring-[#28533D]/15"
                   />
-                  <button type="submit" className="w-full rounded-xl bg-[#28533D] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1F4230]">
+                  <button type="submit" onClick={bubbleDrop} className="w-full rounded-xl bg-[#28533D] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1F4230]">
                     Verify Credential →
                   </button>
                   <p className="text-[11px] leading-relaxed text-[#888276]">
@@ -432,7 +429,6 @@ export default function Home() {
                   </Link>
                   <Link
                     href="/login"
-                    onClick={bubbleDropLight}
                     className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-transparent hover:bg-[#FFFDF8]/10 text-[#FFFDF8] border border-[#FFFDF8]/40 transition-all"
                   >
                     Sign In

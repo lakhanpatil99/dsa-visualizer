@@ -241,7 +241,7 @@ export default function CertificatePreviewModal({
   const [downloadState, setDownloadState] = useState('idle'); // 'idle' | 'generating' | 'success' | 'error'
   const [downloadStatusText, setDownloadStatusText] = useState('');
   const containerRef = useRef(null);
-  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
+  const { bubbleDrop } = useBubbleSound();
 
   const isRevoked = mode === 'REVOKED' || certificate?.status === 'REVOKED';
   const isIssued = mode === 'ISSUED' && !isRevoked;
@@ -432,10 +432,7 @@ export default function CertificatePreviewModal({
                 )}
                 {onShare && (
                   <button
-                    onClick={() => {
-                      bubbleDropLight();
-                      onShare(certificate);
-                    }}
+                    onClick={() => onShare(certificate)}
                     className="hidden sm:inline-block px-3.5 py-1.5 border border-[#28533D]/30 text-[#28533D] dark:text-[#A8C8AE] rounded-xl text-xs font-semibold hover:bg-[#E4E9DD]/60 transition-colors cursor-pointer"
                   >
                     Share Credential ↗
@@ -466,10 +463,7 @@ export default function CertificatePreviewModal({
             )}
 
             <button
-              onClick={() => {
-                bubbleDropLight();
-                if (onClose) onClose();
-              }}
+              onClick={onClose}
               className="p-1.5 text-[#69665F] hover:text-[#24231F] dark:hover:text-[#FFFDF8] rounded-lg text-lg transition-colors cursor-pointer ml-1"
               aria-label="Close modal"
             >

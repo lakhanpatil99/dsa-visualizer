@@ -57,7 +57,7 @@ function Detail({ label, value, isMono = false }) {
 export default function CertificateVerificationPage({ certificateId, verificationStatus, certificate }) {
   const [isRetrying, setIsRetrying] = useState(false);
   const [enteredId, setEnteredId] = useState(certificateId || '');
-  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
+  const { bubbleDrop } = useBubbleSound();
 
   const isValid = verificationStatus === 'VALID' && certificate;
   const isRevoked = verificationStatus === 'REVOKED' && certificate;
@@ -195,7 +195,6 @@ export default function CertificateVerificationPage({ certificateId, verificatio
             <div className="mt-5 flex flex-col sm:flex-row justify-center gap-3">
               <Link
                 href="/certificates/verify"
-                onClick={bubbleDropLight}
                 className="rounded-xl bg-[#28533D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1F4230] transition-colors"
               >
                 Try another ID

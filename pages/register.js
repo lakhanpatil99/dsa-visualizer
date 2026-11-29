@@ -22,7 +22,7 @@ export default function Register() {
 
   const router = useRouter();
   const { register, loginWithGoogle } = useAuth();
-  const { bubbleDrop, bubbleDropLight, authSuccess } = useBubbleSound();
+  const { bubbleDrop, authSuccess } = useBubbleSound();
 
   const nameId = useId();
   const emailId = useId();
@@ -338,7 +338,6 @@ export default function Register() {
                         type="button"
                         onClick={() => {
                           setShowPassword(!showPassword);
-                          bubbleDropLight();
                         }}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#69665F] hover:text-[#24231F] transition-colors text-xs font-mono font-bold"
                       >
@@ -401,7 +400,6 @@ export default function Register() {
                         type="button"
                         onClick={() => {
                           setShowConfirmPassword(!showConfirmPassword);
-                          bubbleDropLight();
                         }}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#69665F] hover:text-[#24231F] transition-colors text-xs font-mono font-bold"
                       >
@@ -438,7 +436,6 @@ export default function Register() {
                   Already have an account?{' '}
                   <Link
                     href="/login"
-                    onClick={bubbleDropLight}
                     className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                   >
                     Sign in
