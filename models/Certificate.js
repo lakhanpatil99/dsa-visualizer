@@ -93,7 +93,7 @@ const CertificateSchema = new mongoose.Schema({
   },
   founderTitle: {
     type: String,
-    default: 'Founder, AlgoMania'
+    default: 'Founder & CEO'
   },
   verificationUrl: {
     type: String,

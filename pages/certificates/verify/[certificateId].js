@@ -125,7 +125,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
                 <Detail label="Issue date" value={formatDate(certificate.issueDate)} />
                 <Detail label="Program start" value={formatDate(certificate.startDate)} />
                 <Detail label="Completion date" value={formatDate(certificate.endDate)} />
-                <Detail label="Issued by" value={certificate.founderTitle || 'Founder, AlgoMania'} />
+                <Detail label="Issued by" value={certificate.founderTitle || 'Founder & CEO'} />
               </div>
 
               <div className="mt-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#DED9CE] pt-5">

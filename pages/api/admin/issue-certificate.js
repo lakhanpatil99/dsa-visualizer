@@ -193,7 +193,7 @@ async function handler(req, res) {
     issueDate: new Date(),
     status: 'VALID',
     founderName: 'Lakhansing Patil',
-    founderTitle: 'Founder, AlgoMania',
+    founderTitle: 'Founder & CEO',
     verificationUrl,
     metadata: {
       issuedByAdmin: req.user.email,

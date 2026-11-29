@@ -144,27 +144,69 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     assert.match(downloadApi, /getCachedPdf/);
   });
 
-  it('PdfCertificateGenerator and CERTIFICATE_LAYOUT eliminate vertical dead space and prevent footer collision', () => {
+  it('PdfCertificateGenerator and CERTIFICATE_LAYOUT eliminate vertical dead space and prevent footer collision with enhanced seal', () => {
     const layoutModule = read('lib/certificates/certificateLayout.js');
     const generatorCode = read('lib/certificates/PdfCertificateGenerator.js');
 
     // Layout specifications prevent footer collision
     assert.match(layoutModule, /centerY:\s*140/);
     assert.match(layoutModule, /boxY:\s*250/);
-    assert.match(layoutModule, /outerRadius:\s*44/);
+    assert.match(layoutModule, /outerRadius:\s*54/);
 
     // Laurel SVG inversion math: options.y = sealCenterY + 50 * scale ensures laurels sit inside medallion
     assert.match(generatorCode, /sealCenterY\s*\+\s*50\s*\*\s*laurelScale/);
 
-    // Clearance from bottom of medallion (140 - 44 = 96) to footnote (44) is 52pt > 40pt safe margin
-    const sealBottomY = 140 - 44;
+    // Clearance from bottom of enhanced medallion (140 - 54 = 86) to footnote (44) is 42pt > 40pt safe margin
+    const sealBottomY = 140 - 54;
     const footnoteY = 44;
     const clearance = sealBottomY - footnoteY;
     assert.ok(clearance >= 40, `Clearance between seal bottom and footnote (${clearance}pt) must be at least 40pt`);
 
-    // Clearance between plaque box bottom (250) and top of seal (140 + 44 = 184) is 66pt (balanced, non-excessive)
-    const plaqueToSealGap = 250 - (140 + 44);
+    // Clearance between plaque box bottom (250) and top of enhanced seal (140 + 54 = 194) is 56pt (balanced, non-excessive)
+    const plaqueToSealGap = 250 - (140 + 54);
     assert.ok(plaqueToSealGap <= 100, `Gap between plaque and seal (${plaqueToSealGap}pt) must not have excessive empty void`);
     assert.ok(plaqueToSealGap >= 40, `Gap between plaque and seal (${plaqueToSealGap}pt) must preserve comfortable breathing space`);
+  });
+
+  it('enforces exact bottom quad arrangement: QR -> Om (CTO) -> Seal (20-25% Larger) -> Lakhansing (Founder & CEO)', () => {
+    const layoutModule = read('lib/certificates/certificateLayout.js');
+    const generatorCode = read('lib/certificates/PdfCertificateGenerator.js');
+    const modalCode = read('src/components/certificates/CertificatePreviewModal.js');
+    const htmlPreviewCode = read('scripts/generate_html_previews.mjs');
+
+    // 1. Central Layout coordinates enforce left-to-right ordering
+    assert.match(layoutModule, /signatoryLeft:\s*\{[^}]*x:\s*224/);
+    assert.match(layoutModule, /seal:\s*\{[^}]*centerX:\s*492/);
+    assert.match(layoutModule, /signatoryRight:\s*\{[^}]*x:\s*646/);
+
+    // 2. Exact official signatory names
+    assert.match(layoutModule, /name:\s*'Om Dandagvhal'/);
+    assert.match(layoutModule, /name:\s*'Lakhansing Patil'/);
+
+    // 3. Exact official designations (no old designations retained)
+    assert.match(layoutModule, /title:\s*'Chief Technology Officer \(CTO\)'/);
+    assert.match(layoutModule, /title:\s*'Founder & CEO'/);
+    assert.doesNotMatch(layoutModule, /Managing Director/);
+    assert.doesNotMatch(layoutModule, /Founder, AlgoMania/);
+
+    // 4. PDF generator implements exact left-to-right order and designations
+    assert.match(generatorCode, /Chief Technology Officer \(CTO\)/);
+    assert.match(generatorCode, /Founder & CEO/);
+    assert.doesNotMatch(generatorCode, /Managing Director/);
+    assert.doesNotMatch(generatorCode, /Founder, AlgoMania/);
+
+    // 5. Browser Preview Modal implements exact four-element horizontal order and 20-25% larger seal
+    assert.match(modalCode, /Chief Technology Officer \(CTO\)/);
+    assert.match(modalCode, /Founder &amp; CEO/);
+    assert.match(modalCode, /w-\[118px\]\s+h-\[118px\]/);
+    assert.doesNotMatch(modalCode, /Managing Director/);
+    assert.doesNotMatch(modalCode, /Founder, AlgoMania/);
+
+    // 6. HTML Previews script implements exact quad and 20-25% larger seal
+    assert.match(htmlPreviewCode, /Chief Technology Officer \(CTO\)/);
+    assert.match(htmlPreviewCode, /Founder &amp; CEO/);
+    assert.match(htmlPreviewCode, /width:\s*118px;\s*height:\s*118px;/);
+    assert.doesNotMatch(htmlPreviewCode, /Managing Director/);
+    assert.doesNotMatch(htmlPreviewCode, /Founder, AlgoMania/);
   });
 });
