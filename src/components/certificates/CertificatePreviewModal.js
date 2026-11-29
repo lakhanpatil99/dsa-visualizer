@@ -639,13 +639,13 @@ export default function CertificatePreviewModal({
                   </div>
                 </div>
 
-                {/* 5. Bottom Section: QR -> Om Dandagvhal (CTO) -> Seal (20-25% Larger) -> Lakhansing Patil (Founder & CEO) */}
+                {/* 5. Bottom Triad: QR (Left), Centered Medallion, Dual Signatures (Right: Om + Lakhansing) */}
                 <div
-                  className="relative flex items-center justify-between pt-2 border-t px-4 sm:px-6"
+                  className="relative flex items-center justify-between pt-2 border-t px-2"
                   style={{ borderColor: `${theme.colors.secondary}50` }}
                 >
-                  {/* 1. Far Left: QR Code */}
-                  <div className="flex flex-col items-start pl-1 shrink-0">
+                  {/* Left: QR Code */}
+                  <div className="flex flex-col items-start pl-2 shrink-0">
                     {qrDataUrl && (
                       <img
                         src={qrDataUrl}
@@ -665,61 +665,66 @@ export default function CertificatePreviewModal({
                     </span>
                   </div>
 
-                  {/* 2. Middle-Left: Signatory 1 — Om Dandagvhal (Chief Technology Officer (CTO)) */}
-                  <div className="flex flex-col items-center w-28 shrink-0">
-                    <div className="relative flex items-end justify-center w-28 h-16">
-                      <img
-                        src="/om_dandagvhalsignature.png"
-                        alt="Chief Technology Officer Signature"
-                        className="h-16 w-auto max-w-[100px] object-contain -mb-2"
+                  {/* Center: Distinct Vector Medallion (Absolute Center for Perfect Symmetry) */}
+                  <div className="absolute left-1/2 -translate-x-1/2 flex justify-center pointer-events-none">
+                    <div className="pointer-events-auto">
+                      <CertificateMedallionSvg
+                        theme={theme}
+                        milestoneCount={certificate.milestoneCount}
+                        isIssued={isIssued}
                       />
                     </div>
-                    <div
-                      className="w-28 h-px mb-1"
-                      style={{ backgroundColor: theme.colors.primary }}
-                    />
-                    <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
-                      Om Dandagvhal
-                    </span>
-                    <span
-                      className="text-[10px] font-mono text-center whitespace-nowrap"
-                      style={{ color: theme.colors.primary }}
-                    >
-                      Chief Technology Officer (CTO)
-                    </span>
                   </div>
 
-                  {/* 3. Middle-Right: Enhanced Official Achievement Seal (20–25% Larger) */}
-                  <div className="flex justify-center items-center shrink-0">
-                    <CertificateMedallionSvg
-                      theme={theme}
-                      milestoneCount={certificate.milestoneCount}
-                      isIssued={isIssued}
-                    />
-                  </div>
-
-                  {/* 4. Far Right: Signatory 2 — Lakhansing Patil (Founder & CEO) */}
-                  <div className="flex flex-col items-center w-28 shrink-0 pr-1">
-                    <div className="relative flex items-end justify-center w-28 h-16">
-                      <img
-                        src="/LakhansingSignature.png"
-                        alt="Founder Signature"
-                        className="h-16 w-auto max-w-[100px] object-contain -mb-2"
+                  {/* Right: Dual Signatures (Om Dandagvhal beside Lakhansing Patil) */}
+                  <div className="flex items-end justify-end space-x-6 sm:space-x-7 pr-2 shrink-0">
+                    {/* Signatory 1: Om Dandagvhal (Chief Technology Officer (CTO)) - Substantially enlarged */}
+                    <div className="flex flex-col items-center w-28">
+                      <div className="relative flex items-end justify-center w-28 h-16 overflow-visible">
+                        <img
+                          src="/om_dandagvhalsignature.png"
+                          alt="Chief Technology Officer Signature"
+                          className="h-28 w-auto max-w-none object-contain -mb-6"
+                        />
+                      </div>
+                      <div
+                        className="w-28 h-px mb-1"
+                        style={{ backgroundColor: theme.colors.primary }}
                       />
+                      <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
+                        Om Dandagvhal
+                      </span>
+                      <span
+                        className="text-[10px] font-mono text-center whitespace-nowrap"
+                        style={{ color: theme.colors.primary }}
+                      >
+                        Chief Technology Officer (CTO)
+                      </span>
                     </div>
-                    <div
-                      className="w-28 h-px mb-1"
-                      style={{ backgroundColor: theme.colors.primary }}
-                    />
-                    <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
-                      Lakhansing Patil
-                    </span>
-                    <span
-                      className="text-[10px] font-mono text-center whitespace-nowrap"
-                      style={{ color: theme.colors.primary }}
-                    >
-                      Founder &amp; CEO
-                    </span>
+
+                    {/* Signatory 2: Lakhansing Patil (Founder & CEO) */}
+                    <div className="flex flex-col items-center w-28">
+                      <div className="relative flex items-end justify-center w-28 h-16">
+                        <img
+                          src="/LakhansingSignature.png"
+                          alt="Founder Signature"
+                          className="h-16 w-auto max-w-[100px] object-contain -mb-2"
+                        />
+                      </div>
+                      <div
+                        className="w-28 h-px mb-1"
+                        style={{ backgroundColor: theme.colors.primary }}
+                      />
+                      <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
+                        Lakhansing Patil
+                      </span>
+                      <span
+                        className="text-[10px] font-mono text-center whitespace-nowrap"
+                        style={{ color: theme.colors.primary }}
+                      >
+                        Founder &amp; CEO
+                      </span>
+                    </div>
                   </div>
                 </div>
 

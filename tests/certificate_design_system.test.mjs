@@ -168,41 +168,47 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     assert.ok(plaqueToSealGap >= 40, `Gap between plaque and seal (${plaqueToSealGap}pt) must preserve comfortable breathing space`);
   });
 
-  it('enforces exact bottom quad arrangement: QR -> Om (CTO) -> Seal (20-25% Larger) -> Lakhansing (Founder & CEO)', () => {
+  it('enforces exact bottom triad arrangement: QR -> Centered Seal -> Dual Signatures (Enlarged Om CTO + Lakhansing Founder & CEO)', () => {
     const layoutModule = read('lib/certificates/certificateLayout.js');
     const generatorCode = read('lib/certificates/PdfCertificateGenerator.js');
     const modalCode = read('src/components/certificates/CertificatePreviewModal.js');
     const htmlPreviewCode = read('scripts/generate_html_previews.mjs');
 
-    // 1. Central Layout coordinates enforce left-to-right ordering
-    assert.match(layoutModule, /signatoryLeft:\s*\{[^}]*x:\s*224/);
-    assert.match(layoutModule, /seal:\s*\{[^}]*centerX:\s*492/);
-    assert.match(layoutModule, /signatoryRight:\s*\{[^}]*x:\s*646/);
+    // 1. Central Layout coordinates enforce QR-left, seal-center, dual signatures-right
+    assert.match(layoutModule, /qr:\s*\{[^}]*x:\s*68/);
+    assert.match(layoutModule, /seal:\s*\{[^}]*centerX:\s*420\.94/);
+    assert.match(layoutModule, /signatoryLeft:\s*\{[^}]*x:\s*512/);
+    assert.match(layoutModule, /signatoryRight:\s*\{[^}]*x:\s*654/);
 
-    // 2. Exact official signatory names
+    // 2. Om's signature is significantly enlarged to match Lakhansing's visual weight
+    assert.match(layoutModule, /signatoryLeft:\s*\{[^}]*width:\s*136/);
+    assert.match(modalCode, /h-28\s+w-auto/);
+    assert.match(htmlPreviewCode, /height:\s*82px/);
+
+    // 3. Exact official signatory names
     assert.match(layoutModule, /name:\s*'Om Dandagvhal'/);
     assert.match(layoutModule, /name:\s*'Lakhansing Patil'/);
 
-    // 3. Exact official designations (no old designations retained)
+    // 4. Exact official designations (no old designations retained)
     assert.match(layoutModule, /title:\s*'Chief Technology Officer \(CTO\)'/);
     assert.match(layoutModule, /title:\s*'Founder & CEO'/);
     assert.doesNotMatch(layoutModule, /Managing Director/);
     assert.doesNotMatch(layoutModule, /Founder, AlgoMania/);
 
-    // 4. PDF generator implements exact left-to-right order and designations
+    // 5. PDF generator implements exact triad order and designations
     assert.match(generatorCode, /Chief Technology Officer \(CTO\)/);
     assert.match(generatorCode, /Founder & CEO/);
     assert.doesNotMatch(generatorCode, /Managing Director/);
     assert.doesNotMatch(generatorCode, /Founder, AlgoMania/);
 
-    // 5. Browser Preview Modal implements exact four-element horizontal order and 20-25% larger seal
+    // 6. Browser Preview Modal implements exact dual signatures on right and enlarged seal
     assert.match(modalCode, /Chief Technology Officer \(CTO\)/);
     assert.match(modalCode, /Founder &amp; CEO/);
     assert.match(modalCode, /w-\[118px\]\s+h-\[118px\]/);
     assert.doesNotMatch(modalCode, /Managing Director/);
     assert.doesNotMatch(modalCode, /Founder, AlgoMania/);
 
-    // 6. HTML Previews script implements exact quad and 20-25% larger seal
+    // 7. HTML Previews script implements exact triad and enlarged seal
     assert.match(htmlPreviewCode, /Chief Technology Officer \(CTO\)/);
     assert.match(htmlPreviewCode, /Founder &amp; CEO/);
     assert.match(htmlPreviewCode, /width:\s*118px;\s*height:\s*118px;/);

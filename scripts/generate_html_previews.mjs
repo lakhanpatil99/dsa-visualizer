@@ -129,25 +129,17 @@ async function renderCertificateCard(cert) {
           <span>Credential ID: <strong>${cert.certificateId}</strong></span>
         </div>
 
-        <!-- Bottom Quad (Exact Left-to-Right Order: QR -> Om (CTO) -> Seal (20-25% Larger) -> Lakhansing (Founder & CEO)) -->
-        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid ${theme.colors.secondary}50; padding: 8px 16px 0 16px;">
-          <!-- 1. Left: QR Code -->
-          <div style="display: flex; flex-direction: column; align-items: flex-start; width: 80px;">
+        <!-- Bottom Triad (QR on Left, Centered Seal, Dual Signatures on Right: Om + Lakhansing) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; border-top: 1px solid ${theme.colors.secondary}50; padding-top: 8px;">
+          <!-- Left: QR -->
+          <div style="display: flex; flex-direction: column; align-items: flex-start; padding-left: 12px;">
             <img src="${qrUrl}" style="width: 62px; height: 62px; border: 1px solid ${theme.colors.plaqueBorder}; border-radius: 4px;" />
             <span style="font-family: monospace; font-size: 9.5px; font-weight: bold; color: ${theme.colors.primary}; margin-top: 4px;">Scan to Verify</span>
             <span style="font-family: monospace; font-size: 8px; color: ${theme.colors.textMuted};">Official Credential</span>
           </div>
 
-          <!-- 2. Middle-Left: Signatory 1 — Om Dandagvhal (Chief Technology Officer (CTO)) -->
-          <div style="display: flex; flex-direction: column; align-items: center; width: 115px;">
-            <img src="data:image/png;base64,${omSigBase64}" style="height: 48px; width: auto; max-width: 95px; object-fit: contain; margin-bottom: -5px;" />
-            <div style="width: 115px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
-            <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Om Dandagvhal</span>
-            <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Chief Technology Officer (CTO)</span>
-          </div>
-
-          <!-- 3. Middle-Right: Enhanced Official Achievement Seal (20-25% Larger) -->
-          <div style="display: flex; justify-content: center; align-items: center;">
+          <!-- Center: Enhanced Medallion -->
+          <div style="display: flex; justify-content: center;">
             <svg viewBox="0 0 100 100" style="width: 118px; height: 118px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.15));">
               ${rimDetails}
               <circle cx="50" cy="50" r="46" fill="${theme.colors.sealOuter}" stroke="${theme.colors.accent}" stroke-width="1.5" />
@@ -167,12 +159,27 @@ async function renderCertificateCard(cert) {
             </svg>
           </div>
 
-          <!-- 4. Far Right: Signatory 2 — Lakhansing Patil (Founder & CEO) -->
-          <div style="display: flex; flex-direction: column; align-items: center; width: 115px;">
-            <img src="data:image/png;base64,${sigBase64}" style="height: 48px; width: auto; max-width: 95px; object-fit: contain; margin-bottom: -5px;" />
-            <div style="width: 115px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
-            <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Lakhansing Patil</span>
-            <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Founder &amp; CEO</span>
+          <!-- Right: Dual Signatures (Om Dandagvhal beside Lakhansing Patil) -->
+          <div style="display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: 20px; padding-right: 8px;">
+            <!-- Signatory 1: Om Dandagvhal (Chief Technology Officer (CTO)) - Substantially enlarged -->
+            <div style="display: flex; flex-direction: column; align-items: center; width: 115px;">
+              <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center; overflow: visible;">
+                <img src="data:image/png;base64,${omSigBase64}" style="height: 82px; width: auto; max-width: none; object-fit: contain; margin-bottom: -19px;" />
+              </div>
+              <div style="width: 115px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
+              <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Om Dandagvhal</span>
+              <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Chief Technology Officer (CTO)</span>
+            </div>
+
+            <!-- Signatory 2: Lakhansing Patil (Founder & CEO) -->
+            <div style="display: flex; flex-direction: column; align-items: center; width: 115px;">
+              <div style="height: 52px; display: flex; align-items: flex-end; justify-content: center;">
+                <img src="data:image/png;base64,${sigBase64}" style="height: 48px; width: auto; max-width: 100px; object-fit: contain; margin-bottom: -4px;" />
+              </div>
+              <div style="width: 115px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
+              <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Lakhansing Patil</span>
+              <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Founder &amp; CEO</span>
+            </div>
           </div>
         </div>
 
