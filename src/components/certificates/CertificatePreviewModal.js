@@ -639,13 +639,13 @@ export default function CertificatePreviewModal({
                   </div>
                 </div>
 
-                {/* 5. Bottom Triad: QR, Medallion, Signature */}
+                {/* 5. Bottom Triad: QR, Medallion, Dual Signatures */}
                 <div
-                  className="grid grid-cols-3 gap-4 items-center pt-2 border-t"
+                  className="relative flex items-center justify-between pt-2 border-t px-2"
                   style={{ borderColor: `${theme.colors.secondary}50` }}
                 >
                   {/* Left: QR Code */}
-                  <div className="flex flex-col items-start pl-4">
+                  <div className="flex flex-col items-start pl-2 shrink-0">
                     {qrDataUrl && (
                       <img
                         src={qrDataUrl}
@@ -665,37 +665,66 @@ export default function CertificatePreviewModal({
                     </span>
                   </div>
 
-                  {/* Center: Distinct Vector Medallion */}
-                  <div className="flex justify-center">
-                    <CertificateMedallionSvg
-                      theme={theme}
-                      milestoneCount={certificate.milestoneCount}
-                      isIssued={isIssued}
-                    />
-                  </div>
-
-                  {/* Right: Founder Signature */}
-                  <div className="flex flex-col items-end pr-4">
-                    <div className="relative flex items-end justify-center w-36">
-                      <img
-                        src="/LakhansingSignature.png"
-                        alt="Founder Signature"
-                        className="h-16 w-auto max-w-[125px] object-contain -mb-2"
+                  {/* Center: Distinct Vector Medallion (Absolute Center for Perfect Symmetry) */}
+                  <div className="absolute left-1/2 -translate-x-1/2 flex justify-center pointer-events-none">
+                    <div className="pointer-events-auto">
+                      <CertificateMedallionSvg
+                        theme={theme}
+                        milestoneCount={certificate.milestoneCount}
+                        isIssued={isIssued}
                       />
                     </div>
-                    <div
-                      className="w-36 h-px mb-1"
-                      style={{ backgroundColor: theme.colors.primary }}
-                    ></div>
-                    <span className="text-xs font-bold text-[#24231F]">
-                      Lakhansing Patil
-                    </span>
-                    <span
-                      className="text-[10px] font-mono"
-                      style={{ color: theme.colors.primary }}
-                    >
-                      Founder, AlgoMania
-                    </span>
+                  </div>
+
+                  {/* Right: Dual Signatures (Managing Director + Founder) */}
+                  <div className="flex items-end justify-end space-x-6 sm:space-x-7 pr-2 shrink-0">
+                    {/* Signatory 1: Om Dandagvhal (Managing Director) */}
+                    <div className="flex flex-col items-center w-28">
+                      <div className="relative flex items-end justify-center w-28 h-16">
+                        <img
+                          src="/om_dandagvhalsignature.png"
+                          alt="Managing Director Signature"
+                          className="h-16 w-auto max-w-[100px] object-contain -mb-2"
+                        />
+                      </div>
+                      <div
+                        className="w-28 h-px mb-1"
+                        style={{ backgroundColor: theme.colors.primary }}
+                      />
+                      <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
+                        Om Dandagvhal
+                      </span>
+                      <span
+                        className="text-[10px] font-mono text-center whitespace-nowrap"
+                        style={{ color: theme.colors.primary }}
+                      >
+                        Managing Director
+                      </span>
+                    </div>
+
+                    {/* Signatory 2: Lakhansing Patil (Founder) */}
+                    <div className="flex flex-col items-center w-28">
+                      <div className="relative flex items-end justify-center w-28 h-16">
+                        <img
+                          src="/LakhansingSignature.png"
+                          alt="Founder Signature"
+                          className="h-16 w-auto max-w-[100px] object-contain -mb-2"
+                        />
+                      </div>
+                      <div
+                        className="w-28 h-px mb-1"
+                        style={{ backgroundColor: theme.colors.primary }}
+                      />
+                      <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
+                        Lakhansing Patil
+                      </span>
+                      <span
+                        className="text-[10px] font-mono text-center whitespace-nowrap"
+                        style={{ color: theme.colors.primary }}
+                      >
+                        Founder, AlgoMania
+                      </span>
+                    </div>
                   </div>
                 </div>
 

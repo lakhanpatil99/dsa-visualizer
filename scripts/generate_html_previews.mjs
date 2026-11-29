@@ -16,6 +16,9 @@ const publicDir = path.resolve('public');
 const logoBase64 = fs.readFileSync(path.join(publicDir, 'AlgoMania Interactive Algorithm Lab Logo.png')).toString('base64');
 const emblemBase64 = fs.readFileSync(path.join(publicDir, 'apple-touch-icon.png')).toString('base64');
 const sigBase64 = fs.readFileSync(path.join(publicDir, 'LakhansingSignature.png')).toString('base64');
+const omSigBase64 = fs.existsSync(path.join(publicDir, 'om_dandagvhalsignature.png'))
+  ? fs.readFileSync(path.join(publicDir, 'om_dandagvhalsignature.png')).toString('base64')
+  : '';
 
 async function renderCertificateCard(cert) {
   const theme = CERTIFICATE_THEMES[cert.type];
@@ -156,12 +159,23 @@ async function renderCertificateCard(cert) {
             </svg>
           </div>
 
-          <!-- Right: Signature -->
-          <div style="display: flex; flex-direction: column; align-items: flex-end; padding-right: 12px;">
-            <img src="data:image/png;base64,${sigBase64}" style="height: 52px; width: auto; object-fit: contain; margin-bottom: -6px;" />
-            <div style="width: 140px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
-            <span style="font-size: 11px; font-weight: bold; color: ${theme.colors.textDark};">Lakhansing Patil</span>
-            <span style="font-family: monospace; font-size: 9.5px; color: ${theme.colors.primary};">Founder, AlgoMania</span>
+          <!-- Right: Dual Signatures (Managing Director & Founder) -->
+          <div style="display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-end; gap: 20px; padding-right: 8px;">
+            <!-- Signatory 1: Om Dandagvhal -->
+            <div style="display: flex; flex-direction: column; align-items: center; width: 110px;">
+              <img src="data:image/png;base64,${omSigBase64}" style="height: 48px; width: auto; max-width: 95px; object-fit: contain; margin-bottom: -5px;" />
+              <div style="width: 110px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
+              <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Om Dandagvhal</span>
+              <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Managing Director</span>
+            </div>
+
+            <!-- Signatory 2: Lakhansing Patil -->
+            <div style="display: flex; flex-direction: column; align-items: center; width: 110px;">
+              <img src="data:image/png;base64,${sigBase64}" style="height: 48px; width: auto; max-width: 95px; object-fit: contain; margin-bottom: -5px;" />
+              <div style="width: 110px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
+              <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Lakhansing Patil</span>
+              <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Founder, AlgoMania</span>
+            </div>
           </div>
         </div>
 
