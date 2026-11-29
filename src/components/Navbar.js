@@ -215,6 +215,7 @@ export default function Navbar() {
               <div className="hidden sm:flex items-center space-x-2">
                 <Link
                   href="/login"
+                  onClick={bubbleDrop}
                   className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#24231F] dark:text-[#EAE7DF] hover:text-[#EF592A] transition-colors"
                 >
                   Sign In
@@ -336,7 +337,10 @@ export default function Navbar() {
                 <div className="grid grid-cols-2 gap-2">
                   <Link
                     href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
+                    onClick={() => {
+                      bubbleDrop();
+                      setMobileMenuOpen(false);
+                    }}
                     className="py-2.5 text-center text-xs font-bold bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] text-[#24231F] dark:text-[#FFFDF8] rounded-lg"
                   >
                     Sign In

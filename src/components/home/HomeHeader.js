@@ -58,6 +58,7 @@ export default function HomeHeader() {
             <div className="flex items-center space-x-2 sm:space-x-4">
               <Link
                 href="/login"
+                onClick={bubbleDrop}
                 className="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-[#24231F] hover:text-[#EF592A] transition-colors"
               >
                 Sign In

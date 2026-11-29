@@ -429,6 +429,7 @@ export default function Home() {
                   </Link>
                   <Link
                     href="/login"
+                    onClick={bubbleDrop}
                     className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-transparent hover:bg-[#FFFDF8]/10 text-[#FFFDF8] border border-[#FFFDF8]/40 transition-all"
                   >
                     Sign In

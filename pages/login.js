@@ -271,6 +271,7 @@ export default function Login() {
 
                   <button
                     type="submit"
+                    onClick={bubbleDrop}
                     disabled={isSubmitting}
                     className="w-full py-3.5 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center space-x-2"
                   >
