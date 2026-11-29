@@ -3,6 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import Navbar from '../../../src/components/Navbar';
 import Footer from '../../../src/components/Footer';
+import { useBubbleSound } from '../../../src/audio/useBubbleSound';
 
 export async function getServerSideProps({ query }) {
   const value = typeof query.id === 'string' ? query.id.trim() : '';
@@ -18,6 +19,7 @@ export async function getServerSideProps({ query }) {
 }
 
 export default function PublicCertificateSearch() {
+  const { bubbleDrop } = useBubbleSound();
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F5ED] text-[#24231F]">
       <Head>
@@ -54,7 +56,11 @@ export default function PublicCertificateSearch() {
                 placeholder="e.g. ALG-INT-2026-..."
                 className="min-w-0 flex-1 rounded-xl border border-[#CFC9BC] bg-white px-4 py-3.5 text-sm font-mono uppercase text-[#24231F] outline-none transition focus:border-[#28533D] focus:ring-2 focus:ring-[#28533D]/15"
               />
-              <button type="submit" className="rounded-xl bg-[#28533D] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1F4230] focus:outline-none focus:ring-2 focus:ring-[#28533D]/30">
+              <button
+                type="submit"
+                onClick={bubbleDrop}
+                className="rounded-xl bg-[#28533D] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#1F4230] focus:outline-none focus:ring-2 focus:ring-[#28533D]/30"
+              >
                 Verify credential →
               </button>
             </div>

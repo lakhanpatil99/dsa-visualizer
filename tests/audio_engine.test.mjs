@@ -153,3 +153,37 @@ test('Audio Engine - Bubble-drop UI sounds and synthesizers', () => {
     assert.ok(AudioConfig.cooldowns[evt] >= 60, `Cooldown for ${evt} should be >= 60ms`);
   });
 });
+
+test('Audio Engine - Page entry lifecycle, pending state and deconfliction', async () => {
+  audioManager.hasPlayedEntrySound = false;
+  audioManager.pendingEntrySound = false;
+  audioManager.prefs.soundEnabled = true;
+
+  assert.equal(audioManager.pendingEntrySound, false);
+
+  assert.doesNotThrow(() => {
+    audioManager.triggerPageEntry({ isRouteChange: true });
+  });
+
+  // Test deconfliction: interactive element suppresses pending entry sound
+  audioManager.pendingEntrySound = true;
+  const mockButtonEvent = {
+    target: {
+      closest: (sel) => (sel.includes('button') ? true : null)
+    }
+  };
+  audioManager.handleUserActivation(mockButtonEvent);
+  assert.equal(audioManager.pendingEntrySound, false, 'Pending entry sound must be cleared');
+  assert.equal(audioManager.hasPlayedEntrySound, true, 'Marked as played to prevent duplicate');
+
+  // Reset and test non-interactive element (e.g. background tap)
+  audioManager.hasPlayedEntrySound = false;
+  audioManager.pendingEntrySound = true;
+  const mockBackgroundEvent = {
+    target: {
+      closest: () => null
+    }
+  };
+  audioManager.handleUserActivation(mockBackgroundEvent);
+  assert.equal(audioManager.pendingEntrySound, false, 'Pending entry sound must be cleared after activation');
+});

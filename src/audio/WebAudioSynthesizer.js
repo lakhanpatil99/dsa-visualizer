@@ -28,6 +28,25 @@ class WebAudioSynthesizer {
     return this.ctx;
   }
 
+  async resumeContext() {
+    const ctx = this.getContext();
+    if (!ctx) return false;
+    if (ctx.state === 'running') {
+      this.isUnlocked = true;
+      return true;
+    }
+    try {
+      await ctx.resume();
+      if (ctx.state === 'running') {
+        this.isUnlocked = true;
+        return true;
+      }
+    } catch (e) {
+      // Autoplay policy prevented resume
+    }
+    return false;
+  }
+
   unlock() {
     this.isUnlocked = true;
     const ctx = this.getContext();
@@ -303,103 +322,157 @@ class WebAudioSynthesizer {
 
   // UI — Premium Bubble-Drop Sounds
   bubbleDrop(gain = 0.18) {
-    // Satisfying liquid bubble-pop: short frequency sweep with resonant decay
+    // 4-Layer Acoustic Fluid Droplet:
+    // Layer 1: Soft transient impact (no harsh digital click)
+    // Layer 2: Minnaert liquid frequency glide (curving upward 480Hz -> 880Hz then settling)
+    // Layer 3: Delicate secondary cavity bubble overtone
+    // Layer 4: Smooth exponential liquid decay through a gentle warm lowpass filter
     const ctx = this.getContext();
     if (!ctx) return;
     try {
       const now = ctx.currentTime;
-      const dur = 0.16;
+      const effectiveGain = Math.min(Math.max((gain || 0.18) * 1.6, 0.04), 0.38);
+      const dur = 0.17; // 170ms
 
-      // Primary bubble oscillator — descending sine sweep
+      // Master warm lowpass filter to remove any harsh digital harmonics
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2600, now);
+      filter.frequency.exponentialRampToValueAtTime(1400, now + dur);
+      filter.connect(ctx.destination);
+
+      // Layer 1: Initial Soft Droplet Body Impact
+      const impOsc = ctx.createOscillator();
+      const impGain = ctx.createGain();
+      impOsc.type = 'sine';
+      impOsc.frequency.setValueAtTime(540, now);
+      impOsc.frequency.exponentialRampToValueAtTime(720, now + 0.015);
+      impGain.gain.setValueAtTime(0.0001, now);
+      impGain.gain.linearRampToValueAtTime(effectiveGain * 0.45, now + 0.004);
+      impGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      impOsc.connect(impGain);
+      impGain.connect(filter);
+      impOsc.start(now);
+      impOsc.stop(now + 0.04);
+
+      // Layer 2: Primary Fluid Droplet Glide (The distinctive liquid "bloop")
       const osc1 = ctx.createOscillator();
       const g1 = ctx.createGain();
       osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(680, now);
-      osc1.frequency.exponentialRampToValueAtTime(280, now + dur * 0.6);
-      osc1.frequency.exponentialRampToValueAtTime(220, now + dur);
+      // Liquid inflection: starts at 480Hz, glides up to 880Hz in 22ms, then smoothly descends to 520Hz
+      osc1.frequency.setValueAtTime(480, now);
+      osc1.frequency.exponentialRampToValueAtTime(880, now + 0.022);
+      osc1.frequency.exponentialRampToValueAtTime(520, now + dur);
+
       g1.gain.setValueAtTime(0.0001, now);
-      g1.gain.linearRampToValueAtTime(gain, now + 0.006);
-      g1.gain.exponentialRampToValueAtTime(gain * 0.4, now + dur * 0.35);
+      g1.gain.linearRampToValueAtTime(effectiveGain, now + 0.007);
+      g1.gain.exponentialRampToValueAtTime(effectiveGain * 0.35, now + dur * 0.4);
       g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
       osc1.connect(g1);
-      g1.connect(ctx.destination);
+      g1.connect(filter);
       osc1.start(now);
       osc1.stop(now + dur + 0.02);
 
-      // Harmonic overtone — adds liquid shimmer
+      // Layer 3: Delicate Secondary Bubble Resonance (Air-water boundary shimmer)
       const osc2 = ctx.createOscillator();
       const g2 = ctx.createGain();
       osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(1360, now);
-      osc2.frequency.exponentialRampToValueAtTime(440, now + dur * 0.5);
+      osc2.frequency.setValueAtTime(1100, now);
+      osc2.frequency.exponentialRampToValueAtTime(1420, now + 0.018);
+      osc2.frequency.exponentialRampToValueAtTime(780, now + dur * 0.6);
+
       g2.gain.setValueAtTime(0.0001, now);
-      g2.gain.linearRampToValueAtTime(gain * 0.25, now + 0.004);
+      g2.gain.linearRampToValueAtTime(effectiveGain * 0.22, now + 0.005);
       g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.5);
+
       osc2.connect(g2);
-      g2.connect(ctx.destination);
+      g2.connect(filter);
       osc2.start(now);
-      osc2.stop(now + dur * 0.5 + 0.02);
+      osc2.stop(now + dur * 0.55);
     } catch (e) {}
   }
 
   bubbleDropLight(gain = 0.12) {
-    // Lighter, softer bubble for secondary interactions (modals, dropdowns)
+    // Lighter, higher liquid droplet for secondary interactions (modals, dropdowns, minor controls)
     const ctx = this.getContext();
     if (!ctx) return;
     try {
       const now = ctx.currentTime;
-      const dur = 0.10;
+      const effectiveGain = Math.min(Math.max((gain || 0.12) * 1.5, 0.03), 0.28);
+      const dur = 0.12; // 120ms
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3000, now);
+      filter.connect(ctx.destination);
+
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, now);
-      osc.frequency.exponentialRampToValueAtTime(320, now + dur);
+      // Light rising liquid bubble
+      osc.frequency.setValueAtTime(580, now);
+      osc.frequency.exponentialRampToValueAtTime(940, now + 0.02);
+      osc.frequency.exponentialRampToValueAtTime(620, now + dur);
+
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(gain, now + 0.005);
+      g.gain.linearRampToValueAtTime(effectiveGain, now + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(filter);
       osc.start(now);
       osc.stop(now + dur + 0.02);
     } catch (e) {}
   }
 
   pageEnter(gain = 0.14) {
-    // Subtle ambient page-entry chime — two gentle rising bubbles
+    // Ambient liquid welcome chime — dual ascending droplets with resonant ripples
     const ctx = this.getContext();
     if (!ctx) return;
     try {
       const now = ctx.currentTime;
+      const effectiveGain = Math.min(Math.max((gain || 0.14) * 1.4, 0.04), 0.32);
 
-      // First soft bubble
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2800, now);
+      filter.connect(ctx.destination);
+
+      // Droplet 1: Warm foundation drop
       const osc1 = ctx.createOscillator();
       const g1 = ctx.createGain();
       osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(400, now);
-      osc1.frequency.exponentialRampToValueAtTime(550, now + 0.08);
-      osc1.frequency.exponentialRampToValueAtTime(480, now + 0.14);
+      osc1.frequency.setValueAtTime(440, now);
+      osc1.frequency.exponentialRampToValueAtTime(680, now + 0.03);
+      osc1.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+
       g1.gain.setValueAtTime(0.0001, now);
-      g1.gain.linearRampToValueAtTime(gain * 0.7, now + 0.008);
+      g1.gain.linearRampToValueAtTime(effectiveGain * 0.75, now + 0.008);
       g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
       osc1.connect(g1);
-      g1.connect(ctx.destination);
+      g1.connect(filter);
       osc1.start(now);
       osc1.stop(now + 0.16);
 
-      // Second gentle bubble, slightly delayed
+      // Droplet 2: Gentle secondary ripple (delayed 65ms)
+      const t2 = now + 0.065;
       const osc2 = ctx.createOscillator();
       const g2 = ctx.createGain();
       osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(520, now + 0.07);
-      osc2.frequency.exponentialRampToValueAtTime(700, now + 0.15);
-      osc2.frequency.exponentialRampToValueAtTime(620, now + 0.22);
-      g2.gain.setValueAtTime(0.0001, now + 0.07);
-      g2.gain.linearRampToValueAtTime(gain * 0.55, now + 0.08);
-      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      osc2.frequency.setValueAtTime(620, t2);
+      osc2.frequency.exponentialRampToValueAtTime(920, t2 + 0.03);
+      osc2.frequency.exponentialRampToValueAtTime(740, t2 + 0.15);
+
+      g2.gain.setValueAtTime(0.0001, t2);
+      g2.gain.linearRampToValueAtTime(effectiveGain * 0.6, t2 + 0.008);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.15);
+
       osc2.connect(g2);
-      g2.connect(ctx.destination);
-      osc2.start(now + 0.07);
-      osc2.stop(now + 0.24);
+      g2.connect(filter);
+      osc2.start(t2);
+      osc2.stop(t2 + 0.17);
     } catch (e) {}
   }
 

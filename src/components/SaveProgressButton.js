@@ -1,6 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { DarkModeContext } from '../../context/ThemeContext';
+import { useBubbleSound } from '../audio/useBubbleSound';
 import ProtectedFeature from './ProtectedFeature';
 
 const SaveProgressButton = ({
@@ -21,6 +22,7 @@ const SaveProgressButton = ({
   const [savedProgress, setSavedProgress] = useState(null);
   const { progressService, isAuthenticated } = useAuth();
   const { isDarkMode } = useContext(DarkModeContext);
+  const { bubbleDrop, authSuccess } = useBubbleSound();
 
   const effectiveType = algorithmType || category || 'data-structures';
   const effectiveName = algorithmName || algorithmId || 'Algorithm';
@@ -44,6 +46,7 @@ const SaveProgressButton = ({
 
   const handleSaveProgress = async () => {
     if (!progressService) return;
+    bubbleDrop();
 
     setIsSaving(true);
     setMessage('');
@@ -63,6 +66,7 @@ const SaveProgressButton = ({
 
       const result = await progressService.saveProgress(progressData);
       setSavedProgress(result.progress);
+      authSuccess();
       setMessage('Progress saved successfully!');
       setTimeout(() => setMessage(''), 3000);
     } catch (error) {

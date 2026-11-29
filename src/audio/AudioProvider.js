@@ -20,23 +20,26 @@ export function AudioProvider({ children }) {
       setPrefs({ ...newPrefs });
     });
 
-    // Auto-unlock Web Audio on first meaningful user interaction
-    const handleFirstInteraction = () => {
-      audioManager.unlock();
-      window.removeEventListener('click', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
-      window.removeEventListener('touchstart', handleFirstInteraction);
+    // Auto-unlock Web Audio & resolve pending entry sounds on first user interaction
+    const handleFirstInteraction = (event) => {
+      audioManager.handleUserActivation(event);
+      window.removeEventListener('click', handleFirstInteraction, true);
+      window.removeEventListener('keydown', handleFirstInteraction, true);
+      window.removeEventListener('touchstart', handleFirstInteraction, true);
     };
 
-    window.addEventListener('click', handleFirstInteraction, { passive: true });
-    window.addEventListener('keydown', handleFirstInteraction, { passive: true });
-    window.addEventListener('touchstart', handleFirstInteraction, { passive: true });
+    window.addEventListener('click', handleFirstInteraction, { passive: true, capture: true });
+    window.addEventListener('keydown', handleFirstInteraction, { passive: true, capture: true });
+    window.addEventListener('touchstart', handleFirstInteraction, { passive: true, capture: true });
+
+    // Initial page entry sound probe (Scenario A: autoplay, or Scenario B: queue pending)
+    audioManager.triggerPageEntry({ isRouteChange: false });
 
     return () => {
       unsubscribe();
-      window.removeEventListener('click', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
-      window.removeEventListener('touchstart', handleFirstInteraction);
+      window.removeEventListener('click', handleFirstInteraction, true);
+      window.removeEventListener('keydown', handleFirstInteraction, true);
+      window.removeEventListener('touchstart', handleFirstInteraction, true);
     };
   }, []);
 

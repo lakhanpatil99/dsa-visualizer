@@ -2,6 +2,7 @@ import { useState, useId } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useAuth } from '../src/contexts/AuthContext';
+import { useBubbleSound } from '../src/audio/useBubbleSound';
 import PublicOnlyRoute from '../src/components/PublicOnlyRoute';
 import Logo from '../src/components/Logo';
 
@@ -10,18 +11,21 @@ export default function ForgotPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
   const { forgotPassword } = useAuth();
+  const { bubbleDrop, bubbleDropLight, authSuccess } = useBubbleSound();
   const emailId = useId();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim() || isSubmitting) return;
 
+    bubbleDrop();
     setIsSubmitting(true);
     setFeedback({ type: '', message: '' });
 
     try {
       const res = await forgotPassword(email.trim());
       if (res.success) {
+        authSuccess();
         setFeedback({
           type: 'success',
           message: 'Password reset link sent! Please check your email inbox to reset your password.'
@@ -130,6 +134,7 @@ export default function ForgotPassword() {
                 Remember your password?{' '}
                 <Link
                   href="/login"
+                  onClick={bubbleDropLight}
                   className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                 >
                   Return to sign in

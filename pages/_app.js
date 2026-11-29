@@ -4,14 +4,14 @@ import { useRouter } from 'next/router';
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AudioProvider } from '../src/audio/AudioProvider';
-import { dispatchAudio, AudioEventTypes } from '../src/audio';
+import { audioManager } from '../src/audio/AudioManager';
 
 function AudioRouteListener() {
   const router = useRouter();
 
   useEffect(() => {
     const handleRouteChange = () => {
-      dispatchAudio(AudioEventTypes.UI_PAGE_ENTER);
+      audioManager.triggerPageEntry({ isRouteChange: true });
     };
 
     router.events.on('routeChangeComplete', handleRouteChange);

@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { DarkModeContext } from '../../context/ThemeContext';
+import { useBubbleSound } from '../audio/useBubbleSound';
 
 export default function Controls({
   isRunning = false,
@@ -21,6 +22,7 @@ export default function Controls({
   disabled = false
 }) {
   const { isDarkMode } = useContext(DarkModeContext);
+  const { bubbleDrop, bubbleDropLight } = useBubbleSound();
 
   const speedOptions = [
     { label: '0.5x', value: 0.5 },
@@ -67,7 +69,10 @@ export default function Controls({
         {/* Play/Pause/Resume Button */}
         <button
           type="button"
-          onClick={handlePlayPauseClick}
+          onClick={() => {
+            bubbleDrop();
+            handlePlayPauseClick();
+          }}
           disabled={disabled}
           className="px-4 py-2 rounded-lg font-bold tracking-wider bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1.5"
         >
@@ -79,7 +84,10 @@ export default function Controls({
         {onPrevious && (
           <button
             type="button"
-            onClick={onPrevious}
+            onClick={() => {
+              bubbleDropLight();
+              onPrevious();
+            }}
             disabled={disabled || !canPrevious || isRunning}
             className="px-3 py-2 rounded-lg font-semibold bg-[#FFFDF8] dark:bg-[#24231F] text-[#24231F] dark:text-[#FFFDF8] border border-[#DED9CE] dark:border-[#383630] hover:border-[#24231F] dark:hover:border-[#FFFDF8] transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
             title="Step backward one operation"
@@ -92,7 +100,10 @@ export default function Controls({
         {onNext && (
           <button
             type="button"
-            onClick={onNext}
+            onClick={() => {
+              bubbleDropLight();
+              onNext();
+            }}
             disabled={disabled || !canNext || isRunning}
             className="px-3.5 py-2 rounded-lg font-semibold bg-[#FFFDF8] dark:bg-[#24231F] text-[#24231F] dark:text-[#FFFDF8] border border-[#DED9CE] dark:border-[#383630] hover:border-[#24231F] dark:hover:border-[#FFFDF8] transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
             title="Step forward one operation"
@@ -105,7 +116,10 @@ export default function Controls({
         {onReset && (
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => {
+              bubbleDropLight();
+              onReset();
+            }}
             disabled={disabled}
             className="px-3 py-2 rounded-lg font-semibold text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8] border border-[#DED9CE] dark:border-[#383630] hover:bg-[#FFFDF8] dark:hover:bg-[#24231F] transition-colors disabled:opacity-40"
           >
@@ -150,7 +164,10 @@ export default function Controls({
           <button
             key={opt.value}
             type="button"
-            onClick={() => onSpeedChange && onSpeedChange(opt.value)}
+            onClick={() => {
+              bubbleDropLight();
+              if (onSpeedChange) onSpeedChange(opt.value);
+            }}
             disabled={disabled}
             className={`px-2 py-1 rounded text-[11px] font-bold transition-all ${
               speed === opt.value

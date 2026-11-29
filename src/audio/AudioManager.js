@@ -20,6 +20,8 @@ class AudioManager {
     this.activeVoiceCount = 0;
     this.listeners = new Set();
     this.isUnlocked = false;
+    this.hasPlayedEntrySound = false;
+    this.pendingEntrySound = false;
   }
 
   isClient() {
@@ -34,6 +36,63 @@ class AudioManager {
       synthesizer.unlock();
     } catch (e) {
       // Suppress unlock errors
+    }
+  }
+
+  // Trigger page entry sound with full autoplay fallback and deconfliction
+  async triggerPageEntry({ isRouteChange = false } = {}) {
+    if (!this.isClient() || !this.prefs.soundEnabled) return;
+
+    if (isRouteChange) {
+      // Client-side route transition within active application
+      this.play(AudioEventTypes.UI_PAGE_ENTER, { force: true });
+      return;
+    }
+
+    // Initial page load or page refresh
+    if (this.hasPlayedEntrySound) return;
+
+    // Probe if browser permits autoplay
+    try {
+      const canPlay = await synthesizer.resumeContext();
+      if (canPlay) {
+        // Scenario A: Autoplay permitted
+        this.isUnlocked = true;
+        this.hasPlayedEntrySound = true;
+        this.pendingEntrySound = false;
+        this.play(AudioEventTypes.UI_PAGE_ENTER, { force: true, priority: true });
+      } else {
+        // Scenario B: Autoplay blocked — register safe pending entry sound
+        this.pendingEntrySound = true;
+      }
+    } catch (e) {
+      this.pendingEntrySound = true;
+    }
+  }
+
+  // Handle first user gesture with smart deconfliction
+  handleUserActivation(event) {
+    this.unlock();
+
+    if (this.pendingEntrySound) {
+      this.pendingEntrySound = false;
+
+      // Smart Deconfliction:
+      // If user clicked a button/link/interactive element, that element triggers its own sound.
+      // Suppress the entry sound to prevent an unpleasant double-play clash!
+      const target = event?.target;
+      const isInteractiveElement =
+        target &&
+        typeof target.closest === 'function' &&
+        target.closest('button, a, input, select, textarea, [role="button"]');
+
+      if (!isInteractiveElement && !this.hasPlayedEntrySound && this.prefs.soundEnabled) {
+        this.hasPlayedEntrySound = true;
+        this.play(AudioEventTypes.UI_PAGE_ENTER, { force: true, priority: true });
+      } else {
+        // Discard pending entry sound since user activated an explicit action
+        this.hasPlayedEntrySound = true;
+      }
     }
   }
 
