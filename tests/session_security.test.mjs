@@ -114,6 +114,14 @@ describe('Footer Cleanup — No Framework Credits', () => {
       content.includes('2026–2027 AlgoMania. All rights reserved.'),
       'Footer should display 2026-2027 copyright claim'
     );
+    assert.ok(
+      content.includes('https://www.linkedin.com/company/145453375'),
+      'Footer should include official LinkedIn company URL'
+    );
+    assert.ok(
+      content.includes('target="_blank"') && content.includes('rel="noopener noreferrer"'),
+      'Footer LinkedIn link should safely open in a new tab'
+    );
   });
 
   it('HomeFooter.js displays clean copyright without framework credits or founder tags', () => {
@@ -127,6 +135,14 @@ describe('Footer Cleanup — No Framework Credits', () => {
     assert.ok(
       content.includes('2026–2027 AlgoMania. All rights reserved.'),
       'HomeFooter should display 2026-2027 copyright claim'
+    );
+    assert.ok(
+      content.includes('https://www.linkedin.com/company/145453375'),
+      'HomeFooter should include official LinkedIn company URL'
+    );
+    assert.ok(
+      content.includes('target="_blank"') && content.includes('rel="noopener noreferrer"'),
+      'HomeFooter LinkedIn link should safely open in a new tab'
     );
   });
 });
