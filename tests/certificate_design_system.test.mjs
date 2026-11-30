@@ -201,17 +201,20 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     assert.doesNotMatch(generatorCode, /Managing Director/);
     assert.doesNotMatch(generatorCode, /Founder, AlgoMania/);
 
-    // 6. Browser Preview Modal implements exact dual signatures on right and enlarged seal
+    // 6. Browser Preview Modal implements exact dual signatures on right, enlarged QR code (w-[72px]), and refined CTO spacing
     assert.match(modalCode, /Chief Technology Officer \(CTO\)/);
     assert.match(modalCode, /Founder &amp; CEO/);
     assert.match(modalCode, /w-\[118px\]\s+h-\[118px\]/);
+    assert.match(modalCode, /w-\[72px\]\s+h-\[72px\]/);
+    assert.match(modalCode, /tracking-tight.*mt-0\.5/);
     assert.doesNotMatch(modalCode, /Managing Director/);
     assert.doesNotMatch(modalCode, /Founder, AlgoMania/);
 
-    // 7. HTML Previews script implements exact triad and enlarged seal
+    // 7. HTML Previews script implements exact triad, enlarged seal and refined QR
     assert.match(htmlPreviewCode, /Chief Technology Officer \(CTO\)/);
     assert.match(htmlPreviewCode, /Founder &amp; CEO/);
     assert.match(htmlPreviewCode, /width:\s*118px;\s*height:\s*118px;/);
+    assert.match(htmlPreviewCode, /width:\s*70px;\s*height:\s*70px;/);
     assert.doesNotMatch(htmlPreviewCode, /Managing Director/);
     assert.doesNotMatch(htmlPreviewCode, /Founder, AlgoMania/);
   });

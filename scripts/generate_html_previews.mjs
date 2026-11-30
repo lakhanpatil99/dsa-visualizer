@@ -133,7 +133,7 @@ async function renderCertificateCard(cert) {
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; border-top: 1px solid ${theme.colors.secondary}50; padding-top: 8px;">
           <!-- Left: QR -->
           <div style="display: flex; flex-direction: column; align-items: flex-start; padding-left: 12px;">
-            <img src="${qrUrl}" style="width: 62px; height: 62px; border: 1px solid ${theme.colors.plaqueBorder}; border-radius: 4px;" />
+            <img src="${qrUrl}" style="width: 70px; height: 70px; border: 1px solid ${theme.colors.plaqueBorder}; border-radius: 4px;" />
             <span style="font-family: monospace; font-size: 9.5px; font-weight: bold; color: ${theme.colors.primary}; margin-top: 4px;">Scan to Verify</span>
             <span style="font-family: monospace; font-size: 8px; color: ${theme.colors.textMuted};">Official Credential</span>
           </div>
@@ -167,8 +167,8 @@ async function renderCertificateCard(cert) {
                 <img src="data:image/png;base64,${omSigBase64}" style="height: 82px; width: auto; max-width: none; object-fit: contain; margin-bottom: -19px;" />
               </div>
               <div style="width: 115px; height: 1.5px; background-color: ${theme.colors.primary}; margin-bottom: 3px;"></div>
-              <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap;">Om Dandagvhal</span>
-              <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap;">Chief Technology Officer (CTO)</span>
+              <span style="font-size: 10.5px; font-weight: bold; color: ${theme.colors.textDark}; text-align: center; white-space: nowrap; line-height: 1.2;">Om Dandagvhal</span>
+              <span style="font-family: monospace; font-size: 8.5px; color: ${theme.colors.primary}; text-align: center; white-space: nowrap; letter-spacing: -0.025em; margin-top: 2px; line-height: 1.2;">Chief Technology Officer (CTO)</span>
             </div>
 
             <!-- Signatory 2: Lakhansing Patil (Founder & CEO) -->

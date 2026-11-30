@@ -650,7 +650,7 @@ export default function CertificatePreviewModal({
                       <img
                         src={qrDataUrl}
                         alt="QR Code"
-                        className="w-16 h-16 rounded border"
+                        className="w-[72px] h-[72px] rounded border"
                         style={{ borderColor: theme.colors.plaqueBorder }}
                       />
                     )}
@@ -691,12 +691,12 @@ export default function CertificatePreviewModal({
                         className="w-28 h-px mb-1"
                         style={{ backgroundColor: theme.colors.primary }}
                       />
-                      <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap">
+                      <span className="text-xs font-bold text-[#24231F] text-center whitespace-nowrap leading-tight">
                         Om Dandagvhal
                       </span>
                       <span
-                        className="text-[10px] font-mono text-center whitespace-nowrap"
-                        style={{ color: theme.colors.primary }}
+                        className="text-[10px] font-mono text-center whitespace-nowrap tracking-tight leading-tight mt-0.5"
+                        style={{ color: theme.colors.primary, letterSpacing: '-0.025em' }}
                       >
                         Chief Technology Officer (CTO)
                       </span>
