@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import UnlockedPdfReader from './UnlockedPdfReader';
+import ReaderScrollControls from './ReaderScrollControls';
 
 const FREE_PREVIEW_PAGES = [
   {
@@ -44,17 +45,29 @@ export default function PlaybookPreviewViewer({
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
 
   const touchStartRef = useRef(null);
+  const inlineStageRef = useRef(null);
+  const fullscreenStageRef = useRef(null);
 
   useEffect(() => {
-    if (!fullscreenPreview) return;
+    if (!fullscreenPreview) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const handleKey = (e) => {
       if (e.key === 'Escape') setFullscreenPreview(false);
       else if (e.key === 'ArrowRight') setCurrentPage((p) => Math.min(3, p + 1));
       else if (e.key === 'ArrowLeft') setCurrentPage((p) => Math.max(1, p - 1));
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
   }, [fullscreenPreview]);
+
+  useEffect(() => {
+    inlineStageRef.current?.scrollTo({ top: 0 });
+    fullscreenStageRef.current?.scrollTo({ top: 0 });
+  }, [currentPage]);
 
   if (isUnlocked) {
     return (
@@ -86,7 +99,7 @@ export default function PlaybookPreviewViewer({
   };
 
   const renderViewerToolbar = (inModal = false) => (
-    <div className="px-3.5 sm:px-6 py-3 bg-[#FAF8F3] dark:bg-[#1E1D1A] border-b border-[#DED9CE] dark:border-[#383630] flex flex-wrap items-center justify-between gap-2.5">
+    <div className="shrink-0 px-3.5 sm:px-6 py-3 bg-[#FAF8F3] dark:bg-[#1E1D1A] border-b border-[#DED9CE] dark:border-[#383630] flex flex-wrap items-center justify-between gap-2.5">
       {/* Prev / Page Indicator / Next */}
       <div className="flex items-center space-x-1.5 sm:space-x-2">
         <button
@@ -178,53 +191,62 @@ export default function PlaybookPreviewViewer({
     </div>
   );
 
-  const renderPageViewport = (inModal = false) => (
-    <div
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className={`w-full overflow-x-auto overflow-y-auto bg-[#EAE5D8]/65 dark:bg-[#161513] p-3 sm:p-6 flex flex-col items-center ${
-        inModal ? 'flex-1' : 'max-h-[76vh]'
-      }`}
-    >
-      <div
-        key={activePreview.page}
-        className="transition-all duration-200 motion-reduce:transition-none animate-fadeIn motion-reduce:animate-none"
-        style={{
-          width: zoom === 100 ? 'min(100%, 740px)' : `${Math.round(740 * (zoom / 100))}px`,
-          maxWidth: zoom <= 100 ? '100%' : 'none',
-        }}
-      >
-        <div className="rounded-xl overflow-hidden shadow-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#F8F5ED]">
-          <img
-            src={activePreview.src}
-            alt={`AlgoMania High-Load System Design Playbook — ${activePreview.label}`}
-            width={1190}
-            height={1684}
-            loading={currentPage === 1 ? 'eager' : 'lazy'}
-            className="w-full h-auto block select-none"
-            draggable={false}
-          />
-        </div>
-      </div>
-
-      {/* Swipe / End-of-Preview Guidance */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-center">
-        <span className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-          {activePreview.label}
-        </span>
-        {currentPage === 3 && (
-          <button
-            type="button"
-            onClick={onUnlockClick}
-            disabled={isBusy}
-            className="px-3.5 py-1.5 rounded-lg bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] text-xs font-bold shadow-xs transition-colors"
+  const renderPageViewport = (inModal = false) => {
+    const activeStageRef = inModal ? fullscreenStageRef : inlineStageRef;
+    return (
+      <div className={`relative flex flex-col ${inModal ? 'flex-1 min-h-0' : ''}`}>
+        <div
+          ref={activeStageRef}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          style={{ scrollbarGutter: 'stable' }}
+          className={`w-full overflow-x-auto overflow-y-auto bg-[#EAE5D8]/65 dark:bg-[#161513] p-3 sm:p-6 pb-20 sm:pb-12 flex flex-col items-center ${
+            inModal ? 'flex-1 min-h-0' : 'max-h-[76vh]'
+          }`}
+        >
+          <div
+            key={activePreview.page}
+            className="shrink-0 transition-all duration-200 motion-reduce:transition-none animate-fadeIn motion-reduce:animate-none"
+            style={{
+              width: zoom === 100 ? 'min(100%, 740px)' : `${Math.round(740 * (zoom / 100))}px`,
+              maxWidth: zoom <= 100 ? '100%' : 'none',
+            }}
           >
-            End of Free Preview · Unlock Pages 4–40 (₹15) →
-          </button>
-        )}
+            <div className="rounded-xl overflow-hidden shadow-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#F8F5ED]">
+              <img
+                src={activePreview.src}
+                alt={`AlgoMania High-Load System Design Playbook — ${activePreview.label}`}
+                width={1190}
+                height={1684}
+                loading={currentPage === 1 ? 'eager' : 'lazy'}
+                className="w-full h-auto block select-none"
+                draggable={false}
+              />
+            </div>
+          </div>
+
+          {/* Swipe / End-of-Preview Guidance */}
+          <div className="mt-4 shrink-0 flex flex-wrap items-center justify-center gap-3 text-center">
+            <span className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+              {activePreview.label}
+            </span>
+            {currentPage === 3 && (
+              <button
+                type="button"
+                onClick={onUnlockClick}
+                disabled={isBusy}
+                className="px-3.5 py-1.5 rounded-lg bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] text-xs font-bold shadow-xs transition-colors"
+              >
+                End of Free Preview · Unlock Pages 4–40 (₹15) →
+              </button>
+            )}
+          </div>
+        </div>
+
+        <ReaderScrollControls scrollContainerRef={activeStageRef} />
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-10">
@@ -385,7 +407,7 @@ export default function PlaybookPreviewViewer({
           aria-modal="true"
           aria-label="Full-screen playbook preview"
         >
-          <div className="flex-1 flex flex-col rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] overflow-hidden shadow-2xl">
+          <div className="flex-1 min-h-0 flex flex-col rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] overflow-hidden shadow-2xl">
             {renderViewerToolbar(true)}
             {renderPageViewport(true)}
           </div>

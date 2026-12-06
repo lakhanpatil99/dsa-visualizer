@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import DynamicWatermarkLayer from './DynamicWatermarkLayer';
 import ReaderProtectionModal from './ReaderProtectionModal';
+import ReaderScrollControls from './ReaderScrollControls';
 
 const PDFJS_VERSION = '3.11.174';
 const PDFJS_CDN = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.js`;
@@ -195,6 +196,23 @@ export default function UnlockedPdfReader({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [readerOpen, pdfDoc, renderPage]);
+
+  // Lock underlying page scroll while reader fullscreen is open
+  useEffect(() => {
+    if (!isFullscreen || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isFullscreen]);
+
+  // Reset vertical scroll to top when switching pages
+  useEffect(() => {
+    if (stageRef.current) {
+      stageRef.current.scrollTo({ top: 0 });
+    }
+  }, [currentPage]);
 
   // Keyboard navigation in fullscreen + protected shortcut interception when reader is expanded
   useEffect(() => {
@@ -415,53 +433,64 @@ export default function UnlockedPdfReader({
             </div>
           </div>
 
-          {/* Protected Reading Mode Canvas Stage */}
+          {/* Protected Reading Mode Canvas Stage with Vertical Scroll Controls */}
           <div
-            ref={stageRef}
-            data-protected-reader-stage
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            className={`w-full overflow-auto bg-[#EAE5D8]/70 dark:bg-[#151412] p-2 sm:p-6 flex flex-col items-center justify-start ${
-              isFullscreen ? 'flex-1 min-h-0' : 'max-h-[78vh] min-h-[380px] sm:min-h-[480px]'
+            className={`relative flex flex-col ${
+              isFullscreen ? 'flex-1 min-h-0' : ''
             }`}
           >
-            {loadingPdf ? (
-              <div className="py-20 flex flex-col items-center space-y-3 text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
-                <div className="w-8 h-8 border-2 border-[#28533D] border-t-transparent rounded-full animate-spin" />
-                <span>Preparing your protected 40-page edition...</span>
-              </div>
-            ) : loadError ? (
-              <div className="py-16 px-4 text-center space-y-3 max-w-md">
-                <p className="text-sm font-semibold text-red-700 dark:text-red-300">{loadError}</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={fetchAndOpenPdf}
-                    className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold transition-colors"
-                  >
-                    Retry Protected Reader
-                  </button>
+            <div
+              ref={stageRef}
+              data-protected-reader-stage
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              style={{ scrollbarGutter: 'stable' }}
+              className={`w-full overflow-y-auto overflow-x-auto bg-[#EAE5D8]/70 dark:bg-[#151412] p-2 sm:p-6 pb-20 sm:pb-12 flex flex-col items-center justify-start ${
+                isFullscreen ? 'flex-1 min-h-0' : 'max-h-[78vh] min-h-[380px] sm:min-h-[480px]'
+              }`}
+            >
+              {loadingPdf ? (
+                <div className="py-20 flex flex-col items-center space-y-3 text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
+                  <div className="w-8 h-8 border-2 border-[#28533D] border-t-transparent rounded-full animate-spin" />
+                  <span>Preparing your protected 40-page edition...</span>
                 </div>
-              </div>
-            ) : pdfDoc ? (
-              <div
-                data-protected-reader-canvas
-                className="relative shadow-2xl rounded-lg overflow-hidden bg-[#FFFDF8] border border-[#DED9CE]"
-              >
-                <canvas
-                  ref={canvasRef}
-                  draggable={false}
-                  onDragStart={(e) => e.preventDefault()}
-                  onContextMenu={(e) => e.preventDefault()}
-                  className="block max-w-none pointer-events-auto"
-                />
-                <DynamicWatermarkLayer
-                  viewerUid={viewerUid}
-                  purchaseRef={purchaseRef}
-                  pageNumber={currentPage}
-                />
-              </div>
-            ) : null}
+              ) : loadError ? (
+                <div className="py-16 px-4 text-center space-y-3 max-w-md">
+                  <p className="text-sm font-semibold text-red-700 dark:text-red-300">{loadError}</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={fetchAndOpenPdf}
+                      className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold transition-colors"
+                    >
+                      Retry Protected Reader
+                    </button>
+                  </div>
+                </div>
+              ) : pdfDoc ? (
+                <div
+                  data-protected-reader-canvas
+                  className="relative shrink-0 shadow-2xl rounded-lg overflow-hidden bg-[#FFFDF8] border border-[#DED9CE]"
+                >
+                  <canvas
+                    ref={canvasRef}
+                    draggable={false}
+                    onDragStart={(e) => e.preventDefault()}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="block max-w-none pointer-events-auto"
+                  />
+                  <DynamicWatermarkLayer
+                    viewerUid={viewerUid}
+                    purchaseRef={purchaseRef}
+                    pageNumber={currentPage}
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            {pdfDoc && !loadingPdf && !loadError && (
+              <ReaderScrollControls scrollContainerRef={stageRef} />
+            )}
           </div>
 
           {/* Tasteful Protection Notice Footer */}
@@ -480,6 +509,24 @@ export default function UnlockedPdfReader({
       />
 
       <style jsx>{`
+        [data-protected-reader-stage]::-webkit-scrollbar {
+          width: 10px;
+          height: 10px;
+        }
+        [data-protected-reader-stage]::-webkit-scrollbar-track {
+          background: rgba(222, 217, 206, 0.45);
+        }
+        [data-protected-reader-stage]::-webkit-scrollbar-thumb {
+          background: rgba(40, 83, 61, 0.45);
+          border-radius: 9999px;
+          border: 2px solid transparent;
+          background-clip: content-box;
+        }
+        [data-protected-reader-stage]::-webkit-scrollbar-thumb:hover {
+          background: rgba(239, 89, 42, 0.75);
+          border: 2px solid transparent;
+          background-clip: content-box;
+        }
         @media print {
           [data-protected-reader-stage] {
             display: none !important;

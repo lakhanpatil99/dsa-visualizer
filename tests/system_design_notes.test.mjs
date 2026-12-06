@@ -955,7 +955,14 @@ describe('AlgoMania ₹15 Premium System Design Notes — Complete Security & Pa
     it('verifies PaymentProvider bounded timeouts and frontend 25s order timeout + status recovery UX', () => {
       const providerSrc = fs.readFileSync(path.resolve('lib/payments/PaymentProvider.js'), 'utf-8');
       const pageSrc = fs.readFileSync(path.resolve('pages/system-design-notes.js'), 'utf-8');
-      const previewSrc = fs.readFileSync(path.resolve('src/components/notes/PlaybookPreviewViewer.js'), 'utf-8');
+      const previewSrc = fs.readFileSync(
+        path.resolve('src/components/notes/PlaybookPreviewViewer.js'),
+        'utf-8'
+      );
+      const scrollCtrlSrc = fs.readFileSync(
+        path.resolve('src/components/notes/ReaderScrollControls.js'),
+        'utf-8'
+      );
 
       assert.ok(providerSrc.includes('_withTimeout'));
       assert.ok(providerSrc.includes('12000'));
@@ -964,6 +971,19 @@ describe('AlgoMania ₹15 Premium System Design Notes — Complete Security & Pa
       assert.ok(pageSrc.includes('res.status === 401') || pageSrc.includes('orderRes.status === 401'));
       assert.ok(previewSrc.includes('Enjoying the preview?'));
       assert.ok(previewSrc.includes('Unlock all 40 pages with a one-time payment of ₹15.'));
+      assert.ok(previewSrc.includes('ReaderScrollControls'));
+      assert.ok(scrollCtrlSrc.includes('reader-scroll-top'));
+      assert.ok(scrollCtrlSrc.includes('reader-scroll-up'));
+      assert.ok(scrollCtrlSrc.includes('reader-scroll-down'));
+      assert.ok(scrollCtrlSrc.includes('reader-scroll-bottom'));
+
+      const unlockedSrc = fs.readFileSync(
+        path.resolve('src/components/notes/UnlockedPdfReader.js'),
+        'utf-8'
+      );
+      assert.ok(unlockedSrc.includes('ReaderScrollControls'));
+      assert.ok(unlockedSrc.includes('relative shrink-0 shadow-2xl'));
+      assert.ok(previewSrc.includes('flex-1 min-h-0 flex flex-col'));
     });
   });
 });
