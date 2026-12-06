@@ -7,6 +7,7 @@ import Footer from '../src/components/Footer';
 import { useAuth, AuthStates } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import NotesPurchaseSuccessModal from '../src/components/notes/NotesPurchaseSuccessModal';
+import PlaybookPreviewViewer from '../src/components/notes/PlaybookPreviewViewer';
 
 const PRODUCT_ID = 'system-design-notes';
 const STORAGE_PENDING_ORDER_KEY = 'algomania_sdn_pending_order';
@@ -88,14 +89,6 @@ const CHAPTERS = [
   },
 ];
 
-const SAMPLE_PIPELINE = [
-  { step: '01', name: 'Client App', metric: '+0 ms', detail: 'Optimistic UI update paints heart immediately' },
-  { step: '02', name: 'DNS + CDN Edge', metric: '+12 ms', detail: 'Geo-routed nearest edge & static reads' },
-  { step: '03', name: 'API Gateway + LB', metric: '+20 ms', detail: 'Token check & per-user rate protection' },
-  { step: '04', name: 'Redis Cluster', metric: '+22 ms', detail: 'Sharded INCR + SADD in ~1ms RAM' },
-  { step: '05', name: 'Kafka Durable Log', metric: '+24 ms', detail: '3-replica append; decoupled batch DB writes' },
-];
-
 let razorpaySdkPromise = null;
 function preloadRazorpaySdk() {
   if (typeof window === 'undefined') return Promise.resolve(false);
@@ -146,7 +139,6 @@ export default function SystemDesignNotesPage() {
   const [networkNotice, setNetworkNotice] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  const [activePreviewTab, setActivePreviewTab] = useState('story');
   const [downloading, setDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(null);
   const [downloadFeedback, setDownloadFeedback] = useState('');
@@ -979,8 +971,7 @@ export default function SystemDesignNotesPage() {
                     </div>
 
                     <p className="text-[11px] text-center text-[#69665F] dark:text-[#8E8B83] leading-relaxed">
-                      One-time ₹15 payment via UPI, Cards, NetBanking, or Wallets. Unlocked
-                      immediately after server-side Razorpay verification.
+                      One-time payment. Secure digital access. Download anytime after verification.
                     </p>
                   </div>
                 )}
@@ -989,127 +980,24 @@ export default function SystemDesignNotesPage() {
           </div>
         </section>
 
-        {/* ── PROTECTED SAMPLE PREVIEW SECTION ─────────────────────────── */}
-        <section className="rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] p-5 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DED9CE] dark:border-[#383630] pb-5">
-            <div>
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#EF592A]">
-                Protected Sample Excerpt
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#24231F] dark:text-[#FFFDF8] mt-1">
-                Look Inside Volume 2
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {[
-                { id: 'story', label: 'Ch 01: The Kohli Problem' },
-                { id: 'pipeline', label: 'Live Tap Pipeline' },
-                { id: 'interview', label: 'Sample Interview Q&A' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActivePreviewTab(tab.id)}
-                  className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-mono font-bold transition-colors ${
-                    activePreviewTab === tab.id
-                      ? 'bg-[#28533D] text-[#FFFDF8]'
-                      : 'bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {activePreviewTab === 'story' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-7 space-y-4 text-sm text-[#4B4943] dark:text-[#C5C2B8] leading-relaxed">
-                <div className="font-mono text-xs font-bold text-[#28533D] dark:text-[#88C49F]">
-                  EXCERPT — CHAPTER 01 • THE 10:00 AM SPIKE
-                </div>
-                <p>
-                  It is 10:00 AM. A celebrity posts a photo. During the next 60 seconds,{' '}
-                  <strong className="text-[#24231F] dark:text-[#FFFDF8]">
-                    one million people tap the heart
-                  </strong>{' '}
-                  — an average of 17,000 taps per second, peaking at 50,000 taps/sec.
-                </p>
-                <p>
-                  In a naive architecture, every web server tries to update the same row in the
-                  database. Only one thread holds the row lock at a time. The other 49,999 threads
-                  wait in line, stop answering load-balancer health checks, and get marked dead —
-                  taking the entire app down even when CPU and RAM are still healthy.
-                </p>
-              </div>
-              <div className="lg:col-span-5 p-4 sm:p-5 rounded-xl bg-[#1C1B18] text-[#EAE7DF] font-mono text-xs space-y-2.5 border border-[#383630]">
-                <div className="text-[#EF592A] font-bold">CS_LAB.STATE — NAIVE VS PLAYBOOK</div>
-                <div className="border-t border-[#383630] pt-2 space-y-1.5">
-                  <div className="text-red-400">naive: row_lock_queue = 49,999 waiting</div>
-                  <div className="text-red-400">naive: healthy_servers = 0/50 (app down)</div>
-                  <div className="text-emerald-400 pt-1">
-                    final: redis_incr = 1 ms (32 sharded keys)
-                  </div>
-                  <div className="text-emerald-400">
-                    final: kafka_batch_flush = 1 bulk write/sec
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activePreviewTab === 'pipeline' && (
-            <div className="space-y-4">
-              <div className="font-mono text-xs font-bold text-[#28533D] dark:text-[#88C49F]">
-                EXCERPT — CHAPTER 02 • REQUEST PATH TIMELINE
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                {SAMPLE_PIPELINE.map((node) => (
-                  <div
-                    key={node.step}
-                    className="p-4 rounded-xl bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-[#EF592A] font-bold">{node.step}</span>
-                      <span className="text-[#28533D] dark:text-[#88C49F] font-semibold">
-                        {node.metric}
-                      </span>
-                    </div>
-                    <div className="text-sm font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                      {node.name}
-                    </div>
-                    <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-snug">
-                      {node.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activePreviewTab === 'interview' && (
-            <div className="space-y-3 text-sm">
-              <div className="font-mono text-xs font-bold text-[#28533D] dark:text-[#88C49F]">
-                EXCERPT — INTERVIEW PRACTICE
-              </div>
-              <div className="p-4 rounded-xl bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] space-y-2">
-                <p className="font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                  Q: Why can you not put Kafka or Redis Cluster behind a normal HTTP load balancer?
-                </p>
-                <p className="text-xs sm:text-sm text-[#4B4943] dark:text-[#C5C2B8] leading-relaxed">
-                  Both are partition-aware systems: clients must talk directly to the broker or
-                  shard owning a specific key/partition. A blind round-robin load balancer breaks
-                  routing affinity and adds unnecessary proxy hops — the full playbook breaks down
-                  metadata discovery, smart clients, and follow-up failure modes.
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
+        {/* ── INTERACTIVE 3-PAGE PDF PREVIEW & LOCKED PAGES / UNLOCKED 40-PAGE READER ── */}
+        <PlaybookPreviewViewer
+          isUnlocked={isUnlocked}
+          onUnlockClick={handleUnlockClick}
+          isBusy={isBusy || statusLoading || isEmailUnverified}
+          getFreshToken={getFreshToken}
+          onDownload={handleDownloadPdf}
+          downloading={downloading}
+          downloadProgress={downloadProgress}
+          onExploreChapters={() => {
+            document
+              .getElementById('chapters-curriculum')
+              ?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
 
         {/* ── KEY TOPICS & CHAPTERS COVERED ────────────────────────────── */}
-        <section className="space-y-6">
+        <section id="chapters-curriculum" className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#EF592A]">
@@ -1170,6 +1058,12 @@ export default function SystemDesignNotesPage() {
         isOpen={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
         onDownload={handleDownloadPdf}
+        onExploreChapters={() => {
+          setShowSuccessModal(false);
+          document
+            .getElementById('chapters-curriculum')
+            ?.scrollIntoView({ behavior: 'smooth' });
+        }}
         downloading={downloading}
         downloadProgress={downloadProgress}
         purchase={purchase}

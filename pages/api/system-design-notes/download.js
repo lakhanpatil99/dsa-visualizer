@@ -157,11 +157,13 @@ export default async function handler(req, res) {
 
   // GET streams the private PDF securely
   try {
+    const isInline = req.query?.inline === '1' || req.query?.inline === 'true';
+    const disposition = isInline ? 'inline' : 'attachment';
     const stat = fs.statSync(access.assetPath);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="${access.product.downloadFilename}"`
+      `${disposition}; filename="${access.product.downloadFilename}"`
     );
     res.setHeader('Content-Length', stat.size);
 
