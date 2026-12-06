@@ -19,6 +19,8 @@ import PaymentOrder from '../../../models/PaymentOrder.js';
 import memoryStore from '../../../lib/memoryStore.js';
 import { paymentProvider } from '../../../lib/payments/PaymentProvider.js';
 import { getRazorpayConfig, isTestModeUser, INTERNSHIP_FEE_PAISE } from '../../../lib/payments/razorpayConfig.js';
+import { createDigitalProductOrder } from '../../../lib/payments/digitalProductService.js';
+import { checkRateLimit, getRateLimitClientKey } from '../../../lib/rateLimit.js';
 import crypto from 'crypto';
 
 // In-flight request lock map: ensures exactly one order is created per applicationId across concurrent requests
@@ -43,10 +45,57 @@ async function handler(req, res) {
   const correlationId = (req.headers['x-correlation-id'] || `chk_${crypto.randomBytes(6).toString('hex')}`).slice(0, 50);
 
   const user = req.user;
-  const { applicationId } = req.body || {};
+  const { applicationId, productId } = req.body || {};
+
+  // Digital product order path (reuses shared Razorpay infrastructure)
+  if (!applicationId && productId) {
+    if (typeof productId !== 'string') {
+      return res.status(400).json({ success: false, code: 'INVALID_PRODUCT_ID', message: 'Invalid productId.' });
+    }
+
+    const rate = checkRateLimit({
+      key: `create-order:${getRateLimitClientKey(req, user.uid)}`,
+      maxRequests: 20,
+      windowMs: 60_000,
+    });
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+      return res.status(429).json({
+        success: false,
+        code: 'RATE_LIMITED',
+        message: 'Too many checkout requests. Please wait a moment and retry.',
+      });
+    }
+
+    let isConnected = false;
+    try {
+      const conn = await dbConnect();
+      if (conn && conn.connection && conn.connection.readyState === 1) {
+        isConnected = true;
+      }
+    } catch (err) {
+      console.warn(`[create-order] correlationId=${correlationId} MongoDB connection warning:`, err.message);
+    }
+
+    if (process.env.NODE_ENV === 'production' && !isConnected) {
+      return res.status(503).json({
+        success: false,
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Database service is temporarily unavailable. Please retry shortly.',
+      });
+    }
+
+    const result = await createDigitalProductOrder({
+      user,
+      productId,
+      correlationId,
+      isConnected,
+    });
+    return res.status(result.statusCode).json(result.body);
+  }
 
   if (!applicationId || typeof applicationId !== 'string') {
-    return res.status(400).json({ success: false, message: 'applicationId is required.' });
+    return res.status(400).json({ success: false, message: 'applicationId or productId is required.' });
   }
 
   // If another request for this applicationId is already in-flight in this process, join it
