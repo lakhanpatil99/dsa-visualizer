@@ -35,10 +35,9 @@ export default function PlaybookPreviewViewer({
   onUnlockClick,
   isBusy,
   getFreshToken,
-  onDownload,
-  downloading,
-  downloadProgress,
   onExploreChapters,
+  viewerUid,
+  purchaseRef,
 }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [zoom, setZoom] = useState(100);
@@ -61,10 +60,9 @@ export default function PlaybookPreviewViewer({
     return (
       <UnlockedPdfReader
         getFreshToken={getFreshToken}
-        onDownload={onDownload}
-        downloading={downloading}
-        downloadProgress={downloadProgress}
         onExploreChapters={onExploreChapters}
+        viewerUid={viewerUid}
+        purchaseRef={purchaseRef}
       />
     );
   }
@@ -372,7 +370,7 @@ export default function PlaybookPreviewViewer({
               </button>
 
               <p className="text-[11px] text-[#69665F] dark:text-[#8E8B83]">
-                One-time payment. Secure digital access. Download anytime after verification.
+                One-time payment. Instant protected online reading access immediately after verification.
               </p>
             </div>
           </div>

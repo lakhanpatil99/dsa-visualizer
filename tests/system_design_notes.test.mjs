@@ -808,25 +808,57 @@ describe('AlgoMania ₹15 Premium System Design Notes — Complete Security & Pa
 
   // ── UI & Regression Contract Checks ───────────────────────────────────────
   describe('UI Contract & Regression Protection', () => {
-    it('verifies System Design Notes page & success modal contain required copy and reduced-motion support', () => {
+    it('verifies System Design Notes page & success modal contain protected reading UI without user-facing PDF downloads', () => {
       const pageSrc = fs.readFileSync(path.resolve('pages/system-design-notes.js'), 'utf-8');
       const modalSrc = fs.readFileSync(
         path.resolve('src/components/notes/NotesPurchaseSuccessModal.js'),
         'utf-8'
       );
+      const readerSrc = fs.readFileSync(
+        path.resolve('src/components/notes/UnlockedPdfReader.js'),
+        'utf-8'
+      );
+      const watermarkSrc = fs.readFileSync(
+        path.resolve('src/components/notes/DynamicWatermarkLayer.js'),
+        'utf-8'
+      );
+      const warnSrc = fs.readFileSync(
+        path.resolve('src/components/notes/ReaderProtectionModal.js'),
+        'utf-8'
+      );
 
       assert.ok(pageSrc.includes('Master System Design Playbook'));
       assert.ok(pageSrc.includes('Unlock Premium Notes – ₹15'));
-      assert.ok(pageSrc.includes('Download PDF'));
+      assert.ok(pageSrc.includes('Open Protected Reader'));
+      assert.ok(!pageSrc.includes('Download PDF'));
+      assert.ok(!pageSrc.includes('anchor.download'));
       assert.ok(pageSrc.includes('PlaybookPreviewViewer'));
+
       assert.ok(modalSrc.includes('Congratulations!'));
       assert.ok(modalSrc.includes('Your Complete System Design Playbook Is Unlocked!'));
       assert.ok(modalSrc.includes('Thank you for choosing AlgoMania.'));
       assert.ok(modalSrc.includes('Your purchase was successfully verified.'));
-      assert.ok(modalSrc.includes('Download Complete PDF'));
+      assert.ok(modalSrc.includes('Open Protected Reader'));
+      assert.ok(!modalSrc.includes('Download Complete PDF'));
       assert.ok(modalSrc.includes('Explore All Chapters'));
       assert.ok(modalSrc.includes('Continue Learning'));
       assert.ok(modalSrc.includes('prefers-reduced-motion: reduce'));
+
+      // Protected reader, dynamic watermarks & deterrent modals
+      assert.ok(!readerSrc.includes('Download Complete PDF'));
+      assert.ok(!readerSrc.includes('Download PDF Instead'));
+      assert.ok(!readerSrc.includes('fallbackBlobUrl'));
+      assert.ok(readerSrc.includes('Protected Document'));
+      assert.ok(readerSrc.includes('Payment Verified'));
+      assert.ok(readerSrc.includes('Protected digital edition • Personal reading access'));
+      assert.ok(readerSrc.includes('DynamicWatermarkLayer'));
+      assert.ok(readerSrc.includes('ReaderProtectionModal'));
+      assert.ok(watermarkSrc.includes('ALGOMANIA • PREMIUM ACCESS'));
+      assert.ok(watermarkSrc.includes('LICENSED READING COPY • DO NOT REDISTRIBUTE'));
+      assert.ok(warnSrc.includes('Protected Document'));
+      assert.ok(warnSrc.includes('Premium Content Protection'));
+      assert.ok(warnSrc.includes('Continue Reading'));
+      assert.ok(warnSrc.includes('Return to Reader'));
     });
 
     it('verifies ONLY pages 1–3 preview images exist in public/previews and NO locked pages (4–40) are exposed', () => {

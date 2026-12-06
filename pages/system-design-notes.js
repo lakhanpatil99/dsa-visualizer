@@ -139,10 +139,6 @@ export default function SystemDesignNotesPage() {
   const [networkNotice, setNetworkNotice] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
-  const [downloading, setDownloading] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState(null);
-  const [downloadFeedback, setDownloadFeedback] = useState('');
-
   const pendingPollRef = useRef(null);
   const pollAttemptsRef = useRef(0);
 
@@ -256,7 +252,7 @@ export default function SystemDesignNotesPage() {
           clearPendingOrderRef();
           setFlowState(BUTTON_STATES.REVOKED);
           setStatusMessage(
-            'Your previous payment was refunded or reversed, so PDF download access has been revoked.'
+            'Your previous payment was refunded or reversed, so protected online access has been revoked.'
           );
           return data;
         }
@@ -494,7 +490,7 @@ export default function SystemDesignNotesPage() {
       if (orderRes.status === 409 && orderData.code === 'ALREADY_PURCHASED') {
         if (orderData.purchase) setPurchase(orderData.purchase);
         setFlowState(BUTTON_STATES.ALREADY_PURCHASED);
-        setStatusMessage('You already own this playbook. Download anytime below.');
+        setStatusMessage('You already own this playbook. Open your protected online reader below.');
         return;
       }
 
@@ -593,94 +589,11 @@ export default function SystemDesignNotesPage() {
     }
   };
 
-  const handleDownloadPdf = async () => {
-    if (downloading || !isAuthenticated) return;
-    setDownloading(true);
-    setDownloadProgress(null);
-    setDownloadFeedback('');
-    setErrorMessage('');
-
-    try {
-      const token = await getFreshToken(false);
-
-      // Request short-lived signed download URL (verifies DB entitlement first)
-      const linkRes = await fetch('/api/system-design-notes/download', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const linkData = await linkRes.json();
-      if (!linkRes.ok || !linkData.success || !linkData.downloadUrl) {
-        if (linkData.code === 'ENTITLEMENT_REVOKED') {
-          await syncEntitlementStatus();
-        }
-        throw new Error(linkData.message || 'Download authorization failed.');
-      }
-
-      const filename = linkData.filename || 'AlgoMania_System_Design_Playbook.pdf';
-      const isIOS =
-        typeof navigator !== 'undefined' &&
-        /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-        !window.MSStream;
-
-      // On iOS Safari, direct navigation to attachment endpoint works most reliably
-      if (isIOS) {
-        window.location.assign(linkData.downloadUrl);
-        setDownloadFeedback('Download started. Check your browser downloads folder.');
-        return;
-      }
-
-      // Stream response for real download progress feedback on desktop & Android
-      const fileRes = await fetch(linkData.downloadUrl);
-      if (!fileRes.ok) {
-        let msg = 'Failed to download PDF.';
-        try {
-          const errJson = await fileRes.json();
-          if (errJson.message) msg = errJson.message;
-        } catch {
-          // Ignore non-JSON error
-        }
-        throw new Error(msg);
-      }
-
-      const contentLength = parseInt(fileRes.headers.get('content-length') || '0', 10);
-      let blob;
-
-      if (fileRes.body && contentLength > 0) {
-        const reader = fileRes.body.getReader();
-        const chunks = [];
-        let received = 0;
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          received += value.length;
-          setDownloadProgress(Math.min(100, Math.round((received / contentLength) * 100)));
-        }
-        blob = new Blob(chunks, { type: 'application/pdf' });
-      } else {
-        blob = await fileRes.blob();
-      }
-
-      const blobUrl = window.URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = blobUrl;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 5000);
-
-      setDownloadFeedback('Download complete! Saved as AlgoMania_System_Design_Playbook.pdf.');
-      await syncEntitlementStatus();
-    } catch (err) {
-      setErrorMessage(err.message || 'Unable to download PDF right now. Please try again.');
-    } finally {
-      setDownloading(false);
-      setDownloadProgress(null);
+  const scrollToReader = useCallback(() => {
+    if (typeof document !== 'undefined') {
+      document.getElementById('playbook-reader')?.scrollIntoView({ behavior: 'smooth' });
     }
-  };
+  }, []);
 
   const isBusy =
     flowState === BUTTON_STATES.CREATING_ORDER ||
@@ -758,7 +671,7 @@ export default function SystemDesignNotesPage() {
                 { label: '10 Chapters', sub: 'End-to-end scale' },
                 { label: '40 Pages', sub: 'High-clarity PDF' },
                 { label: '35+ Q&As', sub: 'Model answers' },
-                { label: 'One-Time ₹15', sub: 'Re-download anytime' },
+                { label: 'One-Time ₹15', sub: 'Lifetime online access' },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -840,7 +753,7 @@ export default function SystemDesignNotesPage() {
                       AlgoMania System Design Playbook
                     </h2>
                     <p className="text-xs text-[#69665F] dark:text-[#A09D95] mt-1">
-                      One-time purchase • Secure digital PDF download
+                      One-time purchase • Protected online edition
                     </p>
                   </div>
                   <div className="text-right shrink-0">
@@ -876,7 +789,7 @@ export default function SystemDesignNotesPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[#69665F] dark:text-[#8E8B83]">Access</span>
                     <span className="font-semibold text-[#24231F] dark:text-[#EAE7DF]">
-                      Secure digital download
+                      Protected online edition
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -891,7 +804,7 @@ export default function SystemDesignNotesPage() {
                 {isEmailUnverified && (
                   <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 space-y-2">
                     <p className="font-semibold">
-                      Please verify your email address before unlocking or downloading notes.
+                      Please verify your email address before unlocking or reading notes.
                     </p>
                     <Link
                       href="/verify-email"
@@ -958,15 +871,6 @@ export default function SystemDesignNotesPage() {
                   </div>
                 )}
 
-                {downloadFeedback && (
-                  <div
-                    role="status"
-                    className="p-3 rounded-xl bg-[#E4E9DD] dark:bg-[#28382F] text-xs font-medium text-[#28533D] dark:text-[#88C49F]"
-                  >
-                    {downloadFeedback}
-                  </div>
-                )}
-
                 {/* LOCKED vs UNLOCKED Primary Actions */}
                 {isUnlocked ? (
                   <div className="space-y-3">
@@ -984,38 +888,15 @@ export default function SystemDesignNotesPage() {
 
                     <button
                       type="button"
-                      onClick={handleDownloadPdf}
-                      disabled={downloading}
-                      className="w-full min-h-[48px] px-6 py-3.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] disabled:opacity-60 text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
+                      onClick={scrollToReader}
+                      className="w-full min-h-[48px] px-6 py-3.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
                     >
-                      {downloading ? (
-                        <>
-                          <span className="w-4 h-4 border-2 border-[#FFFDF8]/40 border-t-[#FFFDF8] rounded-full animate-spin" />
-                          <span>
-                            {downloadProgress !== null
-                              ? `Downloading PDF (${downloadProgress}%)...`
-                              : 'Preparing Secure Download...'}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Download PDF</span>
-                          <span>↓</span>
-                        </>
-                      )}
+                      <span>Open Protected Reader</span>
+                      <span>↓</span>
                     </button>
 
-                    {downloading && downloadProgress !== null && (
-                      <div className="w-full h-1.5 rounded-full bg-[#DED9CE] dark:bg-[#383630] overflow-hidden">
-                        <div
-                          className="h-full bg-[#28533D] dark:bg-[#88C49F] transition-all duration-150"
-                          style={{ width: `${downloadProgress}%` }}
-                        />
-                      </div>
-                    )}
-
                     <p className="text-[11px] text-center text-[#69665F] dark:text-[#8E8B83]">
-                      Verified owners can re-download anytime without paying again.
+                      Verified owners have full 40-page protected online reading access anytime.
                     </p>
                   </div>
                 ) : (
@@ -1061,7 +942,7 @@ export default function SystemDesignNotesPage() {
                     </div>
 
                     <p className="text-[11px] text-center text-[#69665F] dark:text-[#8E8B83] leading-relaxed">
-                      One-time payment. Secure digital access. Download anytime after verification.
+                      One-time payment. Full 40-page protected online reading unlocked after verification.
                     </p>
                   </div>
                 )}
@@ -1071,20 +952,21 @@ export default function SystemDesignNotesPage() {
         </section>
 
         {/* ── INTERACTIVE 3-PAGE PDF PREVIEW & LOCKED PAGES / UNLOCKED 40-PAGE READER ── */}
-        <PlaybookPreviewViewer
-          isUnlocked={isUnlocked}
-          onUnlockClick={handleUnlockClick}
-          isBusy={isBusy || isEmailUnverified}
-          getFreshToken={getFreshToken}
-          onDownload={handleDownloadPdf}
-          downloading={downloading}
-          downloadProgress={downloadProgress}
-          onExploreChapters={() => {
-            document
-              .getElementById('chapters-curriculum')
-              ?.scrollIntoView({ behavior: 'smooth' });
-          }}
-        />
+        <div id="playbook-reader" className="scroll-mt-24">
+          <PlaybookPreviewViewer
+            isUnlocked={isUnlocked}
+            onUnlockClick={handleUnlockClick}
+            isBusy={isBusy || isEmailUnverified}
+            getFreshToken={getFreshToken}
+            viewerUid={user?.uid}
+            purchaseRef={purchase?.purchaseId || paymentOrder?.orderId}
+            onExploreChapters={() => {
+              document
+                .getElementById('chapters-curriculum')
+                ?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
+        </div>
 
         {/* ── KEY TOPICS & CHAPTERS COVERED ────────────────────────────── */}
         <section id="chapters-curriculum" className="space-y-6">
@@ -1147,15 +1029,16 @@ export default function SystemDesignNotesPage() {
       <NotesPurchaseSuccessModal
         isOpen={showSuccessModal}
         onClose={() => setShowSuccessModal(false)}
-        onDownload={handleDownloadPdf}
+        onReadNow={() => {
+          setShowSuccessModal(false);
+          scrollToReader();
+        }}
         onExploreChapters={() => {
           setShowSuccessModal(false);
           document
             .getElementById('chapters-curriculum')
             ?.scrollIntoView({ behavior: 'smooth' });
         }}
-        downloading={downloading}
-        downloadProgress={downloadProgress}
         purchase={purchase}
         paymentOrder={paymentOrder}
       />
