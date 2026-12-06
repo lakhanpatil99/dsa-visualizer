@@ -88,6 +88,11 @@ export default function Footer() {
                   System Design Notes
                 </Link>
               </li>
+              <li>
+                <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
+                  Kafka Distributed Systems Lab
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -88,6 +88,11 @@ export default function HomeFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
+                  Kafka Distributed Systems Lab
+                </Link>
+              </li>
+              <li>
                 <Link href="/certificates/verify" className="hover:text-[#EF592A] transition-colors">
                   Verify a Certificate
                 </Link>

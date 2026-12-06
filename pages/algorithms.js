@@ -14,6 +14,7 @@ import {
 import SearchHighlight from '../src/components/search/SearchHighlight';
 
 const RECOVERY_SUGGESTIONS = [
+  'Kafka',
   'System Design Notes',
   'Sorting',
   'Linked List',
@@ -255,9 +256,28 @@ export default function AlgorithmsCatalogPage() {
                     <SearchHighlight text={algo.name} query={debouncedQuery} />
                   </h3>
 
-                  <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed line-clamp-2">
+                  {algo.subtitle && (
+                    <p className="text-xs font-semibold text-[#28533D] dark:text-[#88C49F]">
+                      {algo.subtitle}
+                    </p>
+                  )}
+
+                  <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed line-clamp-3">
                     <SearchHighlight text={algo.description} query={debouncedQuery} />
                   </p>
+
+                  {algo.id === 'kafka_distributed_lab' && Array.isArray(algo.tags) && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {algo.tags.slice(0, 6).map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#E4E9DD]/70 dark:bg-[#28382F] text-[#28533D] dark:text-[#A8C8AE]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Big-O Specs Card */}
                   <div className="p-3 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] space-y-1 font-mono text-[11px]">
@@ -283,7 +303,9 @@ export default function AlgorithmsCatalogPage() {
                     className="w-full min-h-[42px] flex items-center justify-center space-x-2 py-2.5 rounded-xl font-mono text-xs font-bold bg-[#24231F] dark:bg-[#FFFDF8] text-[#FFFDF8] dark:text-[#24231F] hover:bg-[#EF592A] dark:hover:bg-[#EF592A] dark:hover:text-[#FFFDF8] transition-all shadow-xs"
                   >
                     <span>
-                      {algo.id === 'system_design_notes'
+                      {algo.id === 'kafka_distributed_lab'
+                        ? 'Open Lab'
+                        : algo.id === 'system_design_notes'
                         ? 'Open System Design Notes'
                         : algo.id === 'complexity_compare'
                         ? 'Open Compare Lab'

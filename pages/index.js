@@ -187,6 +187,16 @@ export default function Home() {
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
               <Link
+                href="/labs/kafka"
+                onClick={bubbleDrop}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#28533D]/30 bg-[#E4E9DD]/70 hover:bg-[#E4E9DD] px-5 py-3.5 text-sm font-bold text-[#28533D] transition-all"
+              >
+                <span>Open Kafka Lab</span>
+                <span className="font-mono text-[10px] bg-[#28533D] text-[#FFFDF8] px-2 py-0.5 rounded">
+                  10 LABS
+                </span>
+              </Link>
+              <Link
                 href="/system-design-notes"
                 onClick={bubbleDrop}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] px-6 py-3.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"

@@ -226,6 +226,11 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                             PREMIUM · ₹15
                           </span>
                         )}
+                        {item.id === 'kafka_distributed_lab' && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#28533D]/15 text-[#28533D] dark:text-[#88C49F]">
+                            10 INTERACTIVE LABS
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-[#69665F] dark:text-[#A09D95] mt-1 line-clamp-1">
                         <SearchHighlight text={item.description} query={debouncedQuery} />
