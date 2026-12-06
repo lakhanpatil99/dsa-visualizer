@@ -330,10 +330,12 @@ function partition(arr, low, high):
     id: 'dijkstra',
     name: "Dijkstra's Algorithm",
     category: ALGORITHM_CATEGORIES.GRAPHS,
+    paradigm: 'Greedy',
     difficulty: 'Intermediate',
     timeComplexity: { best: 'O((V + E) log V)', average: 'O((V + E) log V)', worst: 'O((V + E) log V)' },
     spaceComplexity: 'O(V)',
     route: '/graphs?algo=dijkstra',
+    tags: ['greedy', 'shortest path', 'weighted graph', 'priority queue', 'min heap'],
     description: 'Greedy shortest-path algorithm using a Binary Min-Heap Priority Queue. Requires non-negative edge weights.',
     pseudocode: `function dijkstra(graph, source):
   dist = {v: infinity for v in vertices}
@@ -400,10 +402,12 @@ function partition(arr, low, high):
     id: 'kruskal',
     name: "Kruskal's MST Algorithm",
     category: ALGORITHM_CATEGORIES.GRAPHS,
+    paradigm: 'Greedy',
     difficulty: 'Intermediate',
     timeComplexity: { best: 'O(E log E)', average: 'O(E log E)', worst: 'O(E log E)' },
     spaceComplexity: 'O(V)',
     route: '/graphs?algo=kruskal',
+    tags: ['greedy', 'minimum spanning tree', 'mst', 'union find', 'disjoint set'],
     description: 'Greedy Minimum Spanning Tree algorithm using Disjoint Set Union (Union-Find) with path compression.',
     pseudocode: `function kruskal(vertices, edges):
   mst = []
@@ -555,6 +559,153 @@ function partition(arr, low, high):
       if solveSudoku(grid): return true
       grid[row][col] = 0 // backtrack
   return false`
+  },
+
+  // --- GRAPHS (TOPOLOGICAL SORT) ---
+  {
+    id: 'topological_sort',
+    name: "Topological Sort (Kahn's Algorithm)",
+    category: ALGORITHM_CATEGORIES.GRAPHS,
+    difficulty: 'Intermediate',
+    timeComplexity: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)' },
+    spaceComplexity: 'O(V)',
+    route: '/graphs?algo=topological',
+    tags: ['dag', 'directed acyclic graph', 'in-degree', 'ordering', 'dependency'],
+    description: 'Produces a linear ordering of vertices in a Directed Acyclic Graph (DAG) using in-degree counts and a FIFO queue.',
+    pseudocode: `function topologicalSort(vertices, adj):
+  inDegree = countInDegrees(vertices, adj)
+  queue = [v for v in vertices if inDegree[v] == 0]
+  order = []
+  while queue is not empty:
+    u = queue.dequeue()
+    order.append(u)
+    for v in adj[u]:
+      inDegree[v] -= 1
+      if inDegree[v] == 0:
+        queue.enqueue(v)
+  return order`
+  },
+
+  // --- TREES ---
+  {
+    id: 'bst',
+    name: 'Binary Search Tree (BST)',
+    category: ALGORITHM_CATEGORIES.TREES,
+    difficulty: 'Beginner',
+    timeComplexity: { best: 'O(log n)', average: 'O(log n)', worst: 'O(n)' },
+    spaceComplexity: 'O(n)',
+    route: '/trees',
+    tags: ['binary tree', 'bst', 'insert', 'search', 'delete', 'hierarchical'],
+    description: 'Ordered binary tree where left descendants are smaller and right descendants are larger than each parent node.',
+    pseudocode: `function bstInsert(node, value):
+  if node is null:
+    return Node(value)
+  if value < node.data:
+    node.left = bstInsert(node.left, value)
+  else:
+    node.right = bstInsert(node.right, value)
+  return node`
+  },
+  {
+    id: 'tree_traversals',
+    name: 'Binary Tree Traversals (Inorder / Preorder / Postorder / Level-Order)',
+    category: ALGORITHM_CATEGORIES.TREES,
+    difficulty: 'Beginner',
+    timeComplexity: { best: 'O(n)', average: 'O(n)', worst: 'O(n)' },
+    spaceComplexity: 'O(h)',
+    route: '/trees',
+    tags: ['binary tree', 'inorder', 'preorder', 'postorder', 'level order', 'dfs', 'bfs'],
+    description: 'Step through recursive depth-first (Inorder, Preorder, Postorder) and breadth-first Level-Order binary tree visits.',
+    pseudocode: `function inorder(node):
+  if node is null: return
+  inorder(node.left)
+  visit(node)
+  inorder(node.right)`
+  },
+
+  // --- DATA STRUCTURES ---
+  {
+    id: 'stack',
+    name: 'Stack (LIFO)',
+    category: ALGORITHM_CATEGORIES.DATA_STRUCTURES,
+    difficulty: 'Beginner',
+    timeComplexity: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' },
+    spaceComplexity: 'O(n)',
+    route: '/data-structures/stack',
+    tags: ['lifo', 'push', 'pop', 'peek', 'top pointer', 'linear'],
+    description: 'Last-In First-Out sequential storage supporting constant-time push, pop, and top peek operations.',
+    pseudocode: `function push(stack, value):
+  stack.top += 1
+  stack[stack.top] = value
+
+function pop(stack):
+  if stack.isEmpty(): error "Underflow"
+  val = stack[stack.top]
+  stack.top -= 1
+  return val`
+  },
+  {
+    id: 'queue',
+    name: 'Queue (FIFO)',
+    category: ALGORITHM_CATEGORIES.DATA_STRUCTURES,
+    difficulty: 'Beginner',
+    timeComplexity: { best: 'O(1)', average: 'O(1)', worst: 'O(1)' },
+    spaceComplexity: 'O(n)',
+    route: '/data-structures/queue',
+    tags: ['fifo', 'enqueue', 'dequeue', 'front', 'rear', 'buffer'],
+    description: 'First-In First-Out linear buffer with animated front and rear pointer transitions.',
+    pseudocode: `function enqueue(queue, value):
+  queue.rear += 1
+  queue[queue.rear] = value
+
+function dequeue(queue):
+  if queue.isEmpty(): error "Underflow"
+  val = queue[queue.front]
+  queue.front += 1
+  return val`
+  },
+  {
+    id: 'linked_list',
+    name: 'Linked List (Singly & Doubly)',
+    category: ALGORITHM_CATEGORIES.DATA_STRUCTURES,
+    difficulty: 'Beginner',
+    timeComplexity: { best: 'O(1)', average: 'O(n)', worst: 'O(n)' },
+    spaceComplexity: 'O(n)',
+    route: '/data-structures/linked-list',
+    tags: ['nodes', 'pointers', 'head', 'tail', 'singly linked list', 'doubly linked list'],
+    description: 'Dynamically allocated nodes linked via next/prev pointers for flexible head, tail, and positional insertions.',
+    pseudocode: `function insertHead(head, value):
+  node = Node(value)
+  node.next = head
+  return node`
+  },
+  {
+    id: 'binary_heap',
+    name: 'Binary Heap & Priority Queue',
+    category: ALGORITHM_CATEGORIES.DATA_STRUCTURES,
+    difficulty: 'Intermediate',
+    timeComplexity: { best: 'O(1)', average: 'O(log n)', worst: 'O(log n)' },
+    spaceComplexity: 'O(n)',
+    route: '/data-structures/heap',
+    tags: ['min heap', 'max heap', 'priority queue', 'sift up', 'sift down', 'tree'],
+    description: 'Complete binary tree maintaining the min/max heap invariant with animated sift-up and sift-down exchanges.',
+    pseudocode: `function insertHeap(heap, val):
+  heap.push(val)
+  siftUp(heap, heap.size - 1)`
+  },
+  {
+    id: 'hash_table',
+    name: 'Hash Table',
+    category: ALGORITHM_CATEGORIES.DATA_STRUCTURES,
+    difficulty: 'Intermediate',
+    timeComplexity: { best: 'O(1)', average: 'O(1)', worst: 'O(n)' },
+    spaceComplexity: 'O(n)',
+    route: '/data-structures/hash-table',
+    tags: ['hashing', 'buckets', 'collisions', 'chaining', 'key value', 'lookup'],
+    description: 'Key-value associative array mapping keys via hash functions and resolving bucket collisions.',
+    pseudocode: `function put(table, key, value):
+  idx = hash(key) % table.capacity
+  table.buckets[idx].upsert(key, value)`
   }
 ];
 
