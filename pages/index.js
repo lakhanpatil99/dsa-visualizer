@@ -5,97 +5,17 @@ import { useAuth } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import HomeHeader from '../src/components/home/HomeHeader';
 import HeroEditorialGraphic from '../src/components/home/HeroEditorialGraphic';
+import ConceptDiscoveryGrid from '../src/components/home/ConceptDiscoveryGrid';
+import RealWorldShowcase from '../src/components/home/RealWorldShowcase';
+import LinkedListShowcase from '../src/components/home/LinkedListShowcase';
 import FeaturedInteractivePreview from '../src/components/home/FeaturedInteractivePreview';
+import CapabilitiesBento from '../src/components/home/CapabilitiesBento';
 import HomeFooter from '../src/components/home/HomeFooter';
 import styles from '../styles/home.module.css';
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const { bubbleDrop } = useBubbleSound();
-
-  const curriculumIndex = [
-    {
-      index: '01',
-      category: 'Sorting',
-      title: 'Sorting Algorithms',
-      description: 'Observe Bubble Sort, Quick Sort, Merge Sort, and Insertion Sort with step-by-step element comparisons, pointer indexing, and in-place swaps.',
-      primaryHref: '/sorting',
-      tag: 'O(n log n)',
-      items: [
-        { label: 'Bubble Sort', href: '/sorting' },
-        { label: 'Quick Sort', href: '/sorting' },
-        { label: 'Merge Sort', href: '/sorting' }
-      ]
-    },
-    {
-      index: '02',
-      category: 'Graphs & Trees',
-      title: 'Graph Traversals & Hierarchical Trees',
-      description: 'Explore Breadth-First Search (BFS), Depth-First Search (DFS), shortest path algorithms, and animated Binary Search Tree insertions.',
-      primaryHref: '/graphs',
-      tag: 'Hierarchical',
-      items: [
-        { label: 'BFS & DFS', href: '/graphs' },
-        { label: 'Binary Search Trees', href: '/trees' },
-        { label: 'Tree Traversals', href: '/trees' }
-      ]
-    },
-    {
-      index: '03',
-      category: 'Data Structures',
-      title: 'Core Memory & Structures Hub',
-      description: 'Inspect pointer manipulation across dynamic Linked Lists, Stacks (LIFO), Queues (FIFO), Binary Heaps, and Hash Tables.',
-      primaryHref: '/data-structures',
-      tag: 'Pointers & Memory',
-      items: [
-        { label: 'Linked Lists', href: '/data-structures/linked-list' },
-        { label: 'Stacks & Queues', href: '/data-structures' },
-        { label: 'Binary Heaps', href: '/data-structures/heap' },
-        { label: 'Hash Tables', href: '/data-structures/hash-table' }
-      ]
-    },
-    {
-      index: '04',
-      category: 'Searching & Complexity',
-      title: 'Searching Algorithms & Asymptotic Bounds',
-      description: 'Understand Linear Search vs. Binary Search interval dividing, Big-O worst-case boundaries, and space-time trade-offs.',
-      primaryHref: '/data-structures/searching',
-      tag: 'O(log n) Divide',
-      items: [
-        { label: 'Binary Search', href: '/data-structures/searching' },
-        { label: 'Linear Search', href: '/data-structures/searching' },
-        { label: 'Complexity Dashboard', href: '/dashboard' }
-      ]
-    }
-  ];
-
-  const capabilities = [
-    {
-      num: '01',
-      title: 'Granular Step-by-Step Execution',
-      desc: 'Pause at critical swap points, step forward one operation at a time, or run at variable speeds to observe asymptotic behavior.'
-    },
-    {
-      num: '02',
-      title: 'Real-Time State & Pointer Highlighting',
-      desc: 'Color-coded indicators isolate comparing pointers, swap targets, and sorted boundaries directly on the data structure.'
-    },
-    {
-      num: '03',
-      title: 'Synchronized Code Highlighting',
-      desc: 'Follow clean algorithm logic line-by-line as the active instruction lights up in tandem with the visual canvas.'
-    },
-    {
-      num: '04',
-      title: 'Asymptotic Complexity Analysis',
-      desc: 'Inspect best-case, average-case, and worst-case Big-O bounds alongside real-time comparison and memory usage counts.'
-    },
-    {
-      num: '05',
-      title: 'Persistent Cloud Learning Progress',
-      desc: 'Sign in to record completed algorithms, track mastery stats across categories, and resume your learning from any browser.'
-    }
-  ];
 
   return (
     <div className={styles.homeRoot}>
@@ -204,98 +124,39 @@ export default function Home() {
         </section>
 
         {/* ====================================================================
-            SECTION A: The Algorithm Index
-            Curriculum grouped into 4 editorial rows with clear destination routes
+            SECTION 1: Concept Discovery ("Explore the logic behind everyday technology.")
+            10 interactive CS domain modules in an editorial asymmetric bento grid
             ==================================================================== */}
-        <section id="algorithm-index" className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[#DED9CE]">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 sm:mb-16 gap-4">
-            <div>
-              <span className="text-[11px] font-mono font-bold tracking-widest text-[#EF592A] uppercase block mb-2">
-                Curriculum Structure
+        <ConceptDiscoveryGrid />
+
+        {/* ====================================================================
+            SECTION 2: Real-World Algorithm Showcase
+            Interactive simulations: Food Delivery, Social Graph, Maps, Feed, Shop
+            ==================================================================== */}
+        <RealWorldShowcase />
+
+        {/* ====================================================================
+            SECTION 3: Dedicated Linked List Laboratory
+            Singly, Doubly & Circular pointer + memory address workbench
+            ==================================================================== */}
+        <LinkedListShowcase />
+
+        {/* ====================================================================
+            SECTION 4: Live Interactive Algorithm Laboratory
+            10-algorithm execution canvas, telemetry, and synchronized pseudocode
+            ==================================================================== */}
+        <section id="interactive-preview" className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[#DED9CE]">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-10 gap-4">
+            <div className="max-w-2xl space-y-2">
+              <span className="text-[11px] font-mono font-bold tracking-widest text-[#28533D] uppercase block">
+                04 // Live Product Demonstration
               </span>
-              <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#24231F]">
-                Find your next concept.
+              <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#24231F] leading-[1.08]">
+                See the work between the lines of code.
               </h2>
             </div>
             <p className="text-sm sm:text-base text-[#69665F] max-w-md">
-              Organized into four distinct algorithmic domains with step-by-step interactive animations and code synchronization.
-            </p>
-          </div>
-
-          {/* 4 Editorial Curriculum Rows */}
-          <div className="space-y-4">
-            {curriculumIndex.map((item) => (
-              <div
-                key={item.index}
-                className="w-full bg-[#FFFDF8] border border-[#DED9CE] hover:border-[#24231F] rounded-xl sm:rounded-2xl p-6 sm:p-8 transition-all hover:shadow-sm"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                  {/* Category Index & Identifier */}
-                  <div className="md:col-span-3 flex items-baseline space-x-3">
-                    <span className="text-2xl sm:text-3xl font-mono font-black text-[#EF592A]">
-                      {item.index}
-                    </span>
-                    <div>
-                      <div className="text-xs font-mono tracking-wider uppercase text-[#69665F]">
-                        {item.category}
-                      </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-bold">
-                        {item.tag}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Title & Description */}
-                  <div className="md:col-span-6 space-y-2">
-                    <h3 className="text-lg sm:text-xl font-bold text-[#24231F]">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-[#69665F] leading-relaxed">
-                      {item.description}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {item.items.map((sub) => (
-                        <Link
-                          key={sub.label}
-                          href={sub.href}
-                          className="text-[11px] font-mono bg-[#F8F5ED] hover:bg-[#F6DDD0] text-[#24231F] px-2.5 py-1 rounded border border-[#DED9CE] transition-colors"
-                        >
-                          {sub.label}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Primary Link Action */}
-                  <div className="md:col-span-3 flex md:justify-end">
-                    <Link
-                      href={item.primaryHref}
-                      className="inline-flex items-center text-xs sm:text-sm font-bold text-[#24231F] hover:text-[#EF592A] group"
-                    >
-                      <span>Open Visualizer</span>
-                      <span className="ml-1.5 group-hover:translate-x-1 transition-transform">→</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ====================================================================
-            SECTION B: Featured Interactive Demonstration
-            Interactive Bubble Sort live demo with playback controls & telemetry
-            ==================================================================== */}
-        <section id="interactive-preview" className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[#DED9CE]">
-          <div className="max-w-3xl mb-10 space-y-2">
-            <span className="text-[11px] font-mono font-bold tracking-widest text-[#28533D] uppercase block">
-              Live Product Demonstration
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#24231F]">
-              See the work between the lines of code.
-            </h2>
-            <p className="text-sm sm:text-base text-[#69665F]">
-              Interact with live comparison pointers, step through memory swaps, and inspect asymptotic execution behavior.
+              Switch between Sorting, Binary Search, Graph Traversals, and Trees to step through real execution traces line by line.
             </p>
           </div>
 
@@ -303,50 +164,16 @@ export default function Home() {
         </section>
 
         {/* ====================================================================
-            SECTION C: Product Capabilities
-            Restrained editorial list detailing actual platform engineering strengths
+            SECTION 5: Redesigned Educational Architecture & Platform Capabilities
             ==================================================================== */}
-        <section className="w-full py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-[#DED9CE]">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 sm:mb-16 gap-4">
-            <div>
-              <span className="text-[11px] font-mono font-bold tracking-widest text-[#EF592A] uppercase block mb-2">
-                Educational Architecture
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#24231F]">
-                Engineered for deep comprehension.
-              </h2>
-            </div>
-            <p className="text-sm sm:text-base text-[#69665F] max-w-md">
-              Replacing static textbook drawings with live, controllable algorithmic simulations.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {capabilities.map((cap) => (
-              <div
-                key={cap.num}
-                className="bg-[#FFFDF8] border border-[#DED9CE] rounded-xl p-6 sm:p-7 space-y-3 shadow-none hover:border-[#24231F] transition-colors"
-              >
-                <div className="text-xs font-mono font-bold text-[#EF592A]">
-                  {cap.num} // CAPABILITY
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-[#24231F]">
-                  {cap.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#69665F] leading-relaxed">
-                  {cap.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <CapabilitiesBento />
 
         {/* ====================================================================
-            PUBLIC CREDENTIAL VERIFICATION
+            SECTION 6: Public Credential Verification
             Recruiters and visitors can verify without creating an account.
             ==================================================================== */}
         <section className="w-full px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto py-14 sm:py-20 border-t border-[#DED9CE]">
-          <div className="rounded-3xl border border-[#C9D8C9] bg-[#FFFDF8] p-6 sm:p-10 lg:p-12">
+          <div className="rounded-3xl border border-[#C9D8C9] bg-[#FFFDF8] p-6 sm:p-10 lg:p-12 shadow-2xs">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7">
                 <span className="inline-flex rounded-full bg-[#E4E9DD] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#28533D]">
@@ -389,53 +216,41 @@ export default function Home() {
         </section>
 
         {/* ====================================================================
-            SECTION D: Final Call to Action
-            Confident, high-contrast editorial banner in Burnt Orange
+            SECTION 7: Final Call to Action
+            Confident editorial banner directing users into the visualizers
             ==================================================================== */}
-        <section className="w-full py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-16">
-          <div className="w-full bg-[#EF592A] text-[#FFFDF8] rounded-2xl lg:rounded-3xl p-8 sm:p-14 lg:p-16 text-center space-y-6 shadow-md relative overflow-hidden">
-            {/* Subtle background coordinate line */}
-            <div className="absolute inset-x-0 top-0 h-1 bg-[#FFFDF8]/20"></div>
+        <section className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-12">
+          <div className="w-full bg-[#EF592A] text-[#FFFDF8] rounded-2xl lg:rounded-3xl p-8 sm:p-14 lg:p-16 shadow-md relative overflow-hidden">
+            <div className="absolute inset-x-0 top-0 h-1 bg-[#FFFDF8]/25"></div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-4 text-center lg:text-left">
+                <span className="text-[11px] font-mono tracking-widest uppercase text-[#FFFDF8]/85 font-bold block">
+                  Start Visualizing Algorithms
+                </span>
+                <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-[#FFFDF8] leading-tight">
+                  Understand it. Then master it.
+                </h2>
+                <p className="text-sm sm:text-base text-[#FFFDF8]/90 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                  Your next algorithm starts with one visual step. Experiment with live sorting, graph routing, pointer manipulation, and system design today.
+                </p>
+              </div>
 
-            <span className="text-[11px] font-mono tracking-widest uppercase text-[#FFFDF8]/80 font-bold block">
-              Start Visualizing Algorithms
-            </span>
-
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-[#FFFDF8] max-w-2xl mx-auto">
-              Understand it. Then master it.
-            </h2>
-
-            <p className="text-sm sm:text-base text-[#FFFDF8]/90 max-w-xl mx-auto leading-relaxed">
-              Your next algorithm starts with one visual step. Run, inspect, and master fundamental computer science logic today.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
-              {isAuthenticated ? (
+              <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center justify-center lg:justify-end gap-3">
                 <Link
-                  href="/app"
+                  href="/algorithms"
                   onClick={bubbleDrop}
-                  className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="px-7 py-3.5 rounded-xl text-sm font-bold bg-[#24231F] hover:bg-[#1A1916] text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] text-center"
                 >
-                  Continue Learning →
+                  Explore Algorithm Catalog →
                 </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/register"
-                    onClick={bubbleDrop}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
-                  >
-                    Create Free Account
-                  </Link>
-                  <Link
-                    href="/login"
-                    onClick={bubbleDrop}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-lg text-sm font-bold bg-transparent hover:bg-[#FFFDF8]/10 text-[#FFFDF8] border border-[#FFFDF8]/40 transition-all"
-                  >
-                    Sign In
-                  </Link>
-                </>
-              )}
+                <Link
+                  href={isAuthenticated ? '/app' : '/sorting'}
+                  onClick={bubbleDrop}
+                  className="px-7 py-3.5 rounded-xl text-sm font-bold bg-[#FFFDF8] hover:bg-[#F8F5ED] text-[#24231F] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98] text-center"
+                >
+                  {isAuthenticated ? 'Open Workspace' : 'Launch Visualizers'}
+                </Link>
+              </div>
             </div>
           </div>
         </section>
