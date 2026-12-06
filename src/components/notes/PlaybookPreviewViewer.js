@@ -348,9 +348,15 @@ export default function PlaybookPreviewViewer({
                 <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#EF592A]">
                   LOCKED PREMIUM CONTENT
                 </div>
+                <p className="text-xs font-semibold text-[#28533D] dark:text-[#88C49F]">
+                  Enjoying the preview?
+                </p>
                 <h4 className="text-xl sm:text-2xl font-serif font-bold text-[#24231F] dark:text-[#FFFDF8]">
                   Unlock the complete System Design Playbook.
                 </h4>
+                <p className="text-xs text-[#69665F] dark:text-[#A09D95]">
+                  Unlock all 40 pages with a one-time payment of ₹15.
+                </p>
                 <p className="text-xs font-mono font-semibold text-[#28533D] dark:text-[#88C49F]">
                   40 Pages | 10 Chapters | 35+ Q&amp;As
                 </p>

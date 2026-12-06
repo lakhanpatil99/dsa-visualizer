@@ -83,6 +83,11 @@ export default function Footer() {
                   Curriculum Catalog
                 </Link>
               </li>
+              <li>
+                <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
+                  System Design Notes
+                </Link>
+              </li>
             </ul>
           </div>
 

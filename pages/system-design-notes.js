@@ -195,15 +195,41 @@ export default function SystemDesignNotesPage() {
       if (!isAuthenticated) return null;
       if (showLoading) setStatusLoading(true);
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
       try {
-        const token = await getFreshToken(false);
-        const res = await fetch(
+        let token = await getFreshToken(false);
+        let res = await fetch(
           `/api/payments/status?productId=${encodeURIComponent(PRODUCT_ID)}`,
           {
             headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+            cache: 'no-store',
           }
         );
-        const data = await res.json();
+
+        // Auto-recover if Firebase cached token expired in an idle tab
+        if (res.status === 401) {
+          token = await getFreshToken(true);
+          res = await fetch(
+            `/api/payments/status?productId=${encodeURIComponent(PRODUCT_ID)}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+              signal: controller.signal,
+              cache: 'no-store',
+            }
+          );
+        }
+
+        clearTimeout(timeoutId);
+
+        let data = {};
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
 
         if (!res.ok || !data.success) {
           throw new Error(data.message || 'Unable to verify purchase status.');
@@ -253,16 +279,33 @@ export default function SystemDesignNotesPage() {
           return data;
         }
 
+        if (showLoading && !data.unlocked) {
+          setNetworkNotice('');
+          if (data.paymentStatus === 'NOT_STARTED') {
+            setStatusMessage('No completed payment found yet. Click Unlock to complete your ₹15 purchase.');
+          }
+        }
+
         return data;
       } catch (err) {
-        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') {
+          if (showLoading) {
+            setNetworkNotice(
+              'Payment status check timed out. Please verify your connection and click Check Payment Status again.'
+            );
+          }
+        } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           setNetworkNotice(
             'You appear to be offline. Your order reference is preserved—reconnect and click Check Payment Status.'
           );
+        } else if (showLoading) {
+          setNetworkNotice(err.message || 'Could not reach payment status service right now.');
         }
         console.warn('[system-design-notes] Status check error:', err.message);
         return null;
       } finally {
+        clearTimeout(timeoutId);
         if (showLoading) setStatusLoading(false);
       }
     },
@@ -398,13 +441,13 @@ export default function SystemDesignNotesPage() {
 
     try {
       const sdkPromise = preloadRazorpaySdk();
-      const token = await getFreshToken(false);
+      let token = await getFreshToken(false);
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 9000);
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
 
       let orderRes;
-      let orderData;
+      let orderData = {};
       try {
         orderRes = await fetch('/api/payments/create-order', {
           method: 'POST',
@@ -416,12 +459,34 @@ export default function SystemDesignNotesPage() {
           body: JSON.stringify({ productId: PRODUCT_ID }),
           signal: controller.signal,
         });
+
+        // Auto-retry once with forced fresh token if existing session token expired
+        if (orderRes.status === 401) {
+          token = await getFreshToken(true);
+          orderRes = await fetch('/api/payments/create-order', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+              'x-correlation-id': correlationId,
+            },
+            body: JSON.stringify({ productId: PRODUCT_ID }),
+            signal: controller.signal,
+          });
+        }
+
         clearTimeout(timeoutId);
-        orderData = await orderRes.json();
+        try {
+          orderData = await orderRes.json();
+        } catch {
+          orderData = {};
+        }
       } catch (fetchErr) {
         clearTimeout(timeoutId);
         if (fetchErr.name === 'AbortError') {
-          throw new Error('Order creation timed out. Please check your connection and try again.');
+          throw new Error(
+            'Order creation timed out. Please check your connection, click Check Payment Status, or Try Again.'
+          );
         }
         throw fetchErr;
       }
@@ -433,8 +498,13 @@ export default function SystemDesignNotesPage() {
         return;
       }
 
-      if (!orderRes.ok || !orderData.success) {
-        throw new Error(orderData.message || 'Unable to initiate checkout order.');
+      if (!orderRes.ok || !orderData.success || !orderData.razorpayOrderId) {
+        throw new Error(
+          orderData.message ||
+            (orderRes.status >= 500
+              ? 'Payment server is temporarily busy. Please try again in a few seconds.'
+              : 'Unable to initiate checkout order.')
+        );
       }
 
       setPaymentOrder(orderData);
@@ -953,7 +1023,7 @@ export default function SystemDesignNotesPage() {
                     <button
                       type="button"
                       onClick={handleUnlockClick}
-                      disabled={isBusy || statusLoading || isEmailUnverified}
+                      disabled={isBusy || isEmailUnverified}
                       className="w-full min-h-[48px] px-6 py-3.5 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] disabled:opacity-60 disabled:cursor-not-allowed text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
                     >
                       {isBusy && (
@@ -961,6 +1031,26 @@ export default function SystemDesignNotesPage() {
                       )}
                       <span>{getPrimaryCtaLabel()}</span>
                     </button>
+
+                    {isAuthenticated && !isEmailUnverified && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          syncEntitlementStatus({ showLoading: true, openCelebrationOnUnlock: true })
+                        }
+                        disabled={statusLoading || isBusy}
+                        className="w-full min-h-[42px] px-4 py-2 rounded-xl border border-[#28533D]/30 dark:border-[#88C49F]/30 bg-[#FFFDF8] dark:bg-[#1C1B18] hover:border-[#28533D] disabled:opacity-60 text-xs font-mono font-bold text-[#28533D] dark:text-[#88C49F] transition-colors flex items-center justify-center gap-2"
+                      >
+                        {statusLoading ? (
+                          <>
+                            <span className="w-3.5 h-3.5 border-2 border-[#28533D]/30 border-t-[#28533D] dark:border-[#88C49F]/30 dark:border-t-[#88C49F] rounded-full animate-spin" />
+                            <span>Checking Existing Order Status...</span>
+                          </>
+                        ) : (
+                          <span>Check Payment Status ↻</span>
+                        )}
+                      </button>
+                    )}
 
                     <div className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-dashed border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3]/60 dark:bg-[#1C1B18]/60 text-xs text-[#69665F] dark:text-[#8E8B83]">
                       <span className="flex items-center space-x-1.5">
@@ -984,7 +1074,7 @@ export default function SystemDesignNotesPage() {
         <PlaybookPreviewViewer
           isUnlocked={isUnlocked}
           onUnlockClick={handleUnlockClick}
-          isBusy={isBusy || statusLoading || isEmailUnverified}
+          isBusy={isBusy || isEmailUnverified}
           getFreshToken={getFreshToken}
           onDownload={handleDownloadPdf}
           downloading={downloading}

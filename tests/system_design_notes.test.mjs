@@ -919,5 +919,19 @@ describe('AlgoMania ₹15 Premium System Design Notes — Complete Security & Pa
       assert.ok(downloadSrc.includes("process.env.NODE_ENV === 'production'"));
       assert.ok(downloadSrc.includes('503'));
     });
+
+    it('verifies PaymentProvider bounded timeouts and frontend 25s order timeout + status recovery UX', () => {
+      const providerSrc = fs.readFileSync(path.resolve('lib/payments/PaymentProvider.js'), 'utf-8');
+      const pageSrc = fs.readFileSync(path.resolve('pages/system-design-notes.js'), 'utf-8');
+      const previewSrc = fs.readFileSync(path.resolve('src/components/notes/PlaybookPreviewViewer.js'), 'utf-8');
+
+      assert.ok(providerSrc.includes('_withTimeout'));
+      assert.ok(providerSrc.includes('12000'));
+      assert.ok(pageSrc.includes('25000'));
+      assert.ok(pageSrc.includes('Check Payment Status'));
+      assert.ok(pageSrc.includes('res.status === 401') || pageSrc.includes('orderRes.status === 401'));
+      assert.ok(previewSrc.includes('Enjoying the preview?'));
+      assert.ok(previewSrc.includes('Unlock all 40 pages with a one-time payment of ₹15.'));
+    });
   });
 });

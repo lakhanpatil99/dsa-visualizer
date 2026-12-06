@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import {
   GLOBAL_SEARCH_ITEMS,
   SEARCH_CATEGORIES,
+  CATALOG_CATEGORIES,
   searchCatalog,
 } from '../../../lib/search/catalogSearch';
 import SearchHighlight from './SearchHighlight';
@@ -157,14 +158,14 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
             role="tablist"
             aria-label="Filter search by category"
           >
-            {SEARCH_CATEGORIES.map((cat) => (
+            {(CATALOG_CATEGORIES || SEARCH_CATEGORIES).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 role="tab"
                 aria-selected={selectedCategory === cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold whitespace-nowrap transition-colors ${
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold whitespace-nowrap transition-colors ${
                   selectedCategory === cat
                     ? 'bg-[#28533D] text-[#FFFDF8]'
                     : 'bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8]'
