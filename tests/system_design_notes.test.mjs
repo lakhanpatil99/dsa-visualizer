@@ -972,10 +972,10 @@ describe('AlgoMania ₹15 Premium System Design Notes — Complete Security & Pa
       assert.ok(previewSrc.includes('Enjoying the preview?'));
       assert.ok(previewSrc.includes('Unlock all 40 pages with a one-time payment of ₹15.'));
       assert.ok(previewSrc.includes('ReaderScrollControls'));
-      assert.ok(scrollCtrlSrc.includes('reader-scroll-top'));
       assert.ok(scrollCtrlSrc.includes('reader-scroll-up'));
       assert.ok(scrollCtrlSrc.includes('reader-scroll-down'));
-      assert.ok(scrollCtrlSrc.includes('reader-scroll-bottom'));
+      assert.ok(!scrollCtrlSrc.includes('reader-scroll-top'));
+      assert.ok(!scrollCtrlSrc.includes('reader-scroll-bottom'));
 
       const unlockedSrc = fs.readFileSync(
         path.resolve('src/components/notes/UnlockedPdfReader.js'),
