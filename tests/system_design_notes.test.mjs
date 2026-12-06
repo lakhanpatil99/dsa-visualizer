@@ -818,13 +818,97 @@ describe('AlgoMania ₹15 Premium System Design Notes — Complete Security & Pa
       assert.ok(pageSrc.includes('Master System Design Playbook'));
       assert.ok(pageSrc.includes('Unlock Premium Notes – ₹15'));
       assert.ok(pageSrc.includes('Download PDF'));
+      assert.ok(pageSrc.includes('PlaybookPreviewViewer'));
       assert.ok(modalSrc.includes('Congratulations!'));
-      assert.ok(modalSrc.includes('Your Premium System Design Notes Are Unlocked!'));
+      assert.ok(modalSrc.includes('Your Complete System Design Playbook Is Unlocked!'));
       assert.ok(modalSrc.includes('Thank you for choosing AlgoMania.'));
       assert.ok(modalSrc.includes('Your purchase was successfully verified.'));
-      assert.ok(modalSrc.includes('Download Your Notes'));
+      assert.ok(modalSrc.includes('Download Complete PDF'));
+      assert.ok(modalSrc.includes('Explore All Chapters'));
       assert.ok(modalSrc.includes('Continue Learning'));
       assert.ok(modalSrc.includes('prefers-reduced-motion: reduce'));
+    });
+
+    it('verifies ONLY pages 1–3 preview images exist in public/previews and NO locked pages (4–40) are exposed', () => {
+      const previewsDir = path.resolve('public', 'previews', 'system-design-notes');
+      assert.ok(fs.existsSync(previewsDir), 'Preview directory must exist');
+
+      const files = fs.readdirSync(previewsDir).sort();
+      assert.deepEqual(files, ['page-1.png', 'page-2.png', 'page-3.png']);
+
+      for (const file of files) {
+        const buf = fs.readFileSync(path.join(previewsDir, file));
+        // PNG magic header check
+        assert.equal(buf.subarray(0, 4).toString('hex'), '89504e47');
+        assert.ok(buf.length > 50_000, `${file} should be high-resolution readable PNG`);
+      }
+    });
+
+    it('verifies PlaybookPreviewViewer enforces 3-page limit and decorative locked placeholders', () => {
+      const previewSrc = fs.readFileSync(
+        path.resolve('src/components/notes/PlaybookPreviewViewer.js'),
+        'utf-8'
+      );
+      const readerSrc = fs.readFileSync(
+        path.resolve('src/components/notes/UnlockedPdfReader.js'),
+        'utf-8'
+      );
+
+      assert.ok(previewSrc.includes('PREVIEW THE PLAYBOOK'));
+      assert.ok(previewSrc.includes('FREE PREVIEW'));
+      assert.ok(previewSrc.includes('LOCKED PREMIUM CONTENT'));
+      assert.ok(previewSrc.includes('40 Pages | 10 Chapters | 35+ Q&amp;As'));
+      assert.ok(previewSrc.includes('Unlock All Pages – ₹15'));
+      assert.ok(previewSrc.includes('Math.min(3, p + 1)'));
+      assert.ok(!previewSrc.includes('page-4.png'));
+      assert.ok(readerSrc.includes('/api/system-design-notes/download'));
+      assert.ok(readerSrc.includes('&inline=1'));
+    });
+
+    it('verifies inline reader route still enforces entitlement and rejects unauthenticated users', async () => {
+      const resUnauth = createMockRes();
+      await downloadHandler({ method: 'GET', headers: {}, query: { inline: '1' } }, resUnauth);
+      assert.equal(resUnauth.statusCode, 401);
+
+      const resNoPurchase = createMockRes();
+      await downloadHandler(
+        { method: 'GET', headers: { authorization: TEST_AUTH }, query: { inline: '1' } },
+        resNoPurchase
+      );
+      assert.equal(resNoPurchase.statusCode, 403);
+      assert.equal(resNoPurchase.jsonData.code, 'ENTITLEMENT_REQUIRED');
+    });
+
+    it('verifies unlocked purchaser can stream inline PDF for 40-page reader with Content-Disposition inline', async () => {
+      memoryStore.saveProductPurchase({
+        purchaseId: 'pur_inline_1',
+        firebaseUid: TEST_UID,
+        userEmail: TEST_USER.email,
+        productId: SYSTEM_DESIGN_NOTES_PRODUCT_ID,
+        orderId: 'ord_inline_1',
+        razorpayOrderId: 'order_inline_1',
+        razorpayPaymentId: 'pay_inline_1',
+        amountPaise: 1500,
+        currency: 'INR',
+        paymentStatus: 'PAID_VERIFIED',
+        entitlementStatus: 'UNLOCKED',
+        unlockedAt: new Date(),
+      });
+
+      const res = createMockRes();
+      const finished = new Promise((resolve) => res.on('finish', resolve));
+      await downloadHandler(
+        { method: 'GET', headers: { authorization: TEST_AUTH }, query: { inline: '1' } },
+        res
+      );
+      await finished;
+
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.getHeader('content-type'), 'application/pdf');
+      assert.equal(
+        res.getHeader('content-disposition'),
+        'inline; filename="AlgoMania_System_Design_Playbook.pdf"'
+      );
     });
 
     it('verifies production DB fail-closed 503 guard exists in download endpoint', () => {

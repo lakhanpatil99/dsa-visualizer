@@ -17,6 +17,7 @@ export default function NotesPurchaseSuccessModal({
   isOpen,
   onClose,
   onDownload,
+  onExploreChapters,
   downloading,
   downloadProgress,
   purchase,
@@ -124,7 +125,7 @@ export default function NotesPurchaseSuccessModal({
           Congratulations!
         </h2>
         <p className="mt-1.5 text-base sm:text-lg font-semibold text-[#28533D] dark:text-[#88C49F]">
-          Your Premium System Design Notes Are Unlocked!
+          Your Complete System Design Playbook Is Unlocked!
         </p>
         <p className="mt-2 text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95]">
           Thank you for choosing AlgoMania. Your purchase was successfully verified.
@@ -159,12 +160,12 @@ export default function NotesPurchaseSuccessModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+        <div className="mt-6 space-y-2.5">
           <button
             type="button"
             onClick={onDownload}
             disabled={downloading}
-            className="flex-1 min-h-[46px] px-5 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] disabled:opacity-60 text-[#FFFDF8] text-sm font-bold shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
+            className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] disabled:opacity-60 text-[#FFFDF8] text-sm font-bold shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
           >
             {downloading ? (
               <>
@@ -177,19 +178,30 @@ export default function NotesPurchaseSuccessModal({
               </>
             ) : (
               <>
-                <span>Download Your Notes</span>
+                <span>Download Complete PDF</span>
                 <span>↓</span>
               </>
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[46px] px-5 py-3 rounded-xl bg-[#FFFDF8] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A] text-[#24231F] dark:text-[#EAE7DF] text-sm font-semibold transition-colors"
-          >
-            Continue Learning
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            {onExploreChapters && (
+              <button
+                type="button"
+                onClick={onExploreChapters}
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] hover:border-[#28533D] text-[#24231F] dark:text-[#EAE7DF] text-xs font-semibold transition-colors"
+              >
+                Explore All Chapters
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A] text-[#24231F] dark:text-[#EAE7DF] text-xs font-semibold transition-colors"
+            >
+              Continue Learning
+            </button>
+          </div>
         </div>
       </div>
 
