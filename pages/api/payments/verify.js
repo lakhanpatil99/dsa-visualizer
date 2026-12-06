@@ -18,6 +18,8 @@ import InternshipApplication from '../../../models/InternshipApplication.js';
 import memoryStore from '../../../lib/memoryStore.js';
 import { paymentProvider } from '../../../lib/payments/PaymentProvider.js';
 import { INTERNSHIP_FEE_PAISE } from '../../../lib/payments/razorpayConfig.js';
+import { verifyDigitalProductPayment } from '../../../lib/payments/digitalProductService.js';
+import { checkRateLimit, getRateLimitClientKey } from '../../../lib/rateLimit.js';
 
 async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -30,13 +32,28 @@ async function handler(req, res) {
     razorpay_payment_id,
     razorpay_signature,
     applicationId,
+    productId,
   } = req.body || {};
 
   // ── Input validation ──────────────────────────────────────────────
-  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !applicationId) {
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || (!applicationId && !productId)) {
     return res.status(400).json({
       success: false,
-      message: 'Missing required fields: razorpay_order_id, razorpay_payment_id, razorpay_signature, applicationId.',
+      message: 'Missing required fields: razorpay_order_id, razorpay_payment_id, razorpay_signature, and applicationId or productId.',
+    });
+  }
+
+  const rate = checkRateLimit({
+    key: `verify:${getRateLimitClientKey(req, user.uid)}`,
+    maxRequests: 30,
+    windowMs: 60_000,
+  });
+  if (!rate.allowed) {
+    res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+    return res.status(429).json({
+      success: false,
+      code: 'RATE_LIMITED',
+      message: 'Too many verification attempts. Please wait a moment.',
     });
   }
 
@@ -68,6 +85,24 @@ async function handler(req, res) {
 
   if (!paymentOrder) {
     return res.status(404).json({ success: false, message: 'Payment order not found.' });
+  }
+
+  // Digital product verification path
+  if (paymentOrder.orderType === 'digital_product' || (!applicationId && productId)) {
+    const result = await verifyDigitalProductPayment({
+      user,
+      paymentOrder,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      productId,
+      isConnected,
+    });
+    return res.status(result.statusCode).json(result.body);
+  }
+
+  if (!applicationId) {
+    return res.status(400).json({ success: false, message: 'applicationId is required for internship verification.' });
   }
 
   // ── Ownership check ───────────────────────────────────────────────

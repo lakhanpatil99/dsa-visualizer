@@ -5,6 +5,11 @@ const nextConfig = {
   images: {
     unoptimized: true
   },
+  experimental: {
+    outputFileTracingIncludes: {
+      '/api/system-design-notes/download': ['./private-assets/**/*'],
+    },
+  },
   reactStrictMode: true
 };
 

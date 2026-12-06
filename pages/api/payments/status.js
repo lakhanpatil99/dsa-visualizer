@@ -13,17 +13,20 @@ import InternshipApplication from '../../../models/InternshipApplication.js';
 import memoryStore from '../../../lib/memoryStore.js';
 import { paymentProvider } from '../../../lib/payments/PaymentProvider.js';
 import { INTERNSHIP_FEE_PAISE } from '../../../lib/payments/razorpayConfig.js';
+import { getDigitalProductStatus } from '../../../lib/payments/digitalProductService.js';
 
 async function handler(req, res) {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
+
   if (req.method !== 'GET') {
     return res.status(405).json({ success: false, message: 'Method Not Allowed' });
   }
 
   const user = req.user;
-  const { applicationId } = req.query;
+  const { applicationId, productId } = req.query;
 
-  if (!applicationId || typeof applicationId !== 'string') {
-    return res.status(400).json({ success: false, message: 'applicationId query parameter is required.' });
+  if ((!applicationId || typeof applicationId !== 'string') && (!productId || typeof productId !== 'string')) {
+    return res.status(400).json({ success: false, message: 'applicationId or productId query parameter is required.' });
   }
 
   let isConnected = false;
@@ -42,6 +45,15 @@ async function handler(req, res) {
       code: 'SERVICE_UNAVAILABLE',
       message: 'Database service is temporarily unavailable. Please retry shortly.',
     });
+  }
+
+  if (!applicationId && productId) {
+    const result = await getDigitalProductStatus({
+      user,
+      productId,
+      isConnected,
+    });
+    return res.status(result.statusCode).json(result.body);
   }
 
   // ── Fetch latest order for this user + application ────────────────

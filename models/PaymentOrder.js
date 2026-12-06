@@ -12,6 +12,22 @@ const PaymentOrderSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    orderType: {
+      type: String,
+      enum: ['internship', 'digital_product'],
+      default: 'internship',
+      index: true,
+    },
+    productId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    purchaseId: {
+      type: String,
+      default: null,
+      index: true,
+    },
     firebaseUid: {
       type: String,
       required: true,
@@ -146,6 +162,7 @@ const PaymentOrderSchema = new mongoose.Schema(
 // Compound indexes for efficient queries
 PaymentOrderSchema.index({ applicationId: 1, status: 1 });
 PaymentOrderSchema.index({ firebaseUid: 1, applicationId: 1 });
+PaymentOrderSchema.index({ firebaseUid: 1, productId: 1, status: 1 });
 
 export default mongoose.models.PaymentOrder ||
   mongoose.model('PaymentOrder', PaymentOrderSchema);

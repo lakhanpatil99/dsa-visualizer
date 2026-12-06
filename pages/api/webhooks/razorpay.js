@@ -15,6 +15,11 @@ import WebhookEvent from '../../../models/WebhookEvent.js';
 import InternshipApplication from '../../../models/InternshipApplication.js';
 import memoryStore from '../../../lib/memoryStore.js';
 import { paymentProvider } from '../../../lib/payments/PaymentProvider.js';
+import {
+  grantDigitalProductFromWebhook,
+  failDigitalProductFromWebhook,
+  revokeOrderFromRefundWebhook,
+} from '../../../lib/payments/digitalProductService.js';
 
 // Disable Next.js body parsing to receive raw body for signature verification
 export const config = {
@@ -154,6 +159,20 @@ async function handler(req, res) {
       processingResult = await handlePaymentFailed(razorpayOrderId, razorpayPaymentId, paymentEntity, eventId, isConnected);
     } else if (eventType === 'order.paid') {
       processingResult = await handleOrderPaid(razorpayOrderId, eventId, isConnected);
+    } else if (
+      eventType === 'refund.created' ||
+      eventType === 'refund.processed' ||
+      eventType === 'payment.refunded'
+    ) {
+      const refundEntity = body.payload?.refund?.entity || {};
+      const refundPaymentId = refundEntity.payment_id || razorpayPaymentId || null;
+      processingResult = await revokeOrderFromRefundWebhook({
+        razorpayOrderId,
+        razorpayPaymentId: refundPaymentId,
+        refundEntity,
+        eventId,
+        isConnected,
+      });
     } else {
       processingResult = `ignored_event_type:${eventType}`;
     }
@@ -210,6 +229,18 @@ async function handlePaymentCaptured(razorpayOrderId, razorpayPaymentId, payment
 
   if (!order) return 'order_not_found';
 
+  if (order.status === 'REFUNDED') return 'ignored_already_refunded';
+
+  // For digital products, verify amount & currency before capturing/unlocking
+  if (order.orderType === 'digital_product') {
+    if (typeof paymentEntity?.amount === 'number' && paymentEntity.amount !== order.amountPaise) {
+      return 'amount_mismatch';
+    }
+    if (paymentEntity?.currency && paymentEntity.currency !== order.currency) {
+      return 'currency_mismatch';
+    }
+  }
+
   // Atomic: only update if not already CAPTURED (never re-process)
   const capturedUpdates = {
     razorpayPaymentId,
@@ -239,7 +270,16 @@ async function handlePaymentCaptured(razorpayOrderId, razorpayPaymentId, payment
     }
   }
 
-  if (!updated) return 'already_captured';
+  if (!updated) {
+    if (order.orderType === 'digital_product') {
+      await grantDigitalProductFromWebhook({ order, paymentEntity, isConnected });
+    }
+    return 'already_captured';
+  }
+
+  if (order.orderType === 'digital_product') {
+    return grantDigitalProductFromWebhook({ order: updated, paymentEntity, isConnected });
+  }
 
   // Update internship application
   if (isConnected) {
@@ -303,6 +343,10 @@ async function handlePaymentFailed(razorpayOrderId, razorpayPaymentId, paymentEn
     if (app && app.paymentStatus !== 'PAID_VERIFIED') {
       memoryStore.updateApplication(order.applicationId, { paymentStatus: 'FAILED' });
     }
+  }
+
+  if (order.orderType === 'digital_product') {
+    return failDigitalProductFromWebhook({ order, isConnected });
   }
 
   return 'marked_failed';
