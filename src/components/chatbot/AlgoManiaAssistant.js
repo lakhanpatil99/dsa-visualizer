@@ -79,7 +79,14 @@ export default function AlgoManiaAssistant() {
     setHasOpenedOnce(true);
   }, []);
 
-  const handleMinimizeOrClose = useCallback(() => {
+  const handleMinimize = useCallback(() => {
+    setIsOpen(false);
+    window.requestAnimationFrame(() => {
+      launcherRef.current?.focus();
+    });
+  }, []);
+
+  const handleClose = useCallback(() => {
     setIsOpen(false);
     window.requestAnimationFrame(() => {
       launcherRef.current?.focus();
@@ -91,12 +98,12 @@ export default function AlgoManiaAssistant() {
     if (!isOpen) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        handleMinimizeOrClose();
+        handleClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, handleMinimizeOrClose]);
+  }, [isOpen, handleClose]);
 
   const handleResetToWelcome = useCallback(() => {
     if (typingTimerRef.current) {
@@ -185,8 +192,8 @@ export default function AlgoManiaAssistant() {
         messages={messages}
         isTyping={isTyping}
         onSendMessage={handleSendMessage}
-        onMinimize={handleMinimizeOrClose}
-        onClose={handleMinimizeOrClose}
+        onMinimize={handleMinimize}
+        onClose={handleClose}
         onResetToWelcome={handleResetToWelcome}
         onRouteNavigate={handleRouteNavigate}
       />

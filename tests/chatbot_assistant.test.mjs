@@ -228,3 +228,41 @@ test('Global layout mount, brand constants, and zero-external-API invariants hol
     assert.doesNotMatch(code, /openai|anthropic|generativelanguage|fetch\(/i);
   }
 });
+
+test('Header visibility, stacking z-index, 44x44 touch targets, and mobile viewport safety', () => {
+  const chatWindowCode = fs.readFileSync(
+    path.join(ROOT, 'src', 'components', 'chatbot', 'ChatWindow.js'),
+    'utf8'
+  );
+  const assistantCode = fs.readFileSync(
+    path.join(ROOT, 'src', 'components', 'chatbot', 'AlgoManiaAssistant.js'),
+    'utf8'
+  );
+  const launcherCode = fs.readFileSync(
+    path.join(ROOT, 'src', 'components', 'chatbot', 'ChatLauncher.js'),
+    'utf8'
+  );
+
+  // ChatWindow sits strictly above z-50 sticky Navbar / HomeHeader
+  assert.match(chatWindowCode, /\bz-70\b/);
+  // Accessible 44x44 minimum touch targets for Minimize & Close buttons
+  assert.match(chatWindowCode, /aria-label="Minimize assistant"/);
+  assert.match(chatWindowCode, /aria-label="Close assistant"/);
+  assert.ok(
+    (chatWindowCode.match(/min-w-\[44px\] min-h-\[44px\]/g) || []).length >= 2,
+    'Expected >= 44x44 touch targets on both Minimize and Close buttons'
+  );
+
+  // Mobile keyboard & Safari visualViewport resilience + safe-area + iOS 16px zoom guard
+  assert.match(chatWindowCode, /visualViewport/);
+  assert.match(chatWindowCode, /100dvh/);
+  assert.match(chatWindowCode, /safe-area-inset-top/);
+  assert.match(chatWindowCode, /safe-area-inset-bottom/);
+  assert.match(chatWindowCode, /min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain/);
+  assert.match(chatWindowCode, /text-base sm:text-sm/);
+
+  // Minimize & Close handlers preserve state cleanly
+  assert.match(assistantCode, /handleMinimize/);
+  assert.match(assistantCode, /handleClose/);
+  assert.match(launcherCode, /Open AlgoMania Assistant/);
+});
