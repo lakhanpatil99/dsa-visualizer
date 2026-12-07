@@ -185,7 +185,17 @@ export default function Home() {
                 Read the first 3 pages free — covering high-load scaling to 1 million likes in 60 seconds, Redis sharded counters, Kafka logs, DynamoDB hot keys, and 35+ interview Q&amp;As — or unlock all 40 pages for ₹15.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+              <Link
+                href="/labs/message-broker"
+                onClick={bubbleDrop}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EF592A]/35 bg-[#EF592A]/10 hover:bg-[#EF592A]/20 px-5 py-3.5 text-sm font-bold text-[#C84319] transition-all"
+              >
+                <span>Message Broker Lab</span>
+                <span className="font-mono text-[10px] bg-[#EF592A] text-[#FFFDF8] px-2 py-0.5 rounded">
+                  12 LABS
+                </span>
+              </Link>
               <Link
                 href="/labs/kafka"
                 onClick={bubbleDrop}

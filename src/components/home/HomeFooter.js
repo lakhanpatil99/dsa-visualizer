@@ -93,6 +93,11 @@ export default function HomeFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/labs/message-broker" className="hover:text-[#EF592A] transition-colors">
+                  Message Broker &amp; Queue Lab
+                </Link>
+              </li>
+              <li>
                 <Link href="/certificates/verify" className="hover:text-[#EF592A] transition-colors">
                   Verify a Certificate
                 </Link>
