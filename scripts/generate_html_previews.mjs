@@ -14,7 +14,6 @@ import {
 
 const publicDir = path.resolve('public');
 const logoBase64 = fs.readFileSync(path.join(publicDir, 'AlgoMania Interactive Algorithm Lab Logo.png')).toString('base64');
-const emblemBase64 = fs.readFileSync(path.join(publicDir, 'apple-touch-icon.png')).toString('base64');
 const sigBase64 = fs.readFileSync(path.join(publicDir, 'LakhansingSignature.png')).toString('base64');
 const omSigBase64 = fs.existsSync(path.join(publicDir, 'om_dandagvhalsignature.png'))
   ? fs.readFileSync(path.join(publicDir, 'om_dandagvhalsignature.png')).toString('base64')
@@ -89,7 +88,6 @@ async function renderCertificateCard(cert) {
 
         <!-- Top Header -->
         <div style="position: relative; display: flex; justify-content: center; align-items: center; padding: 0 8px; min-height: 48px;">
-          <img src="data:image/png;base64,${emblemBase64}" style="position: absolute; left: 8px; width: 44px; height: 44px; object-fit: contain;" />
           <img src="data:image/png;base64,${logoBase64}" style="height: 44px; width: auto; object-fit: contain;" />
           ${msmeBase64 ? `<img src="data:image/png;base64,${msmeBase64}" style="position: absolute; right: 8px; height: 48px; width: auto; object-fit: contain;" />` : ''}
         </div>

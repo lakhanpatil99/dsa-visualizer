@@ -560,11 +560,6 @@ export default function CertificatePreviewModal({
                 {/* 1. Header Section: Logos */}
                 <div className="relative flex items-center justify-center px-3 min-h-[48px]">
                   <img
-                    src="/apple-touch-icon.png"
-                    alt="AlgoMania Emblem"
-                    className="absolute left-3 w-11 h-11 object-contain"
-                  />
-                  <img
                     src="/AlgoMania Interactive Algorithm Lab Logo.png"
                     alt="AlgoMania Wordmark"
                     className="h-11 w-auto object-contain"

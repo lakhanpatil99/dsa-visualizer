@@ -230,8 +230,10 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     assert.match(generatorCode, /'msme\.png'/);
     assert.match(modalCode, /src="\/msme\.png"/);
     assert.match(htmlPreviewCode, /msme\.png/);
+    assert.doesNotMatch(modalCode, /apple-touch-icon\.png/);
+    assert.doesNotMatch(generatorCode, /apple-touch-icon\.png/);
 
-    // Generate a real PDF and confirm embedded XObject images include MSME alongside existing brand/signature/QR assets
+    // Generate a real PDF and confirm embedded XObject images include MSME alongside wordmark, signatures & QR
     const bytes = await generateCertificatePdf({
       certificateId: 'ALG-MSME-VERIFY-2026',
       recipientName: 'Aarav Sharma',
@@ -245,7 +247,7 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     const page = doc.getPages()[0];
     const xObjectDict = page.node.Resources().lookup(PDFName.of('XObject'));
     assert.ok(xObjectDict, 'PDF page must contain XObject resources');
-    assert.ok(xObjectDict.entries().length >= 6, `Expected at least 6 embedded images (incl. MSME, icon, logo, 2 signatures, QR), got ${xObjectDict.entries().length}`);
-    assert.ok(bytes.length > 180000, `PDF (${bytes.length} bytes) must include full ~129KB MSME PNG alongside existing assets`);
+    assert.ok(xObjectDict.entries().length >= 5, `Expected at least 5 embedded images (MSME, wordmark, 2 signatures, QR), got ${xObjectDict.entries().length}`);
+    assert.ok(bytes.length > 170000, `PDF (${bytes.length} bytes) must include full ~129KB MSME PNG alongside existing assets`);
   });
 });
