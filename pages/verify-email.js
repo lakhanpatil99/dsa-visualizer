@@ -52,7 +52,7 @@ export default function VerifyEmail() {
         const res = await refreshUser();
         if (res && res.verified) {
           triggerOnboardingEmail();
-          router.replace('/app');
+          router.replace('/');
         }
       }
     }, 5000);
@@ -74,7 +74,7 @@ export default function VerifyEmail() {
         });
         triggerOnboardingEmail();
         setTimeout(() => {
-          router.replace('/app');
+          router.replace('/');
         }, 1200);
       } else {
         setNotification({

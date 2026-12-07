@@ -142,7 +142,7 @@ export default function Register() {
       const result = await loginWithGoogle();
       if (result.success) {
         authSuccess();
-        const returnUrl = router.query.returnUrl || '/app';
+        const returnUrl = router.query.returnUrl || '/';
         router.push(returnUrl);
       } else {
         setServerError(result.message || 'Google sign-in failed.');

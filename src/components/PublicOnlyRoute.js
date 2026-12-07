@@ -16,7 +16,7 @@ export default function PublicOnlyRoute({ children }) {
       if (returnUrl && typeof returnUrl === 'string') {
         router.replace(returnUrl);
       } else {
-        router.replace('/app');
+        router.replace('/');
       }
     }
   }, [loading, isAuthenticated, authState, router]);

@@ -53,7 +53,7 @@ export default function Login() {
         if (result.emailVerified === false) {
           router.push('/verify-email');
         } else {
-          const returnUrl = router.query.returnUrl || '/app';
+          const returnUrl = router.query.returnUrl || '/';
           router.push(returnUrl);
         }
       } else {
@@ -76,7 +76,7 @@ export default function Login() {
       const result = await loginWithGoogle();
       if (result.success) {
         authSuccess();
-        const returnUrl = router.query.returnUrl || '/app';
+        const returnUrl = router.query.returnUrl || '/';
         router.push(returnUrl);
       } else {
         setErrorMessage(result.message || 'Google sign-in failed.');
