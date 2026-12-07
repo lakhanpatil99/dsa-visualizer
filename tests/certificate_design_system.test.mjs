@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import { generateCertificatePdf } from '../lib/certificates/PdfCertificateGenerator.js';
 import { CERTIFICATE_THEMES, getCertificateTheme } from '../lib/certificates/certificateThemes.js';
 
@@ -217,5 +217,35 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     assert.match(htmlPreviewCode, /width:\s*70px;\s*height:\s*70px;/);
     assert.doesNotMatch(htmlPreviewCode, /Managing Director/);
     assert.doesNotMatch(htmlPreviewCode, /Founder, AlgoMania/);
+  });
+
+  it('embeds official public/msme.png cleanly across preview modal, layout config, and downloaded PDFs', async () => {
+    const layoutModule = read('lib/certificates/certificateLayout.js');
+    const generatorCode = read('lib/certificates/PdfCertificateGenerator.js');
+    const modalCode = read('src/components/certificates/CertificatePreviewModal.js');
+    const htmlPreviewCode = read('scripts/generate_html_previews.mjs');
+
+    assert.ok(fs.existsSync(path.resolve('public/msme.png')), 'public/msme.png must exist');
+    assert.match(layoutModule, /msme:\s*\{[^}]*asset:\s*'msme\.png'/);
+    assert.match(generatorCode, /'msme\.png'/);
+    assert.match(modalCode, /src="\/msme\.png"/);
+    assert.match(htmlPreviewCode, /msme\.png/);
+
+    // Generate a real PDF and confirm embedded XObject images include MSME alongside existing brand/signature/QR assets
+    const bytes = await generateCertificatePdf({
+      certificateId: 'ALG-MSME-VERIFY-2026',
+      recipientName: 'Aarav Sharma',
+      type: 'internship',
+      domain: 'Software Engineering',
+      duration: '2 Months',
+      issueDate: new Date('2026-12-07T00:00:00Z'),
+      verificationUrl: 'https://www.algomania.in/certificates/verify/ALG-MSME-VERIFY-2026',
+    });
+    const doc = await PDFDocument.load(bytes);
+    const page = doc.getPages()[0];
+    const xObjectDict = page.node.Resources().lookup(PDFName.of('XObject'));
+    assert.ok(xObjectDict, 'PDF page must contain XObject resources');
+    assert.ok(xObjectDict.entries().length >= 6, `Expected at least 6 embedded images (incl. MSME, icon, logo, 2 signatures, QR), got ${xObjectDict.entries().length}`);
+    assert.ok(bytes.length > 180000, `PDF (${bytes.length} bytes) must include full ~129KB MSME PNG alongside existing assets`);
   });
 });

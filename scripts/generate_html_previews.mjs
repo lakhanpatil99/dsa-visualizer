@@ -19,6 +19,9 @@ const sigBase64 = fs.readFileSync(path.join(publicDir, 'LakhansingSignature.png'
 const omSigBase64 = fs.existsSync(path.join(publicDir, 'om_dandagvhalsignature.png'))
   ? fs.readFileSync(path.join(publicDir, 'om_dandagvhalsignature.png')).toString('base64')
   : '';
+const msmeBase64 = fs.existsSync(path.join(publicDir, 'msme.png'))
+  ? fs.readFileSync(path.join(publicDir, 'msme.png')).toString('base64')
+  : '';
 
 async function renderCertificateCard(cert) {
   const theme = CERTIFICATE_THEMES[cert.type];
@@ -85,10 +88,10 @@ async function renderCertificateCard(cert) {
         <div style="position: absolute; bottom: 8px; right: 8px; width: 16px; height: 16px; border-bottom: 1.5px solid ${theme.colors.accent}; border-right: 1.5px solid ${theme.colors.accent};"></div>
 
         <!-- Top Header -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 8px;">
-          <img src="data:image/png;base64,${emblemBase64}" style="width: 44px; height: 44px; object-fit: contain;" />
+        <div style="position: relative; display: flex; justify-content: center; align-items: center; padding: 0 8px; min-height: 48px;">
+          <img src="data:image/png;base64,${emblemBase64}" style="position: absolute; left: 8px; width: 44px; height: 44px; object-fit: contain;" />
           <img src="data:image/png;base64,${logoBase64}" style="height: 44px; width: auto; object-fit: contain;" />
-          <div style="width: 44px;"></div>
+          ${msmeBase64 ? `<img src="data:image/png;base64,${msmeBase64}" style="position: absolute; right: 8px; height: 48px; width: auto; object-fit: contain;" />` : ''}
         </div>
 
         <!-- Category Ribbon Cartouche -->

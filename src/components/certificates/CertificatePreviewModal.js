@@ -558,18 +558,24 @@ export default function CertificatePreviewModal({
                 ></div>
 
                 {/* 1. Header Section: Logos */}
-                <div className="flex items-center justify-between px-3">
+                <div className="relative flex items-center justify-center px-3 min-h-[48px]">
                   <img
                     src="/apple-touch-icon.png"
                     alt="AlgoMania Emblem"
-                    className="w-11 h-11 object-contain"
+                    className="absolute left-3 w-11 h-11 object-contain"
                   />
                   <img
                     src="/AlgoMania Interactive Algorithm Lab Logo.png"
                     alt="AlgoMania Wordmark"
                     className="h-11 w-auto object-contain"
                   />
-                  <div className="w-11"></div>
+                  <img
+                    src="/msme.png"
+                    alt="MSME Government of India Logo"
+                    className="absolute right-3 h-12 w-auto object-contain"
+                    loading="eager"
+                    decoding="sync"
+                  />
                 </div>
 
                 {/* 2. Shaped Category Ribbon / Cartouche */}
