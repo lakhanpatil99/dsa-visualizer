@@ -144,6 +144,14 @@ describe('Footer Cleanup — No Framework Credits', () => {
       content.includes('target="_blank"') && content.includes('rel="noopener noreferrer"'),
       'HomeFooter LinkedIn link should safely open in a new tab'
     );
+    assert.ok(
+      content.includes('/msme.png'),
+      'HomeFooter should display official MSME recognition badge'
+    );
+    assert.ok(
+      fs.readFileSync(path.resolve('src/components/Footer.js'), 'utf-8').includes('/msme.png'),
+      'Footer should display official MSME recognition badge'
+    );
   });
 });
 

@@ -16,6 +16,23 @@ export default function HomeFooter() {
             <div className="pt-2 text-[11px] font-mono text-[#69665F]">
               <span>Curated for students, engineers, and technical interviews.</span>
             </div>
+            <div className="pt-1">
+              <div className="inline-flex items-center gap-3.5 rounded-2xl border border-[#DED9CE] bg-[#FFFDF8] px-3.5 py-2.5 shadow-2xs">
+                <img
+                  src="/msme.png"
+                  alt="MSME Registered — Government of India"
+                  className="h-11 w-auto object-contain shrink-0"
+                />
+                <div className="border-l border-[#DED9CE] pl-3 leading-tight">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#28533D]">
+                    MSME Registered
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#24231F] mt-0.5">
+                    Govt. of India Recognized
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Column 1: Algorithms */}
