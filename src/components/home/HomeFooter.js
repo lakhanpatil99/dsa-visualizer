@@ -16,17 +16,17 @@ export default function HomeFooter() {
             <div className="pt-2 text-[11px] font-mono text-[#69665F]">
               <span>Curated for students, engineers, and technical interviews.</span>
             </div>
-            <div className="pt-2 flex items-center gap-4">
+            <div className="pt-2 flex items-center gap-5">
               <img
                 src="/msme.png"
                 alt="MSME — Ministry of Micro, Small & Medium Enterprises"
-                className="h-16 w-auto object-contain select-none shrink-0"
+                className="h-14 sm:h-16 w-auto object-contain select-none shrink-0"
               />
-              <div className="border-l-2 border-[#28533D]/30 pl-3.5">
-                <div className="text-xs font-semibold text-[#24231F]">
-                  MSME Recognized Organization
-                </div>
-              </div>
+              <img
+                src="/All_India_Council_for_Technical_Education_logo.png"
+                alt="AICTE — All India Council for Technical Education"
+                className="h-14 sm:h-16 w-14 sm:w-16 object-contain select-none shrink-0"
+              />
             </div>
           </div>
 

@@ -560,6 +560,13 @@ export default function CertificatePreviewModal({
                 {/* 1. Header Section: Logos */}
                 <div className="relative flex items-center justify-center px-3 min-h-[48px]">
                   <img
+                    src="/All_India_Council_for_Technical_Education_logo.png"
+                    alt="AICTE Logo"
+                    className="absolute left-3 h-12 w-12 object-contain"
+                    loading="eager"
+                    decoding="sync"
+                  />
+                  <img
                     src="/AlgoMania Interactive Algorithm Lab Logo.png"
                     alt="AlgoMania Wordmark"
                     className="h-11 w-auto object-contain"
