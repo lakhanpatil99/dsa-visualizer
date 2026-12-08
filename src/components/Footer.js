@@ -16,24 +16,17 @@ export default function Footer() {
             <div className="pt-1 text-[11px] font-mono text-[#69665F] dark:text-[#8E8B83]">
               Curated for software engineers, computer science students, and interview preparation.
             </div>
-            <div className="pt-2 flex flex-wrap items-center gap-4">
+            <div className="pt-2 flex items-center gap-4">
               <div className="inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
                 <img
                   src="/msme.png"
-                  alt="MSME Registered — Government of India"
-                  className="h-14 sm:h-16 w-auto object-contain select-none"
+                  alt="MSME — Ministry of Micro, Small & Medium Enterprises"
+                  className="h-16 w-auto object-contain select-none"
                 />
               </div>
-              <div className="border-l-2 border-[#28533D]/30 dark:border-[#88C49F]/30 pl-3.5 space-y-0.5">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#28533D] dark:text-[#88C49F]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#EF592A]" />
-                  <span>Govt. of India Registered</span>
-                </div>
+              <div className="border-l-2 border-[#28533D]/30 dark:border-[#88C49F]/30 pl-3.5">
                 <div className="text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
                   MSME Recognized Organization
-                </div>
-                <div className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-                  Verifiable Certificates &amp; Internships
                 </div>
               </div>
             </div>

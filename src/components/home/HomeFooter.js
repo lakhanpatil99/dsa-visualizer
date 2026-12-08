@@ -16,22 +16,15 @@ export default function HomeFooter() {
             <div className="pt-2 text-[11px] font-mono text-[#69665F]">
               <span>Curated for students, engineers, and technical interviews.</span>
             </div>
-            <div className="pt-2 flex flex-wrap items-center gap-4">
+            <div className="pt-2 flex items-center gap-4">
               <img
                 src="/msme.png"
-                alt="MSME Registered — Government of India"
-                className="h-14 sm:h-16 w-auto object-contain select-none shrink-0"
+                alt="MSME — Ministry of Micro, Small & Medium Enterprises"
+                className="h-16 w-auto object-contain select-none shrink-0"
               />
-              <div className="border-l-2 border-[#28533D]/30 pl-3.5 space-y-0.5">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#28533D]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#EF592A]" />
-                  <span>Govt. of India Registered</span>
-                </div>
+              <div className="border-l-2 border-[#28533D]/30 pl-3.5">
                 <div className="text-xs font-semibold text-[#24231F]">
                   MSME Recognized Organization
-                </div>
-                <div className="text-[11px] font-mono text-[#69665F]">
-                  Verifiable Certificates &amp; Internships
                 </div>
               </div>
             </div>
