@@ -16,20 +16,24 @@ export default function Footer() {
             <div className="pt-1 text-[11px] font-mono text-[#69665F] dark:text-[#8E8B83]">
               Curated for software engineers, computer science students, and interview preparation.
             </div>
-            <div className="pt-1">
-              <div className="inline-flex items-center gap-3.5 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] px-3.5 py-2.5 shadow-2xs">
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <div className="inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
                 <img
                   src="/msme.png"
                   alt="MSME Registered — Government of India"
-                  className="h-11 w-auto object-contain shrink-0"
+                  className="h-14 sm:h-16 w-auto object-contain select-none"
                 />
-                <div className="border-l border-[#DED9CE] pl-3 leading-tight">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#28533D]">
-                    MSME Registered
-                  </div>
-                  <div className="text-[11px] font-semibold text-[#24231F] mt-0.5">
-                    Govt. of India Recognized
-                  </div>
+              </div>
+              <div className="border-l-2 border-[#28533D]/30 dark:border-[#88C49F]/30 pl-3.5 space-y-0.5">
+                <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-[#28533D] dark:text-[#88C49F]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#EF592A]" />
+                  <span>Govt. of India Registered</span>
+                </div>
+                <div className="text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
+                  MSME Recognized Organization
+                </div>
+                <div className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                  Verifiable Certificates &amp; Internships
                 </div>
               </div>
             </div>
