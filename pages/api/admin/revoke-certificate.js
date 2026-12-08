@@ -68,4 +68,4 @@ async function handler(req, res) {
   });
 }
 
-export default withAuth(handler, { requireEmailVerified: true });
+export default withAuth(handler, { requireEmailVerified: true, loadDbUser: false });

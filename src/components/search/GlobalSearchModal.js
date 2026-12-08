@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import {
   GLOBAL_SEARCH_ITEMS,
   SEARCH_CATEGORIES,
+  CATALOG_CATEGORIES,
   searchCatalog,
 } from '../../../lib/search/catalogSearch';
 import SearchHighlight from './SearchHighlight';
@@ -157,14 +158,14 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
             role="tablist"
             aria-label="Filter search by category"
           >
-            {SEARCH_CATEGORIES.map((cat) => (
+            {(CATALOG_CATEGORIES || SEARCH_CATEGORIES).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 role="tab"
                 aria-selected={selectedCategory === cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold whitespace-nowrap transition-colors ${
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold whitespace-nowrap transition-colors ${
                   selectedCategory === cat
                     ? 'bg-[#28533D] text-[#FFFDF8]'
                     : 'bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8]'
@@ -223,6 +224,11 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                         {item.id === 'system_design_notes' && (
                           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
                             PREMIUM · ₹15
+                          </span>
+                        )}
+                        {item.id === 'kafka_distributed_lab' && (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#28533D]/15 text-[#28533D] dark:text-[#88C49F]">
+                            10 INTERACTIVE LABS
                           </span>
                         )}
                       </div>

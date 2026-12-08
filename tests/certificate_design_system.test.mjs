@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName } from 'pdf-lib';
 import { generateCertificatePdf } from '../lib/certificates/PdfCertificateGenerator.js';
 import { CERTIFICATE_THEMES, getCertificateTheme } from '../lib/certificates/certificateThemes.js';
 
@@ -217,5 +217,55 @@ describe('AlgoMania Premium Institutional Certificate Redesign & Design System',
     assert.match(htmlPreviewCode, /width:\s*70px;\s*height:\s*70px;/);
     assert.doesNotMatch(htmlPreviewCode, /Managing Director/);
     assert.doesNotMatch(htmlPreviewCode, /Founder, AlgoMania/);
+  });
+
+  it('embeds official public/msme.png and public/All_India_Council_for_Technical_Education_logo.png across preview modal, layout config, and downloaded PDFs for all 4 templates', async () => {
+    const layoutModule = read('lib/certificates/certificateLayout.js');
+    const generatorCode = read('lib/certificates/PdfCertificateGenerator.js');
+    const modalCode = read('src/components/certificates/CertificatePreviewModal.js');
+    const htmlPreviewCode = read('scripts/generate_html_previews.mjs');
+
+    assert.ok(fs.existsSync(path.resolve('public/msme.png')), 'public/msme.png must exist');
+    assert.ok(
+      fs.existsSync(path.resolve('public/All_India_Council_for_Technical_Education_logo.png')),
+      'public/All_India_Council_for_Technical_Education_logo.png must exist'
+    );
+    assert.match(layoutModule, /msme:\s*\{[^}]*asset:\s*'msme\.png'/);
+    assert.match(layoutModule, /aicte:\s*\{[^}]*asset:\s*'All_India_Council_for_Technical_Education_logo\.png'/);
+    assert.match(generatorCode, /'msme\.png'/);
+    assert.match(generatorCode, /'All_India_Council_for_Technical_Education_logo\.png'/);
+    assert.match(modalCode, /src="\/msme\.png"/);
+    assert.match(modalCode, /src="\/All_India_Council_for_Technical_Education_logo\.png"/);
+    assert.match(htmlPreviewCode, /msme\.png/);
+    assert.match(htmlPreviewCode, /All_India_Council_for_Technical_Education_logo\.png/);
+    assert.doesNotMatch(modalCode, /apple-touch-icon\.png/);
+    assert.doesNotMatch(generatorCode, /apple-touch-icon\.png/);
+
+    // Generate real PDFs across all 4 themes and verify embedded XObjects (AICTE, wordmark, MSME, 2 signatures, QR)
+    const types = ['competition_bronze', 'competition_silver', 'competition_gold', 'internship'];
+    for (const type of types) {
+      const bytes = await generateCertificatePdf({
+        certificateId: `ALG-AICTE-MSME-${type.toUpperCase()}`,
+        recipientName: 'Aarav Sharma',
+        type,
+        domain: 'Software Engineering',
+        duration: '2 Months',
+        milestoneCount: type === 'competition_gold' ? 200 : type === 'competition_silver' ? 100 : 20,
+        issueDate: new Date('2026-12-08T00:00:00Z'),
+        verificationUrl: `https://www.algomania.in/certificates/verify/ALG-AICTE-MSME-${type.toUpperCase()}`,
+      });
+      const doc = await PDFDocument.load(bytes);
+      const page = doc.getPages()[0];
+      const xObjectDict = page.node.Resources().lookup(PDFName.of('XObject'));
+      assert.ok(xObjectDict, `PDF (${type}) page must contain XObject resources`);
+      assert.ok(
+        xObjectDict.entries().length >= 6,
+        `Expected >= 6 embedded images for ${type} (AICTE, wordmark, MSME, 2 signatures, QR), got ${xObjectDict.entries().length}`
+      );
+      assert.ok(
+        bytes.length > 210000,
+        `PDF (${type}: ${bytes.length} bytes) must embed full MSME & AICTE PNG assets`
+      );
+    }
   });
 });

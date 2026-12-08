@@ -10,7 +10,7 @@ export default function EmailVerificationGuard({ children }) {
     if (loading) return;
 
     if (isAuthenticated) {
-      router.replace('/app');
+      router.replace('/');
     } else if (authState === AuthStates.SIGNED_OUT) {
       router.replace('/login');
     }

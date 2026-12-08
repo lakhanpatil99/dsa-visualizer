@@ -16,6 +16,18 @@ export default function HomeFooter() {
             <div className="pt-2 text-[11px] font-mono text-[#69665F]">
               <span>Curated for students, engineers, and technical interviews.</span>
             </div>
+            <div className="pt-2 flex items-center gap-5">
+              <img
+                src="/msme.png"
+                alt="MSME — Ministry of Micro, Small & Medium Enterprises"
+                className="h-14 sm:h-16 w-auto object-contain select-none shrink-0"
+              />
+              <img
+                src="/All_India_Council_for_Technical_Education_logo.png"
+                alt="AICTE — All India Council for Technical Education"
+                className="h-14 sm:h-16 w-14 sm:w-16 object-contain select-none shrink-0"
+              />
+            </div>
           </div>
 
           {/* Column 1: Algorithms */}
@@ -82,6 +94,21 @@ export default function HomeFooter() {
               Platform & Access
             </h4>
             <ul className="space-y-2 text-xs sm:text-sm text-[#69665F]">
+              <li>
+                <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
+                  System Design Notes
+                </Link>
+              </li>
+              <li>
+                <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
+                  Kafka Distributed Systems Lab
+                </Link>
+              </li>
+              <li>
+                <Link href="/labs/message-broker" className="hover:text-[#EF592A] transition-colors">
+                  Message Broker &amp; Queue Lab
+                </Link>
+              </li>
               <li>
                 <Link href="/certificates/verify" className="hover:text-[#EF592A] transition-colors">
                   Verify a Certificate

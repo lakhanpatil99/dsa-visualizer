@@ -60,6 +60,8 @@ export default function Navbar() {
     { label: 'Dynamic Programming', href: '/dynamic-programming', badge: '0/1 Knapsack / LCS' },
     { label: 'String Matching', href: '/strings', badge: 'KMP & Rabin-Karp' },
     { label: 'Backtracking Lab', href: '/backtracking', badge: 'N-Queens & Sudoku' },
+    { label: 'Kafka Distributed Systems Lab', href: '/labs/kafka', badge: 'Event Streaming' },
+    { label: 'Message Broker & Queue Lab', href: '/labs/message-broker', badge: '12 Labs · Brokers' },
   ];
 
   const isActive = (href) => router.pathname === href;

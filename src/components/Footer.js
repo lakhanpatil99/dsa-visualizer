@@ -16,6 +16,20 @@ export default function Footer() {
             <div className="pt-1 text-[11px] font-mono text-[#69665F] dark:text-[#8E8B83]">
               Curated for software engineers, computer science students, and interview preparation.
             </div>
+            <div className="pt-2 flex items-center gap-5">
+              <div className="inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
+                <img
+                  src="/msme.png"
+                  alt="MSME — Ministry of Micro, Small & Medium Enterprises"
+                  className="h-14 sm:h-16 w-auto object-contain select-none"
+                />
+              </div>
+              <img
+                src="/All_India_Council_for_Technical_Education_logo.png"
+                alt="AICTE — All India Council for Technical Education"
+                className="h-14 sm:h-16 w-14 sm:w-16 object-contain select-none shrink-0"
+              />
+            </div>
           </div>
 
           {/* Column 1: Algorithms */}
@@ -81,6 +95,21 @@ export default function Footer() {
               <li>
                 <Link href="/algorithms" className="hover:text-[#EF592A] transition-colors">
                   Curriculum Catalog
+                </Link>
+              </li>
+              <li>
+                <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
+                  System Design Notes
+                </Link>
+              </li>
+              <li>
+                <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
+                  Kafka Distributed Systems Lab
+                </Link>
+              </li>
+              <li>
+                <Link href="/labs/message-broker" className="hover:text-[#EF592A] transition-colors">
+                  Message Broker &amp; Queue Lab
                 </Link>
               </li>
             </ul>

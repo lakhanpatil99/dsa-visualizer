@@ -14,10 +14,15 @@ import {
 
 const publicDir = path.resolve('public');
 const logoBase64 = fs.readFileSync(path.join(publicDir, 'AlgoMania Interactive Algorithm Lab Logo.png')).toString('base64');
-const emblemBase64 = fs.readFileSync(path.join(publicDir, 'apple-touch-icon.png')).toString('base64');
 const sigBase64 = fs.readFileSync(path.join(publicDir, 'LakhansingSignature.png')).toString('base64');
 const omSigBase64 = fs.existsSync(path.join(publicDir, 'om_dandagvhalsignature.png'))
   ? fs.readFileSync(path.join(publicDir, 'om_dandagvhalsignature.png')).toString('base64')
+  : '';
+const msmeBase64 = fs.existsSync(path.join(publicDir, 'msme.png'))
+  ? fs.readFileSync(path.join(publicDir, 'msme.png')).toString('base64')
+  : '';
+const aicteBase64 = fs.existsSync(path.join(publicDir, 'All_India_Council_for_Technical_Education_logo.png'))
+  ? fs.readFileSync(path.join(publicDir, 'All_India_Council_for_Technical_Education_logo.png')).toString('base64')
   : '';
 
 async function renderCertificateCard(cert) {
@@ -85,10 +90,10 @@ async function renderCertificateCard(cert) {
         <div style="position: absolute; bottom: 8px; right: 8px; width: 16px; height: 16px; border-bottom: 1.5px solid ${theme.colors.accent}; border-right: 1.5px solid ${theme.colors.accent};"></div>
 
         <!-- Top Header -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 8px;">
-          <img src="data:image/png;base64,${emblemBase64}" style="width: 44px; height: 44px; object-fit: contain;" />
+        <div style="position: relative; display: flex; justify-content: center; align-items: center; padding: 0 8px; min-height: 48px;">
+          ${aicteBase64 ? `<img src="data:image/png;base64,${aicteBase64}" style="position: absolute; left: 8px; height: 48px; width: 48px; object-fit: contain;" />` : ''}
           <img src="data:image/png;base64,${logoBase64}" style="height: 44px; width: auto; object-fit: contain;" />
-          <div style="width: 44px;"></div>
+          ${msmeBase64 ? `<img src="data:image/png;base64,${msmeBase64}" style="position: absolute; right: 8px; height: 48px; width: auto; object-fit: contain;" />` : ''}
         </div>
 
         <!-- Category Ribbon Cartouche -->

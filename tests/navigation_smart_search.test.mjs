@@ -194,5 +194,29 @@ describe('AlgoMania Navigation & Smart Search System', () => {
       assert.ok(modal.includes('No matching topics found.'));
       assert.ok(modal.includes('Clear Search'));
     });
+
+    it('Unified Catalog discovers "Notes", "System Design", typo "notse", and "Complexity", and Footers/Homepage link to System Design Notes', () => {
+      const catalogSrc = fs.readFileSync(path.resolve('pages/algorithms.js'), 'utf-8');
+      const footerSrc = fs.readFileSync(path.resolve('src/components/Footer.js'), 'utf-8');
+      const homeFooterSrc = fs.readFileSync(path.resolve('src/components/home/HomeFooter.js'), 'utf-8');
+      const indexSrc = fs.readFileSync(path.resolve('pages/index.js'), 'utf-8');
+
+      assert.ok(catalogSrc.includes('GLOBAL_SEARCH_ITEMS'));
+      assert.ok(footerSrc.includes('href="/system-design-notes"'));
+      assert.ok(homeFooterSrc.includes('href="/system-design-notes"'));
+      assert.ok(indexSrc.includes('href="/system-design-notes"'));
+
+      const notesRes = searchCatalog({ query: 'Notes', items: GLOBAL_SEARCH_ITEMS });
+      assert.ok(notesRes.results.some((r) => r.route === '/system-design-notes'));
+
+      const typoRes = searchCatalog({ query: 'notse', items: GLOBAL_SEARCH_ITEMS });
+      assert.ok(typoRes.results.some((r) => r.route === '/system-design-notes'));
+
+      const complexityRes = searchCatalog({ query: 'Complexity', items: GLOBAL_SEARCH_ITEMS });
+      assert.ok(complexityRes.results.some((r) => r.route === '/compare'));
+
+      const sysDesignFilter = searchCatalog({ category: 'System Design', items: GLOBAL_SEARCH_ITEMS });
+      assert.ok(sysDesignFilter.results.some((r) => r.route === '/system-design-notes'));
+    });
   });
 });

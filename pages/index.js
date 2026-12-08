@@ -169,6 +169,56 @@ export default function Home() {
         <CapabilitiesBento />
 
         {/* ====================================================================
+            SECTION 5B: Featured Premium Resource — System Design Playbook
+            ==================================================================== */}
+        <section className="w-full px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pb-8 sm:pb-12">
+          <div className="rounded-3xl border border-[#DED9CE] bg-[#FFFDF8] p-6 sm:p-10 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#E4E9DD] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#28533D]">
+                <span className="h-2 w-2 rounded-full bg-[#EF592A]" />
+                <span>System Design Notes · 40 Pages · Free 3-Page Preview</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#24231F]">
+                Master System Design Playbook (Vol. 2)
+              </h2>
+              <p className="text-xs sm:text-sm text-[#69665F] leading-relaxed">
+                Read the first 3 pages free — covering high-load scaling to 1 million likes in 60 seconds, Redis sharded counters, Kafka logs, DynamoDB hot keys, and 35+ interview Q&amp;As — or unlock all 40 pages for ₹15.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+              <Link
+                href="/labs/message-broker"
+                onClick={bubbleDrop}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EF592A]/35 bg-[#EF592A]/10 hover:bg-[#EF592A]/20 px-5 py-3.5 text-sm font-bold text-[#C84319] transition-all"
+              >
+                <span>Message Broker Lab</span>
+                <span className="font-mono text-[10px] bg-[#EF592A] text-[#FFFDF8] px-2 py-0.5 rounded">
+                  12 LABS
+                </span>
+              </Link>
+              <Link
+                href="/labs/kafka"
+                onClick={bubbleDrop}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#28533D]/30 bg-[#E4E9DD]/70 hover:bg-[#E4E9DD] px-5 py-3.5 text-sm font-bold text-[#28533D] transition-all"
+              >
+                <span>Open Kafka Lab</span>
+                <span className="font-mono text-[10px] bg-[#28533D] text-[#FFFDF8] px-2 py-0.5 rounded">
+                  10 LABS
+                </span>
+              </Link>
+              <Link
+                href="/system-design-notes"
+                onClick={bubbleDrop}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] px-6 py-3.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <span>Open System Design Notes</span>
+                <span className="font-mono text-xs bg-white/20 px-2 py-0.5 rounded">₹15</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ====================================================================
             SECTION 6: Public Credential Verification
             Recruiters and visitors can verify without creating an account.
             ==================================================================== */}

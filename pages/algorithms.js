@@ -5,8 +5,22 @@ import { useRouter } from 'next/router';
 import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import { ALGORITHMS } from '../src/engine/AlgorithmRegistry';
-import { SEARCH_CATEGORIES, searchCatalog } from '../lib/search/catalogSearch';
+import {
+  SEARCH_CATEGORIES,
+  CATALOG_CATEGORIES,
+  GLOBAL_SEARCH_ITEMS,
+  searchCatalog,
+} from '../lib/search/catalogSearch';
 import SearchHighlight from '../src/components/search/SearchHighlight';
+
+const RECOVERY_SUGGESTIONS = [
+  'Kafka',
+  'System Design Notes',
+  'Sorting',
+  'Linked List',
+  'Dynamic Programming',
+  'Binary Search',
+];
 
 export default function AlgorithmsCatalogPage() {
   const router = useRouter();
@@ -22,7 +36,7 @@ export default function AlgorithmsCatalogPage() {
       setSearchQuery(router.query.q);
       setDebouncedQuery(router.query.q);
     }
-    if (typeof router.query.category === 'string' && SEARCH_CATEGORIES.includes(router.query.category)) {
+    if (typeof router.query.category === 'string' && CATALOG_CATEGORIES.includes(router.query.category)) {
       setSelectedCategory(router.query.category);
     }
   }, [router.isReady, router.query.q, router.query.category]);
@@ -33,7 +47,7 @@ export default function AlgorithmsCatalogPage() {
       setDebouncedQuery('');
       return;
     }
-    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 150);
+    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 120);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
@@ -42,7 +56,7 @@ export default function AlgorithmsCatalogPage() {
       searchCatalog({
         query: debouncedQuery,
         category: selectedCategory,
-        items: ALGORITHMS,
+        items: GLOBAL_SEARCH_ITEMS,
       }),
     [debouncedQuery, selectedCategory]
   );
@@ -167,13 +181,13 @@ export default function AlgorithmsCatalogPage() {
             )}
           </div>
 
-          {/* Category Filter Chips (Horizontal scroll on small screens, wrap on desktop) */}
+          {/* Category Filter Chips (Horizontal scroll on small screens with clean padding, wrap on desktop) */}
           <div
-            className="flex items-center gap-2 overflow-x-auto md:flex-wrap pb-1 md:pb-0"
+            className="flex items-center gap-2 overflow-x-auto md:flex-wrap px-0.5 py-1 md:p-0 scroll-pl-1"
             role="tablist"
             aria-label="Filter topics by category"
           >
-            {SEARCH_CATEGORIES.map((cat) => {
+            {(CATALOG_CATEGORIES || SEARCH_CATEGORIES).map((cat) => {
               const isSelected = selectedCategory === cat;
               return (
                 <button
@@ -182,7 +196,7 @@ export default function AlgorithmsCatalogPage() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all ${
+                  className={`shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold whitespace-nowrap transition-all ${
                     isSelected
                       ? 'bg-[#EF592A] text-[#FFFDF8] shadow-xs'
                       : 'bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8] hover:border-[#EF592A]/50'
@@ -198,7 +212,7 @@ export default function AlgorithmsCatalogPage() {
           <div className="pt-2 border-t border-[#DED9CE]/70 dark:border-[#383630]/70 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
             <span>
               Showing <strong className="text-[#24231F] dark:text-[#FFFDF8]">{totalCount}</strong> of{' '}
-              {ALGORITHMS.length} topics
+              {GLOBAL_SEARCH_ITEMS.length} topics
               {selectedCategory !== 'All' ? ` in ${selectedCategory}` : ''}
               {debouncedQuery.trim() ? ` matching "${debouncedQuery.trim()}"` : ''}
             </span>
@@ -242,9 +256,28 @@ export default function AlgorithmsCatalogPage() {
                     <SearchHighlight text={algo.name} query={debouncedQuery} />
                   </h3>
 
-                  <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed line-clamp-2">
+                  {algo.subtitle && (
+                    <p className="text-xs font-semibold text-[#28533D] dark:text-[#88C49F]">
+                      {algo.subtitle}
+                    </p>
+                  )}
+
+                  <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed line-clamp-3">
                     <SearchHighlight text={algo.description} query={debouncedQuery} />
                   </p>
+
+                  {algo.id === 'kafka_distributed_lab' && Array.isArray(algo.tags) && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {algo.tags.slice(0, 6).map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#E4E9DD]/70 dark:bg-[#28382F] text-[#28533D] dark:text-[#A8C8AE]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Big-O Specs Card */}
                   <div className="p-3 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] space-y-1 font-mono text-[11px]">
@@ -263,13 +296,21 @@ export default function AlgorithmsCatalogPage() {
                   </div>
                 </div>
 
-                {/* Launch Visualizer Link */}
+                {/* Launch Visualizer / Resource Link */}
                 <div className="pt-5 mt-5 border-t border-[#DED9CE]/60 dark:border-[#383630]/60">
                   <Link
                     href={algo.route}
                     className="w-full min-h-[42px] flex items-center justify-center space-x-2 py-2.5 rounded-xl font-mono text-xs font-bold bg-[#24231F] dark:bg-[#FFFDF8] text-[#FFFDF8] dark:text-[#24231F] hover:bg-[#EF592A] dark:hover:bg-[#EF592A] dark:hover:text-[#FFFDF8] transition-all shadow-xs"
                   >
-                    <span>Launch Visualizer</span>
+                    <span>
+                      {algo.id === 'kafka_distributed_lab'
+                        ? 'Open Lab'
+                        : algo.id === 'system_design_notes'
+                        ? 'Open System Design Notes'
+                        : algo.id === 'complexity_compare'
+                        ? 'Open Compare Lab'
+                        : 'Launch Visualizer'}
+                    </span>
                     <span>→</span>
                   </Link>
                 </div>
@@ -277,7 +318,7 @@ export default function AlgorithmsCatalogPage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-14 px-6 bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] rounded-2xl space-y-3">
+          <div className="text-center py-14 px-6 bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] rounded-2xl space-y-4">
             <div className="text-3xl">🔍</div>
             <h3 className="text-lg font-bold text-[#24231F] dark:text-[#FFFDF8]">
               No matching topics found.
@@ -285,7 +326,23 @@ export default function AlgorithmsCatalogPage() {
             <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95]">
               Try a different keyword or clear your filters.
             </p>
-            <div className="pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {RECOVERY_SUGGESTIONS.map((term) => (
+                <button
+                  key={term}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory('All');
+                    setSearchQuery(term);
+                    setDebouncedQuery(term);
+                  }}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A] text-[#28533D] dark:text-[#88C49F] transition-colors"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={handleClearAll}

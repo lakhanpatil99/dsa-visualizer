@@ -144,6 +144,23 @@ describe('Footer Cleanup — No Framework Credits', () => {
       content.includes('target="_blank"') && content.includes('rel="noopener noreferrer"'),
       'HomeFooter LinkedIn link should safely open in a new tab'
     );
+    assert.ok(
+      content.includes('/msme.png') && content.includes('/All_India_Council_for_Technical_Education_logo.png'),
+      'HomeFooter should display official MSME and AICTE logos'
+    );
+    assert.ok(
+      !content.includes('MSME Recognized Organization') && !content.includes('Govt. of India Registered'),
+      'HomeFooter should show only clean logos without extra MSME text lines'
+    );
+    const footerContent = fs.readFileSync(path.resolve('src/components/Footer.js'), 'utf-8');
+    assert.ok(
+      footerContent.includes('/msme.png') && footerContent.includes('/All_India_Council_for_Technical_Education_logo.png'),
+      'Footer should display official MSME and AICTE logos'
+    );
+    assert.ok(
+      !footerContent.includes('MSME Recognized Organization') && !footerContent.includes('Govt. of India Registered'),
+      'Footer should show only clean logos without extra MSME text lines'
+    );
   });
 });
 

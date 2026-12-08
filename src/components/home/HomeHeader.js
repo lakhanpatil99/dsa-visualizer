@@ -54,6 +54,22 @@ export default function HomeHeader() {
           </Link>
 
           <Link
+            href="/labs/kafka"
+            onClick={bubbleDrop}
+            className="hidden lg:inline-flex items-center space-x-1 text-xs sm:text-sm font-semibold text-[#28533D] hover:text-[#EF592A] transition-colors whitespace-nowrap"
+          >
+            <span>Kafka Lab</span>
+          </Link>
+
+          <Link
+            href="/labs/message-broker"
+            onClick={bubbleDrop}
+            className="hidden xl:inline-flex items-center space-x-1 text-xs sm:text-sm font-semibold text-[#EF592A] hover:text-[#28533D] transition-colors whitespace-nowrap"
+          >
+            <span>Broker Lab</span>
+          </Link>
+
+          <Link
             href="/system-design-notes"
             onClick={bubbleDrop}
             className="hidden md:inline-flex items-center space-x-1.5 rounded-lg border border-[#28533D]/25 bg-[#FFFDF8] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#24231F] hover:border-[#EF592A] transition-all hover:scale-[1.02] whitespace-nowrap"
@@ -156,6 +172,20 @@ export default function HomeHeader() {
               className="min-h-[42px] flex items-center justify-center px-3 py-2 rounded-xl bg-[#FFFDF8] border border-[#DED9CE] text-xs font-semibold text-[#24231F]"
             >
               Algorithm Catalog
+            </Link>
+            <Link
+              href="/labs/kafka"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[42px] flex items-center justify-center px-3 py-2 rounded-xl bg-[#FFFDF8] border border-[#DED9CE] text-xs font-semibold text-[#28533D]"
+            >
+              Kafka Systems Lab
+            </Link>
+            <Link
+              href="/labs/message-broker"
+              onClick={() => setMobileMenuOpen(false)}
+              className="min-h-[42px] flex items-center justify-center px-3 py-2 rounded-xl bg-[#FFFDF8] border border-[#DED9CE] text-xs font-semibold text-[#EF592A]"
+            >
+              Message Broker Lab
             </Link>
             <Link
               href="/certificates/verify"

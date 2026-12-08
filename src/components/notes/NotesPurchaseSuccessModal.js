@@ -16,10 +16,8 @@ const CONFETTI_PIECES = [
 export default function NotesPurchaseSuccessModal({
   isOpen,
   onClose,
-  onDownload,
+  onReadNow,
   onExploreChapters,
-  downloading,
-  downloadProgress,
   purchase,
   paymentOrder,
 }) {
@@ -163,25 +161,11 @@ export default function NotesPurchaseSuccessModal({
         <div className="mt-6 space-y-2.5">
           <button
             type="button"
-            onClick={onDownload}
-            disabled={downloading}
-            className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] disabled:opacity-60 text-[#FFFDF8] text-sm font-bold shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
+            onClick={onReadNow || onClose}
+            className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-sm font-bold shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
           >
-            {downloading ? (
-              <>
-                <span className="w-4 h-4 border-2 border-[#FFFDF8]/40 border-t-[#FFFDF8] rounded-full animate-spin" />
-                <span>
-                  {downloadProgress !== null
-                    ? `Downloading (${downloadProgress}%)`
-                    : 'Preparing PDF...'}
-                </span>
-              </>
-            ) : (
-              <>
-                <span>Download Complete PDF</span>
-                <span>↓</span>
-              </>
-            )}
+            <span>Open Protected Reader</span>
+            <span>→</span>
           </button>
 
           <div className="flex flex-col sm:flex-row gap-2.5">

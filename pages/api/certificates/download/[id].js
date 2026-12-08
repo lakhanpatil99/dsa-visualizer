@@ -90,7 +90,7 @@ async function handler(req, res) {
 
   try {
     const issueTime = certificate.issueDate ? new Date(certificate.issueDate).getTime() : 0;
-    const cacheKey = `${certificate.certificateId}:${issueTime}`;
+    const cacheKey = `${certificate.certificateId}:${issueTime}:aicte-msme-v2`;
     let pdfBuffer = getCachedPdf(cacheKey);
 
     if (!pdfBuffer) {
@@ -113,4 +113,4 @@ async function handler(req, res) {
   }
 }
 
-export default withAuth(handler, { requireEmailVerified: true });
+export default withAuth(handler, { requireEmailVerified: true, loadDbUser: false });
