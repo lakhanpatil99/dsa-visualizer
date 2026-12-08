@@ -6,6 +6,7 @@ import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import AchievementBadge from '../../src/components/competitions/AchievementBadge';
 import CertificatePreviewModal from '../../src/components/certificates/CertificatePreviewModal';
+import { startVisibilityPolling } from '../../src/utils/visibilityPolling';
 
 const ALL_CATEGORIES = [
   { id: 'all', label: 'All Challenges' },
@@ -44,6 +45,7 @@ export default function CompetitionPortal() {
   const [certificateSyncError, setCertificateSyncError] = useState('');
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const initializedChallengeRef = useRef(false);
+  const challengesRef = useRef([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeChallenge, setActiveChallenge] = useState(null);
@@ -97,29 +99,35 @@ export default function CompetitionPortal() {
         }
       }
 
-      const challengeResponse = await fetch('/api/competitions/challenges', {
-        headers,
-        cache: 'no-store'
-      });
-      const challengeData = await challengeResponse.json();
+      const shouldFetchCatalog = !silent || challengesRef.current.length === 0;
+      let challengeData = null;
 
-      if (!challengeResponse.ok || !challengeData.success) {
-        throw new Error(challengeData.message || 'The challenge catalogue could not be loaded.');
-      }
+      if (shouldFetchCatalog) {
+        const challengeResponse = await fetch('/api/competitions/challenges', {
+          headers,
+          cache: 'no-store'
+        });
+        challengeData = await challengeResponse.json();
 
-      const nextChallenges = Array.isArray(challengeData.challenges) ? challengeData.challenges : [];
-      setChallenges(nextChallenges);
-      setCatalogError('');
+        if (!challengeResponse.ok || !challengeData.success) {
+          throw new Error(challengeData.message || 'The challenge catalogue could not be loaded.');
+        }
 
-      if (!initializedChallengeRef.current && nextChallenges.length > 0) {
-        setActiveChallenge(nextChallenges[0]);
-        setUserCode(nextChallenges[0].starterCode || '');
-        initializedChallengeRef.current = true;
+        const nextChallenges = Array.isArray(challengeData.challenges) ? challengeData.challenges : [];
+        challengesRef.current = nextChallenges;
+        setChallenges(nextChallenges);
+        setCatalogError('');
+
+        if (!initializedChallengeRef.current && nextChallenges.length > 0) {
+          setActiveChallenge(nextChallenges[0]);
+          setUserCode(nextChallenges[0].starterCode || '');
+          initializedChallengeRef.current = true;
+        }
       }
 
       let nextProgressError = '';
       if (user) {
-        if (challengeData.progressAvailable === false) {
+        if (challengeData?.progressAvailable === false) {
           nextProgressError = challengeData.progressMessage || 'Personal progress could not be synchronized.';
         }
 
@@ -137,6 +145,17 @@ export default function CompetitionPortal() {
         } else {
           setStats(statsData.stats);
           setProgressError('');
+          if (!shouldFetchCatalog && Array.isArray(statsData.stats?.solvedChallengeIds)) {
+            const solvedSet = new Set(statsData.stats.solvedChallengeIds);
+            setChallenges((prev) => {
+              const updated = prev.map((ch) => ({
+                ...ch,
+                isSolved: solvedSet.has(ch.challengeId)
+              }));
+              challengesRef.current = updated;
+              return updated;
+            });
+          }
         }
 
         if (certificateResponse.ok && certificateData.success) {
@@ -178,23 +197,9 @@ export default function CompetitionPortal() {
   useEffect(() => {
     refreshCompetitionData();
 
-    const refreshIfVisible = () => {
-      if (document.visibilityState === 'visible') {
-        refreshCompetitionData({ silent: true });
-      }
-    };
-
-    const interval = setInterval(refreshIfVisible, 15000);
-    window.addEventListener('focus', refreshIfVisible);
-    document.addEventListener('visibilitychange', refreshIfVisible);
-    window.addEventListener('online', refreshIfVisible);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', refreshIfVisible);
-      document.removeEventListener('visibilitychange', refreshIfVisible);
-      window.removeEventListener('online', refreshIfVisible);
-    };
+    return startVisibilityPolling({
+      onRefresh: () => refreshCompetitionData({ silent: true }),
+    });
   }, [refreshCompetitionData]);
 
   const selectChallenge = (ch) => {
@@ -240,7 +245,7 @@ export default function CompetitionPortal() {
       setSubmissionResult(data);
 
       // Sync the exact server-persisted result immediately. The same data is
-      // also refreshed on focus/visibility and every 15 seconds while open.
+      // also refreshed on focus/visibility and every 60 seconds while open.
       if (data.result?.status === 'ACCEPTED') {
         await refreshCompetitionData({ silent: true });
       }
