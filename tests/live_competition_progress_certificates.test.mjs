@@ -50,8 +50,7 @@ describe('AlgoMania real-time competition progress and credential issuance', () 
   it('refreshes competition catalogue and personal counts without stale HTTP caching', () => {
     const page = read('pages/competitions/index.js');
     assert.match(page, /refreshCompetitionData/);
-    assert.match(page, /setInterval\(refreshIfVisible, 15000\)/);
-    assert.match(page, /visibilitychange/);
+    assert.match(page, /startVisibilityPolling/);
     assert.match(page, /cache:\s*'no-store'/);
     assert.match(page, /issuedCompetitionCertificates/);
     assert.match(page, /Download PDF/);
@@ -75,7 +74,7 @@ describe('AlgoMania real-time competition progress and credential issuance', () 
 
     assert.match(applicationsApi, /Certificate\.find\(\{ firebaseUid: req\.user\.uid, type: 'internship' \}\)/);
     assert.match(applicationsApi, /officialCertificate/);
-    assert.match(applicationsPage, /setInterval\(refreshIfVisible, 12000\)/);
+    assert.match(applicationsPage, /startVisibilityPolling/);
     assert.match(applicationsPage, /Download PDF/);
     assert.match(applicationsPage, /Share/);
     assert.match(downloadApi, /certificate\.status === 'REVOKED'/);

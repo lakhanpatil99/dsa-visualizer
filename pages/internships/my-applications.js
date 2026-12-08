@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
+import { startVisibilityPolling } from '../../src/utils/visibilityPolling';
 
 export default function MyApplications() {
   const { user, isAuthenticated, getIdToken, loading: authLoading } = useAuth();
@@ -57,20 +58,9 @@ export default function MyApplications() {
     }
 
     fetchApplications();
-    const refreshIfVisible = () => {
-      if (document.visibilityState === 'visible') fetchApplications({ silent: true });
-    };
-    const interval = setInterval(refreshIfVisible, 12000);
-    window.addEventListener('focus', refreshIfVisible);
-    document.addEventListener('visibilitychange', refreshIfVisible);
-    window.addEventListener('online', refreshIfVisible);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', refreshIfVisible);
-      document.removeEventListener('visibilitychange', refreshIfVisible);
-      window.removeEventListener('online', refreshIfVisible);
-    };
+    return startVisibilityPolling({
+      onRefresh: () => fetchApplications({ silent: true }),
+    });
   }, [fetchApplications, isAuthenticated, authLoading]);
 
   const handleCheckPaymentStatus = async (appId) => {

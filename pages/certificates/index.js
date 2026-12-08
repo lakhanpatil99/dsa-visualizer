@@ -6,6 +6,7 @@ import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import CertificatePreviewModal from '../../src/components/certificates/CertificatePreviewModal';
 import AchievementBadge from '../../src/components/competitions/AchievementBadge';
+import { startVisibilityPolling } from '../../src/utils/visibilityPolling';
 
 export default function MyCertificatesDashboard() {
   const { user, isAuthenticated, getIdToken, loading: authLoading } = useAuth();
@@ -64,20 +65,9 @@ export default function MyCertificatesDashboard() {
     }
 
     loadCertificates();
-    const refreshIfVisible = () => {
-      if (document.visibilityState === 'visible') loadCertificates({ silent: true });
-    };
-    const interval = setInterval(refreshIfVisible, 15000);
-    window.addEventListener('focus', refreshIfVisible);
-    document.addEventListener('visibilitychange', refreshIfVisible);
-    window.addEventListener('online', refreshIfVisible);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', refreshIfVisible);
-      document.removeEventListener('visibilitychange', refreshIfVisible);
-      window.removeEventListener('online', refreshIfVisible);
-    };
+    return startVisibilityPolling({
+      onRefresh: () => loadCertificates({ silent: true }),
+    });
   }, [loadCertificates, isAuthenticated, authLoading]);
 
   const handleDownloadPdf = async (cert) => {
