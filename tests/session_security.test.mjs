@@ -145,8 +145,10 @@ describe('Footer Cleanup — No Framework Credits', () => {
       'HomeFooter LinkedIn link should safely open in a new tab'
     );
     assert.ok(
-      content.includes('/msme.png') && content.includes('/All_India_Council_for_Technical_Education_logo.png'),
-      'HomeFooter should display official MSME and AICTE logos'
+      content.includes('/msme.png') &&
+        content.includes('/All_India_Council_for_Technical_Education_logo.png') &&
+        content.includes('/dpiit_logo-aWFNcRfa.png'),
+      'HomeFooter should display official MSME, AICTE, and Startup India logos'
     );
     assert.ok(
       !content.includes('MSME Recognized Organization') && !content.includes('Govt. of India Registered'),
@@ -154,8 +156,10 @@ describe('Footer Cleanup — No Framework Credits', () => {
     );
     const footerContent = fs.readFileSync(path.resolve('src/components/Footer.js'), 'utf-8');
     assert.ok(
-      footerContent.includes('/msme.png') && footerContent.includes('/All_India_Council_for_Technical_Education_logo.png'),
-      'Footer should display official MSME and AICTE logos'
+      footerContent.includes('/msme.png') &&
+        footerContent.includes('/All_India_Council_for_Technical_Education_logo.png') &&
+        footerContent.includes('/dpiit_logo-aWFNcRfa.png'),
+      'Footer should display official MSME, AICTE, and Startup India logos'
     );
     assert.ok(
       !footerContent.includes('MSME Recognized Organization') && !footerContent.includes('Govt. of India Registered'),
