@@ -149,10 +149,10 @@ export default function MyDownloadsPage() {
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <Link
-                href="/cold-email-playbook"
+                href="/cold-emails"
                 className="px-5 py-2.5 rounded-xl bg-[#F15A29] text-white text-xs font-bold"
               >
-                Explore Cold Email Playbook (Rs. 30)
+                Explore Cold Email Tracker (Rs. 30)
               </Link>
               <Link
                 href="/system-design-notes"

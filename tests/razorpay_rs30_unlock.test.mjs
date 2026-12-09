@@ -11,9 +11,9 @@ import memoryStore from '../lib/memoryStore.js';
 import { paymentProvider } from '../lib/payments/PaymentProvider.js';
 import {
   SYSTEM_DESIGN_NOTES_PRODUCT_ID,
-  COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
   OUTREACH_TRACKER_PRODUCT_ID,
   getDigitalProduct,
+  listPublicDigitalProducts,
   resolvePrivateAssetPath,
 } from '../lib/payments/digitalProducts.js';
 import {
@@ -116,14 +116,14 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     process.env = { ...origEnv };
   });
 
-  it('1. Server catalog preserves Rs. 15 system-design-notes and prices Rs. 30 cold-email-playbook & outreach-tracker privately with zero PII', () => {
+  it('1. Server catalog preserves Rs. 15 system-design-notes and prices single Rs. 30 outreach-tracker XLSX privately with zero PII', () => {
     const sdn = getDigitalProduct(SYSTEM_DESIGN_NOTES_PRODUCT_ID);
-    const cep = getDigitalProduct(COLD_EMAIL_PLAYBOOK_PRODUCT_ID);
     const ot = getDigitalProduct(OUTREACH_TRACKER_PRODUCT_ID);
+    const rs30Catalog = listPublicDigitalProducts({ includeSystemDesign: false });
 
     assert.equal(sdn.amountPaise, 1500);
-    assert.equal(cep.amountPaise, 3000);
-    assert.equal(cep.format, 'PDF');
+    assert.equal(rs30Catalog.length, 1);
+    assert.equal(rs30Catalog[0].productId, OUTREACH_TRACKER_PRODUCT_ID);
     assert.equal(ot.amountPaise, 3000);
     assert.equal(ot.format, 'XLSX');
     assert.equal(
@@ -131,17 +131,12 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
 
-    const cepPath = resolvePrivateAssetPath(COLD_EMAIL_PLAYBOOK_PRODUCT_ID);
     const otPath = resolvePrivateAssetPath(OUTREACH_TRACKER_PRODUCT_ID);
-    assert.ok(fs.existsSync(cepPath), 'Cold Email Playbook PDF must exist in private-assets/');
     assert.ok(fs.existsSync(otPath), 'Outreach Tracker XLSX must exist in private-assets/');
-    assert.equal(fs.existsSync(path.resolve('public', 'AlgoMania_Cold_Email_Playbook.pdf')), false);
     assert.equal(fs.existsSync(path.resolve('public', 'AlgoMania_Outreach_Tracker.xlsx')), false);
 
-    // Ensure zero third-party email addresses appear inside private PDF or XLSX
-    const pdfRaw = fs.readFileSync(cepPath).toString('latin1');
+    // Ensure zero third-party email addresses appear inside private XLSX
     const xlsxRaw = fs.readFileSync(otPath).toString('latin1');
-    assert.doesNotMatch(pdfRaw, /sourcefuse|perennialsys|@[a-z0-9.-]+\.com/i);
     assert.doesNotMatch(xlsxRaw, /sourcefuse|perennialsys|@[a-z0-9.-]+\.com/i);
   });
 
@@ -156,7 +151,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
       method: 'POST',
       headers: { authorization: TEST_AUTH },
       body: {
-        productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+        productId: OUTREACH_TRACKER_PRODUCT_ID,
         amount: 100, // Attempted price tampering from browser
         amountPaise: 1,
       },
@@ -234,7 +229,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     paymentProvider.createProductOrder = async () => ({ id: 'order_rzp_sec1', amount: 3000 });
     const created = await createPayUnlockOrder({
       user: TEST_USER,
-      productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+      productId: OUTREACH_TRACKER_PRODUCT_ID,
       correlationId: 'sec1',
       isConnected: false,
     });
@@ -246,7 +241,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
         method: 'POST',
         headers: { authorization: TEST_AUTH },
         body: {
-          productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+          productId: OUTREACH_TRACKER_PRODUCT_ID,
           razorpay_order_id: created.body.razorpayOrderId,
           razorpay_payment_id: 'pay_forged_1',
           razorpay_signature: '00'.repeat(32),
@@ -257,7 +252,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     assert.equal(forgedRes.statusCode, 400);
     assert.equal(forgedRes.jsonData.code, 'INVALID_SIGNATURE');
     assert.equal(
-      memoryStore.getProductPurchase(TEST_UID, COLD_EMAIL_PLAYBOOK_PRODUCT_ID).entitlementStatus,
+      memoryStore.getProductPurchase(TEST_UID, OUTREACH_TRACKER_PRODUCT_ID).entitlementStatus,
       'LOCKED'
     );
 
@@ -276,7 +271,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     // Valid signature + valid payment -> unlocks cleanly, and replayed verify returns 200 idempotently
     const created2 = await createPayUnlockOrder({
       user: TEST_USER,
-      productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+      productId: OUTREACH_TRACKER_PRODUCT_ID,
       correlationId: 'sec2',
       isConnected: false,
     });
@@ -301,7 +296,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
         method: 'POST',
         headers: { authorization: TEST_AUTH },
         body: {
-          productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+          productId: OUTREACH_TRACKER_PRODUCT_ID,
           razorpay_order_id: rzpOrderId,
           razorpay_payment_id: payId,
           razorpay_signature: validSig,
@@ -320,7 +315,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
         method: 'POST',
         headers: { authorization: TEST_AUTH },
         body: {
-          productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+          productId: OUTREACH_TRACKER_PRODUCT_ID,
           razorpay_order_id: rzpOrderId,
           razorpay_payment_id: payId,
           razorpay_signature: validSig,
@@ -337,7 +332,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
       {
         method: 'POST',
         headers: { authorization: TEST_AUTH },
-        body: { productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID },
+        body: { productId: OUTREACH_TRACKER_PRODUCT_ID },
       },
       alreadyOwnedRes
     );
@@ -448,7 +443,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     paymentProvider.createProductOrder = async () => ({ id: 'order_tab_1', amount: 3000 });
     const order1 = await createPayUnlockOrder({
       user: TEST_USER,
-      productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+      productId: OUTREACH_TRACKER_PRODUCT_ID,
       correlationId: 't1',
       isConnected: false,
     });
@@ -499,7 +494,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
       orderId: 'ord_tab_2',
       applicationId: order1.body.purchaseId,
       orderType: 'digital_product',
-      productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+      productId: OUTREACH_TRACKER_PRODUCT_ID,
       purchaseId: order1.body.purchaseId,
       firebaseUid: TEST_UID,
       userEmail: TEST_USER.email,
@@ -571,7 +566,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     });
     assert.equal(refundRes.statusCode, 200);
     assert.equal(
-      memoryStore.getProductPurchase(TEST_UID, COLD_EMAIL_PLAYBOOK_PRODUCT_ID).entitlementStatus,
+      memoryStore.getProductPurchase(TEST_UID, OUTREACH_TRACKER_PRODUCT_ID).entitlementStatus,
       'UNLOCKED'
     );
   });
@@ -709,12 +704,17 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
 
     const homeHeader = read('src/components/home/HomeHeader.js');
     const navbar = read('src/components/Navbar.js');
-    assert.match(homeHeader, /\/cold-email-playbook/);
-    assert.match(navbar, /\/cold-email-playbook/);
+    const storefront = read('pages/cold-email-playbook.js');
+    assert.match(homeHeader, /\/cold-emails/);
+    assert.match(navbar, /\/cold-emails/);
     assert.match(navbar, /\/my-downloads/);
+    assert.doesNotMatch(navbar, />Cold Emails</); // Desktop top bar must stay uncrowded
+    assert.doesNotMatch(homeHeader, />Cold Emails</);
+    assert.match(storefront, /outreach-tracker/);
+    assert.doesNotMatch(storefront, /cold-email-playbook/);
 
     const catalog = read('lib/search/catalogSearch.js');
-    assert.match(catalog, /\/cold-email-playbook/);
+    assert.match(catalog, /\/cold-emails/);
     assert.match(catalog, /\/my-downloads/);
 
     const footer = read('src/components/Footer.js');
@@ -747,7 +747,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
       {
         method: 'POST',
         headers: { authorization: randomVerifiedUserAuth },
-        body: { productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID },
+        body: { productId: OUTREACH_TRACKER_PRODUCT_ID },
       },
       orderRes
     );
@@ -777,7 +777,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
         method: 'POST',
         headers: { authorization: randomVerifiedUserAuth },
         body: {
-          productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+          productId: OUTREACH_TRACKER_PRODUCT_ID,
           razorpay_order_id: orderRes.jsonData.razorpayOrderId,
           razorpay_payment_id: payId,
           razorpay_signature: liveSig,
