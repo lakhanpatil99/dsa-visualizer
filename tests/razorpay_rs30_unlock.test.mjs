@@ -715,4 +715,68 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
       assert.match(f, /\/contact/);
     }
   });
+
+  it('9. Supports live Razorpay mode cleanly for any verified user using server RAZORPAY_KEY_ID without test allowlist', async () => {
+    process.env.RAZORPAY_MODE = 'live';
+    process.env.RAZORPAY_KEY_ID = 'rzp_live_prodKey987654';
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID = 'rzp_test_stale_should_be_ignored';
+    process.env.RAZORPAY_KEY_SECRET = 'live_secret_key_abcdef123456';
+    process.env.RAZORPAY_WEBHOOK_SECRET = 'live_webhook_secret_123456';
+    process.env.RAZORPAY_TEST_ALLOWED_UIDS = '';
+
+    paymentProvider.createProductOrder = async (args) => ({
+      id: 'order_live_3000_1',
+      amount: args.amountPaise,
+      currency: 'INR',
+    });
+
+    const randomVerifiedUserAuth = 'Bearer mock-token-liveBuyer99-verified-password';
+    const orderRes = createMockRes();
+    await payCreateOrderHandler(
+      {
+        method: 'POST',
+        headers: { authorization: randomVerifiedUserAuth },
+        body: { productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID },
+      },
+      orderRes
+    );
+
+    assert.equal(orderRes.statusCode, 200);
+    assert.equal(orderRes.jsonData.isTestMode, false);
+    assert.equal(orderRes.jsonData.razorpayKeyId, 'rzp_live_prodKey987654');
+    assert.equal(orderRes.jsonData.amount, 3000);
+
+    const payId = 'pay_live_captured_1';
+    const liveSig = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(`${orderRes.jsonData.razorpayOrderId}|${payId}`)
+      .digest('hex');
+
+    paymentProvider.fetchPayment = async () => ({
+      id: payId,
+      order_id: orderRes.jsonData.razorpayOrderId,
+      amount: 3000,
+      currency: 'INR',
+      status: 'captured',
+    });
+
+    const verifyRes = createMockRes();
+    await payVerifyHandler(
+      {
+        method: 'POST',
+        headers: { authorization: randomVerifiedUserAuth },
+        body: {
+          productId: COLD_EMAIL_PLAYBOOK_PRODUCT_ID,
+          razorpay_order_id: orderRes.jsonData.razorpayOrderId,
+          razorpay_payment_id: payId,
+          razorpay_signature: liveSig,
+        },
+      },
+      verifyRes
+    );
+
+    assert.equal(verifyRes.statusCode, 200);
+    assert.equal(verifyRes.jsonData.unlocked, true);
+    assert.equal(verifyRes.jsonData.status, 'paid');
+  });
 });

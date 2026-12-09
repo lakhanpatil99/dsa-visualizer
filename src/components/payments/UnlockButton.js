@@ -497,18 +497,37 @@ export default function UnlockButton({
         currency: orderData.currency || 'INR',
         name: 'AlgoMania',
         description: orderData.productName || 'AlgoMania Digital Resource',
+        image: '/apple-touch-icon.png',
         order_id: orderData.razorpayOrderId,
         prefill: {
           name: orderData.userName || user?.displayName || '',
           email: orderData.userEmail || user?.email || '',
         },
+        notes: {
+          productId,
+          orderId: orderData.orderId,
+        },
         theme: { color: '#F15A29' },
         modal: {
           confirm_close: true,
-          ondismiss: () => {
+          ondismiss: async () => {
             checkoutOpenRef.current = false;
             releaseTabCheckoutLock();
-            // Do not assume failure: user may have tapped UPI intent or dismissed calmly
+            // Quietly check order status once on dismiss in case a UPI payment completed right as it closed
+            try {
+              const checkToken = await getToken();
+              if (checkToken) {
+                const statusRes = await fetch(
+                  `/api/pay/status?orderId=${encodeURIComponent(orderData.orderId)}`,
+                  { headers: { Authorization: `Bearer ${checkToken}` }, cache: 'no-store' }
+                );
+                const statusData = await statusRes.json();
+                if (statusRes.ok && (statusData.unlocked || statusData.status === 'paid')) {
+                  handleSuccessUnlock(statusData.purchase, statusData.order, true);
+                  return;
+                }
+              }
+            } catch {}
             setPhase('idle');
             setStatusMessage('Checkout closed — click Unlock whenever you are ready.');
           },
