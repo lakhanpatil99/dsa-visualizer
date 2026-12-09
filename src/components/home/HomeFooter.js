@@ -105,6 +105,16 @@ export default function HomeFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/cold-email-playbook" className="hover:text-[#EF592A] transition-colors">
+                  Cold Email Playbook
+                </Link>
+              </li>
+              <li>
+                <Link href="/my-downloads" className="hover:text-[#EF592A] transition-colors">
+                  My Downloads
+                </Link>
+              </li>
+              <li>
                 <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
                   Kafka Distributed Systems Lab
                 </Link>
@@ -148,7 +158,11 @@ export default function HomeFooter() {
           <div className="font-mono">
             © 2026–2027 AlgoMania. All rights reserved.
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-mono">
+            <Link href="/terms" className="hover:text-[#EF592A] transition-colors">Terms</Link>
+            <Link href="/privacy" className="hover:text-[#EF592A] transition-colors">Privacy</Link>
+            <Link href="/refund-policy" className="hover:text-[#EF592A] transition-colors">Refunds</Link>
+            <Link href="/contact" className="hover:text-[#EF592A] transition-colors">Contact</Link>
             <a
               href="https://www.linkedin.com/company/algomaniaa/"
               target="_blank"
