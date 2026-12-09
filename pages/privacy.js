@@ -27,7 +27,7 @@ export default function PrivacyPage() {
           </p>
           <h2 className="text-base font-bold text-[#0B3018] dark:text-[#FFFDF8]">2. Data Deletion &amp; Requests</h2>
           <p>
-            You can delete your account anytime from Account settings or email support@algomania.in for assistance.
+            You can delete your account anytime from Account settings or email teamalgomania@gmail.com for assistance.
           </p>
         </section>
       </main>

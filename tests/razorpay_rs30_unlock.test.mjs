@@ -711,7 +711,19 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     assert.doesNotMatch(navbar, />Cold Emails</); // Desktop top bar must stay uncrowded
     assert.doesNotMatch(homeHeader, />Cold Emails</);
     assert.match(storefront, /outreach-tracker/);
+    assert.match(storefront, /SpreadsheetPreviewCard/);
     assert.doesNotMatch(storefront, /cold-email-playbook/);
+
+    const previewCard = read('src/components/payments/SpreadsheetPreviewCard.js');
+    assert.match(previewCard, /blur-\[5px\]/);
+    assert.match(previewCard, /Weekly Plan/);
+    assert.doesNotMatch(previewCard, /sourcefuse|perennialsys|akanksha/i);
+
+    for (const p of ['pages/contact.js', 'pages/privacy.js', 'pages/refund-policy.js']) {
+      const content = read(p);
+      assert.match(content, /teamalgomania@gmail\.com/);
+      assert.doesNotMatch(content, /support@algomania\.in/);
+    }
 
     const catalog = read('lib/search/catalogSearch.js');
     assert.match(catalog, /\/cold-emails/);

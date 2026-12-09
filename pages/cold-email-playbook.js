@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import ProductPricingCard from '../src/components/payments/ProductPricingCard';
+import SpreadsheetPreviewCard from '../src/components/payments/SpreadsheetPreviewCard';
 import { useAuth } from '../src/contexts/AuthContext';
 
 const TRACKER_PRODUCT = {
@@ -106,17 +107,21 @@ export default function ColdEmailPlaybookPage() {
           </div>
         </div>
 
-        <section aria-label="Cold Email Outreach Tracker purchase card" className="max-w-xl mx-auto">
-          <ProductPricingCard
-            product={TRACKER_PRODUCT}
-            unlocked={Boolean(unlockedPurchase)}
-            purchase={unlockedPurchase}
-            loading={authLoading || (isAuthenticated && syncing && !unlockedPurchase)}
-            highlights={TRACKER_PRODUCT.highlights}
-            onUnlocked={({ purchase }) => {
-              if (purchase) setUnlockedPurchase(purchase);
-            }}
-          />
+        <section aria-label="Locked spreadsheet preview and purchase" className="space-y-8">
+          <SpreadsheetPreviewCard unlocked={Boolean(unlockedPurchase)} />
+
+          <div className="max-w-xl mx-auto">
+            <ProductPricingCard
+              product={TRACKER_PRODUCT}
+              unlocked={Boolean(unlockedPurchase)}
+              purchase={unlockedPurchase}
+              loading={authLoading || (isAuthenticated && syncing && !unlockedPurchase)}
+              highlights={TRACKER_PRODUCT.highlights}
+              onUnlocked={({ purchase }) => {
+                if (purchase) setUnlockedPurchase(purchase);
+              }}
+            />
+          </div>
         </section>
 
         <section className="mt-10 max-w-xl mx-auto rounded-3xl bg-white/80 dark:bg-[#22201C] border border-[#DED9CE] dark:border-[#383630] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
