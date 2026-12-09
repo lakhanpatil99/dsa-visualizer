@@ -41,7 +41,7 @@ export default function HomeHeader() {
         <nav className="flex items-center space-x-2 sm:space-x-4 lg:space-x-5">
           <a
             href="#algorithm-index"
-            className="text-xs sm:text-sm font-medium text-[#69665F] hover:text-[#24231F] transition-colors hidden lg:inline-block whitespace-nowrap"
+            className="text-xs sm:text-sm font-medium text-[#69665F] hover:text-[#24231F] transition-colors hidden xl:inline-block whitespace-nowrap"
           >
             Explore Curriculum
           </a>
@@ -77,6 +77,17 @@ export default function HomeHeader() {
             <span>System Design Notes</span>
             <span className="px-1.5 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
               PREMIUM · ₹15
+            </span>
+          </Link>
+
+          <Link
+            href="/cold-email-playbook"
+            onClick={bubbleDrop}
+            className="hidden md:inline-flex items-center space-x-1.5 rounded-lg border border-[#EF592A]/30 bg-[#FFFDF8] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#24231F] hover:border-[#EF592A] transition-all hover:scale-[1.02] whitespace-nowrap"
+          >
+            <span>Cold Emails</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A] font-mono text-[10px] font-bold">
+              ₹30
             </span>
           </Link>
 
@@ -162,6 +173,20 @@ export default function HomeHeader() {
             <span>System Design Notes</span>
             <span className="px-2 py-0.5 rounded bg-[#EF592A] text-[#FFFDF8] font-mono text-[10px] font-bold">
               PREMIUM · ₹15
+            </span>
+          </Link>
+
+          <Link
+            href="/cold-email-playbook"
+            onClick={() => {
+              bubbleDrop();
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#EF592A]/35 text-xs font-bold text-[#24231F]"
+          >
+            <span>Cold Email Playbook &amp; Tracker</span>
+            <span className="px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A] font-mono text-[10px] font-bold">
+              UNLOCK · ₹30
             </span>
           </Link>
 

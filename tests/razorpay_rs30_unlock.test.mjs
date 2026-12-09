@@ -697,6 +697,7 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
 
     for (const p of [
       'pages/cold-email-playbook.js',
+      'pages/cold-emails.js',
       'pages/my-downloads.js',
       'pages/terms.js',
       'pages/privacy.js',
@@ -705,6 +706,16 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     ]) {
       assert.ok(fs.existsSync(path.resolve(p)), `${p} must exist`);
     }
+
+    const homeHeader = read('src/components/home/HomeHeader.js');
+    const navbar = read('src/components/Navbar.js');
+    assert.match(homeHeader, /\/cold-email-playbook/);
+    assert.match(navbar, /\/cold-email-playbook/);
+    assert.match(navbar, /\/my-downloads/);
+
+    const catalog = read('lib/search/catalogSearch.js');
+    assert.match(catalog, /\/cold-email-playbook/);
+    assert.match(catalog, /\/my-downloads/);
 
     const footer = read('src/components/Footer.js');
     const homeFooter = read('src/components/home/HomeFooter.js');
