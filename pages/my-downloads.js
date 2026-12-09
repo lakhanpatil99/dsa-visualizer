@@ -154,12 +154,6 @@ export default function MyDownloadsPage() {
               >
                 Explore Cold Email Tracker (Rs. 30)
               </Link>
-              <Link
-                href="/system-design-notes"
-                className="px-5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] text-xs font-semibold"
-              >
-                System Design Notes
-              </Link>
             </div>
           </div>
         )}

@@ -98,12 +98,6 @@ export default function ColdEmailPlaybookPage() {
             >
               View My Downloads →
             </Link>
-            <Link
-              href="/system-design-notes"
-              className="text-[#69665F] dark:text-[#A09D95] underline hover:text-[#F15A29]"
-            >
-              Also see System Design Notes ↗
-            </Link>
           </div>
         </div>
 

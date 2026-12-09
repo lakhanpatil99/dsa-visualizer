@@ -802,4 +802,71 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     assert.equal(verifyRes.jsonData.unlocked, true);
     assert.equal(verifyRes.jsonData.status, 'paid');
   });
+
+  it('10. Strictly blocks system-design-notes playbook from /api/download, /api/pay/*, and /my-downloads', async () => {
+    // Even if a user owns system-design-notes (view-only inline reader), they cannot download it via /api/download or /my-downloads
+    memoryStore.saveProductPurchase({
+      purchaseId: 'pur_sdn_locked_dl',
+      firebaseUid: TEST_UID,
+      userEmail: TEST_USER.email,
+      productId: SYSTEM_DESIGN_NOTES_PRODUCT_ID,
+      orderId: 'ord_sdn_1',
+      razorpayOrderId: 'rzp_ord_sdn_1',
+      razorpayPaymentId: 'rzp_pay_sdn_1',
+      amountPaise: 1500,
+      currency: 'INR',
+      paymentStatus: 'PAID_VERIFIED',
+      entitlementStatus: 'UNLOCKED',
+      unlockedAt: new Date(),
+    });
+
+    const getRes = createMockRes();
+    await downloadProductHandler(
+      {
+        method: 'GET',
+        headers: { authorization: TEST_AUTH },
+        query: { productId: SYSTEM_DESIGN_NOTES_PRODUCT_ID },
+      },
+      getRes
+    );
+    assert.equal(getRes.statusCode, 403);
+    assert.equal(getRes.jsonData.code, 'PLAYBOOK_VIEW_ONLY');
+
+    const postRes = createMockRes();
+    await downloadProductHandler(
+      {
+        method: 'POST',
+        headers: { authorization: TEST_AUTH },
+        query: { productId: SYSTEM_DESIGN_NOTES_PRODUCT_ID },
+      },
+      postRes
+    );
+    assert.equal(postRes.statusCode, 403);
+    assert.equal(postRes.jsonData.code, 'PLAYBOOK_VIEW_ONLY');
+
+    const myRes = createMockRes();
+    await payMyDownloadsHandler({ method: 'GET', headers: { authorization: TEST_AUTH } }, myRes);
+    assert.equal(myRes.statusCode, 200);
+    assert.equal(
+      myRes.jsonData.unlockedPurchases.some((p) => p.productId === SYSTEM_DESIGN_NOTES_PRODUCT_ID),
+      false
+    );
+
+    const createSdnRes = createMockRes();
+    await payCreateOrderHandler(
+      {
+        method: 'POST',
+        headers: { authorization: TEST_AUTH },
+        body: { productId: SYSTEM_DESIGN_NOTES_PRODUCT_ID },
+      },
+      createSdnRes
+    );
+    assert.equal(createSdnRes.statusCode, 400);
+    assert.equal(createSdnRes.jsonData.code, 'INVALID_PRODUCT_ID');
+
+    const myDownloadsPage = fs.readFileSync(path.resolve('pages/my-downloads.js'), 'utf8');
+    const coldEmailsPage = fs.readFileSync(path.resolve('pages/cold-email-playbook.js'), 'utf8');
+    assert.doesNotMatch(myDownloadsPage, /\/system-design-notes/);
+    assert.doesNotMatch(coldEmailsPage, /\/system-design-notes/);
+  });
 });
