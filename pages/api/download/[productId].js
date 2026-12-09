@@ -6,7 +6,11 @@ import {
   createSignedDownloadToken,
   verifySignedDownloadToken,
 } from '../../../lib/payments/downloadAccess.js';
-import { ensureDbConnection } from '../../../lib/payments/payUnlockService.js';
+import { SYSTEM_DESIGN_NOTES_PRODUCT_ID } from '../../../lib/payments/digitalProducts.js';
+import {
+  ensureDbConnection,
+  PAY_UNLOCK_PRODUCT_IDS,
+} from '../../../lib/payments/payUnlockService.js';
 
 async function authenticateDownload(req, requestedProductId) {
   if (req.method === 'GET' && req.query?.dl) {
@@ -78,7 +82,15 @@ export default async function handler(req, res) {
   const productId =
     typeof req.query?.productId === 'string' ? req.query.productId.trim() : '';
 
-  if (!productId) {
+  if (productId === SYSTEM_DESIGN_NOTES_PRODUCT_ID) {
+    return res.status(403).json({
+      success: false,
+      code: 'PLAYBOOK_VIEW_ONLY',
+      message: 'System Design Playbook is protected view-only inside the inline reader and cannot be downloaded.',
+    });
+  }
+
+  if (!productId || !PAY_UNLOCK_PRODUCT_IDS.has(productId)) {
     return res.status(400).json({
       success: false,
       code: 'INVALID_PRODUCT_ID',

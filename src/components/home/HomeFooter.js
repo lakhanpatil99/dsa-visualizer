@@ -105,8 +105,8 @@ export default function HomeFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/cold-email-playbook" className="hover:text-[#EF592A] transition-colors">
-                  Cold Email Playbook
+                <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
+                  Cold Email Tracker (XLSX)
                 </Link>
               </li>
               <li>

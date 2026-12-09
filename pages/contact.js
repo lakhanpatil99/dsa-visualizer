@@ -24,7 +24,7 @@ export default function ContactPage() {
               Support &amp; Billing Inquiries
             </div>
             <p className="mt-1 font-semibold text-[#0B3018] dark:text-[#FFFDF8]">
-              support@algomania.in
+              teamalgomania@gmail.com
             </p>
           </div>
           <div>

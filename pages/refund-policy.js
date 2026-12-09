@@ -29,7 +29,7 @@ export default function RefundPolicyPage() {
             <Link href="/my-downloads" className="underline text-[#0B3018] dark:text-[#88C49F]">
               My Downloads
             </Link>{' '}
-            or contact support@algomania.in with your Order ID and we will resolve or refund within 5–7 business days.
+            or contact teamalgomania@gmail.com with your Order ID and we will resolve or refund within 5–7 business days.
           </p>
         </section>
       </main>

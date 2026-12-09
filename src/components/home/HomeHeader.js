@@ -165,6 +165,20 @@ export default function HomeHeader() {
             </span>
           </Link>
 
+          <Link
+            href="/cold-emails"
+            onClick={() => {
+              bubbleDrop();
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#EF592A]/35 text-xs font-bold text-[#24231F]"
+          >
+            <span>Cold Email Outreach Tracker (XLSX)</span>
+            <span className="px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A] font-mono text-[10px] font-bold">
+              UNLOCK · ₹30
+            </span>
+          </Link>
+
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/algorithms"

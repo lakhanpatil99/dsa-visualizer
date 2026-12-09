@@ -113,7 +113,7 @@ export default function Navbar() {
                     </Link>
                   ))}
 
-                  <div className="mt-1.5 pt-1.5 border-t border-[#DED9CE] dark:border-[#383630]">
+                  <div className="mt-1.5 pt-1.5 border-t border-[#DED9CE] dark:border-[#383630] space-y-1">
                     <Link
                       href="/system-design-notes"
                       onClick={() => {
@@ -128,6 +128,29 @@ export default function Navbar() {
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
                         PREMIUM · ₹15
                       </span>
+                    </Link>
+                    <Link
+                      href="/cold-emails"
+                      onClick={() => {
+                        bubbleDrop();
+                        setDropdownOpen(false);
+                      }}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:bg-[#EF592A]/10 transition-colors group"
+                    >
+                      <span className="group-hover:text-[#EF592A] transition-colors">
+                        Cold Email Tracker (XLSX)
+                      </span>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
+                        UNLOCK · ₹30
+                      </span>
+                    </Link>
+                    <Link
+                      href="/my-downloads"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#69665F] dark:text-[#A09D95] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29] transition-colors"
+                    >
+                      <span>My Downloads &amp; Receipts</span>
+                      <span className="text-[10px] font-mono">Vault →</span>
                     </Link>
                   </div>
                 </div>
@@ -338,7 +361,7 @@ export default function Navbar() {
             </div>
 
             {/* Premium System Design Notes Mobile Entry */}
-            <div className="px-2 pt-1">
+            <div className="px-2 pt-1 space-y-2">
               <Link
                 href="/system-design-notes"
                 onClick={() => {
@@ -350,6 +373,19 @@ export default function Navbar() {
                 <span className="truncate">System Design Notes</span>
                 <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#EF592A] text-[#FFFDF8] font-mono text-[10px] font-bold">
                   PREMIUM · ₹15
+                </span>
+              </Link>
+              <Link
+                href="/cold-emails"
+                onClick={() => {
+                  bubbleDrop();
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#EF592A]/35 text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
+              >
+                <span className="truncate">Cold Email Tracker (XLSX)</span>
+                <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A] font-mono text-[10px] font-bold">
+                  UNLOCK · ₹30
                 </span>
               </Link>
             </div>
