@@ -16,7 +16,7 @@ export default function Footer() {
             <div className="pt-1 text-[11px] font-mono text-[#69665F] dark:text-[#8E8B83]">
               Curated for software engineers, computer science students, and interview preparation.
             </div>
-            <div className="pt-2 flex items-center gap-5">
+            <div className="pt-2 flex flex-wrap items-center gap-4 sm:gap-5">
               <div className="inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
                 <img
                   src="/msme.png"
@@ -29,6 +29,13 @@ export default function Footer() {
                 alt="AICTE — All India Council for Technical Education"
                 className="h-14 sm:h-16 w-14 sm:w-16 object-contain select-none shrink-0"
               />
+              <div className="inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
+                <img
+                  src="/dpiit_logo-aWFNcRfa.png"
+                  alt="DPIIT Startup India — Department for Promotion of Industry and Internal Trade"
+                  className="h-12 sm:h-14 w-auto object-contain select-none"
+                />
+              </div>
             </div>
           </div>
 
