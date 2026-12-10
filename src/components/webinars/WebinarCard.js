@@ -33,7 +33,15 @@ export default function WebinarCard({ webinar }) {
               : webinar.thumbnail
           }
           alt={webinar.title}
-          loading="lazy"
+          width={696}
+          height={522}
+          loading="eager"
+          decoding="async"
+          onError={(e) => {
+            if (e.currentTarget.src && !e.currentTarget.src.endsWith('/images/automation-academy-visual.jpg')) {
+              e.currentTarget.src = '/images/automation-academy-visual.jpg';
+            }
+          }}
           className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />

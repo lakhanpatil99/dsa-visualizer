@@ -96,7 +96,8 @@ export default function AcademyHero() {
                   width={696}
                   height={522}
                   loading="eager"
-                  decoding="async"
+                  decoding="sync"
+                  fetchPriority="high"
                   onError={() => setImgFailed(true)}
                   className="w-full h-full object-cover object-center select-none pointer-events-none"
                 />

@@ -93,7 +93,6 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     fetch('/api/webinars', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
@@ -149,6 +148,12 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
         <meta
           name="description"
           content="Master n8n, AI workflows, Gmail, Google Sheets, and practical automation in live interactive AlgoMania Automation Academy webinars starting at ₹39."
+        />
+        <link
+          rel="preload"
+          as="image"
+          href="/images/automation-academy-visual.jpg"
+          fetchPriority="high"
         />
       </Head>
 
@@ -506,16 +511,16 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
   );
 }
 
-export async function getServerSideProps() {
+export async function getStaticProps() {
   try {
     const { ensureWebinarDb, listPublishedWebinars } = await import('../../lib/webinars/webinarService');
-    const { isConnected } = await ensureWebinarDb('[ssr/webinars]');
+    const { isConnected } = await ensureWebinarDb('[isr/webinars]');
     if (!isConnected) {
-      return { props: { initialWebinars: [] } };
+      return { props: { initialWebinars: [] }, revalidate: 30 };
     }
     const webinars = await listPublishedWebinars();
-    return { props: { initialWebinars: webinars } };
+    return { props: { initialWebinars: webinars }, revalidate: 30 };
   } catch {
-    return { props: { initialWebinars: [] } };
+    return { props: { initialWebinars: [] }, revalidate: 30 };
   }
 }
