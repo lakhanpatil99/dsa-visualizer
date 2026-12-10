@@ -21,13 +21,16 @@ const HIGHLIGHTS = [
 
 export default function AutomationAcademyPromoModal() {
   const router = useRouter();
+  const routerRef = useRef(router);
+  routerRef.current = router;
+
   const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [scheduleEpoch, setScheduleEpoch] = useState(0);
   const closeBtnRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  // Clicking "Maybe Later", "✕", or backdrop schedules the next cadence slot (60s -> 120s, max 3/session)
+  // Clicking "Maybe Later", "✕", or backdrop schedules next reminder (35s -> 60s -> 120s, max 4/session)
   const handleDismiss = useCallback(() => {
     if (typeof window !== 'undefined') {
       scheduleNextPromoImpression(window.sessionStorage, Date.now());
@@ -41,26 +44,22 @@ export default function AutomationAcademyPromoModal() {
     }
   }, []);
 
-  // Clicking anywhere on the promo card navigates immediately to /webinars and stops further popups this session
+  // Clicking anywhere on the ad card navigates instantly to /webinars and stops repeat popups in this session
   const handleInstantNavigate = useCallback(() => {
     if (typeof window !== 'undefined') {
       markPromoDismissed(window.sessionStorage);
     }
     setOpen(false);
-    router.push('/webinars');
-  }, [router]);
+    routerRef.current.push('/webinars');
+  }, []);
+
+  const isReady = router?.isReady;
+  const pathname = router?.pathname;
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !router?.isReady) return undefined;
+    if (typeof window === 'undefined' || !isReady || !pathname || open) return undefined;
 
-    // Once user opens /webinars in this session, permanently complete the promo flow
-    if (router.pathname === '/webinars' || router.pathname.startsWith('/webinars/')) {
-      markPromoDismissed(window.sessionStorage);
-      setOpen(false);
-      return undefined;
-    }
-
-    if (isPromoRouteExcluded(router.pathname)) {
+    if (isPromoRouteExcluded(pathname)) {
       return undefined;
     }
 
@@ -69,10 +68,11 @@ export default function AutomationAcademyPromoModal() {
       return undefined;
     }
 
-    // Warm Next.js route bundle & lightweight 67KB visual in background so click navigation is instant
-    if (typeof router.prefetch === 'function') {
-      router.prefetch('/webinars').catch(() => {});
+    // Warm Next.js route bundle & lightweight 50KB visual in background so click navigation is instant
+    if (typeof routerRef.current?.prefetch === 'function') {
+      routerRef.current.prefetch('/webinars').catch(() => {});
     }
+
     let cancelled = false;
     const preloader = new window.Image();
     preloader.onload = () => {
@@ -84,14 +84,14 @@ export default function AutomationAcademyPromoModal() {
     preloader.src = PROMO_VISUAL_SRC;
 
     const timer = window.setTimeout(() => {
-      if (cancelled || open) return;
+      if (cancelled) return;
       const permanentlyDismissed = readPromoDismissed(window.sessionStorage);
       const modalOpenNow = Boolean(
         document.querySelector('[role="dialog"][aria-modal="true"]')
       );
       if (
         shouldShowAcademyPromo({
-          pathname: router.pathname,
+          pathname,
           sessionDismissed: permanentlyDismissed,
           hasBlockingModal: modalOpenNow,
         })
@@ -105,7 +105,7 @@ export default function AutomationAcademyPromoModal() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [router, router?.isReady, router?.pathname, scheduleEpoch, open]);
+  }, [isReady, pathname, scheduleEpoch, open]);
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return undefined;
@@ -185,7 +185,7 @@ export default function AutomationAcademyPromoModal() {
                     width={696}
                     height={522}
                     loading="eager"
-                    decoding="async"
+                    decoding="sync"
                     onError={() => setImgFailed(true)}
                     className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none select-none pointer-events-none"
                   />

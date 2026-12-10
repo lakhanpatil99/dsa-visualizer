@@ -169,8 +169,8 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
 
   it('enforces promotional popup session rules, delay, excluded routes, and truthful messaging', () => {
     assert.equal(PROMO_POPUP_DELAY_MS, 10000, 'Initial promo reveal should be 10 seconds');
-    assert.deepEqual(PROMO_CADENCE_DELAYS_MS, [10000, 60000, 120000]);
-    assert.equal(MAX_PROMO_IMPRESSIONS, 3);
+    assert.deepEqual(PROMO_CADENCE_DELAYS_MS, [10000, 35000, 60000, 120000]);
+    assert.equal(MAX_PROMO_IMPRESSIONS, 4);
 
     // Excluded sensitive/auth/payment/webinar routes
     for (const route of [
@@ -205,7 +205,7 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
       );
     }
 
-    // Respects 10s -> 60s -> 120s backoff cadence & max 3 impressions per session
+    // Respects 10s -> 35s -> 60s -> 120s backoff cadence & anchors initial deadline across route switches
     const memStorage = new Map();
     const storageStub = {
       getItem: (k) => (memStorage.has(k) ? memStorage.get(k) : null),
@@ -213,16 +213,21 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     };
     const t0 = 1_700_000_000_000;
     assert.equal(getNextPromoDelayMs(storageStub, t0), 10000);
-    // 1st close schedules +60s
+    // Navigating 4s into session preserves 6s remaining instead of restarting 10s
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 4000), 6000);
+    // 1st close schedules +35s
     scheduleNextPromoImpression(storageStub, t0 + 10000);
-    assert.equal(getNextPromoDelayMs(storageStub, t0 + 10000), 60000);
-    assert.equal(getNextPromoDelayMs(storageStub, t0 + 30000), 40000); // preserves remaining delay across route change
-    // 2nd close schedules +120s
-    scheduleNextPromoImpression(storageStub, t0 + 70000);
-    assert.equal(getNextPromoDelayMs(storageStub, t0 + 70000), 120000);
-    // 3rd close stops permanently for session
-    scheduleNextPromoImpression(storageStub, t0 + 190000);
-    assert.equal(getNextPromoDelayMs(storageStub, t0 + 190000), null);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 10000), 35000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 25000), 20000);
+    // 2nd close schedules +60s
+    scheduleNextPromoImpression(storageStub, t0 + 45000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 45000), 60000);
+    // 3rd close schedules +120s
+    scheduleNextPromoImpression(storageStub, t0 + 105000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 105000), 120000);
+    // 4th close stops permanently for session
+    scheduleNextPromoImpression(storageStub, t0 + 225000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 225000), null);
     assert.equal(readPromoDismissed(storageStub), true);
 
     // Permanent dismissal on ad click-through
@@ -248,8 +253,8 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     assert.match(promoCode, /\/images\/automation-academy-visual\.jpg/);
     assert.match(promoCode, /md:grid-cols-12/);
     assert.match(promoCode, /overflow-y-auto overflow-x-hidden/);
-    assert.match(promoCode, /router\.prefetch\('\/webinars'\)/);
-    assert.match(promoCode, /router\.push\('\/webinars'\)/);
+    assert.match(promoCode, /routerRef\.current\.prefetch\('\/webinars'\)/);
+    assert.match(promoCode, /routerRef\.current\.push\('\/webinars'\)/);
     assert.match(promoCode, /onClick=\{handleInstantNavigate\}/);
     assert.match(promoCode, /Build Real-World Automation Skills with AlgoMania/);
     assert.match(promoCode, /Explore Upcoming Webinars/);
