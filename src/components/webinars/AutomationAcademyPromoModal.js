@@ -1,23 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import {
+  PROMO_CAMPAIGNS,
   getNextPromoDelayMs,
   isPromoRouteExcluded,
-  markPromoDismissed,
   readPromoDismissed,
+  readPromoState,
+  recordPromoCampaignClick,
   scheduleNextPromoImpression,
+  selectNextPromoCampaign,
   shouldShowAcademyPromo,
 } from '../../../lib/webinars/promoPopupPolicy';
-
-const PROMO_VISUAL_SRC = '/images/automation-academy-visual.jpg';
-
-const HIGHLIGHTS = [
-  'Live interactive sessions via Meet or Zoom',
-  'Practical automation workflows & real projects',
-  'Upcoming webinar schedule managed transparently',
-  'Official participation certificates for eligible attendees',
-  'Starting at ₹39 (subject to published webinar price)',
-];
 
 export default function AutomationAcademyPromoModal() {
   const router = useRouter();
@@ -25,12 +18,13 @@ export default function AutomationAcademyPromoModal() {
   routerRef.current = router;
 
   const [open, setOpen] = useState(false);
+  const [activeCampaign, setActiveCampaign] = useState(PROMO_CAMPAIGNS[0]);
   const [imgFailed, setImgFailed] = useState(false);
   const [scheduleEpoch, setScheduleEpoch] = useState(0);
   const closeBtnRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  // Clicking "Maybe Later", "✕", or backdrop schedules next reminder (35s -> 60s -> 120s, max 4/session)
+  // Closing ("Maybe Later", "✕", Escape, outside click) waits 40s / 55s / 90s before next campaign
   const handleDismiss = useCallback(() => {
     if (typeof window !== 'undefined') {
       scheduleNextPromoImpression(window.sessionStorage, Date.now());
@@ -44,14 +38,16 @@ export default function AutomationAcademyPromoModal() {
     }
   }, []);
 
-  // Clicking anywhere on the ad card navigates instantly to /webinars and stops repeat popups in this session
+  // Clicking anywhere on the active ad redirects immediately to that feature's page
   const handleInstantNavigate = useCallback(() => {
+    const campaign = activeCampaign || PROMO_CAMPAIGNS[0];
     if (typeof window !== 'undefined') {
-      markPromoDismissed(window.sessionStorage);
+      recordPromoCampaignClick(window.sessionStorage, campaign.id, Date.now());
     }
     setOpen(false);
-    routerRef.current.push('/webinars');
-  }, []);
+    setScheduleEpoch((n) => n + 1);
+    routerRef.current.push(campaign.href);
+  }, [activeCampaign]);
 
   const isReady = router?.isReady;
   const pathname = router?.pathname;
@@ -63,17 +59,24 @@ export default function AutomationAcademyPromoModal() {
       return undefined;
     }
 
-    const delayMs = getNextPromoDelayMs(window.sessionStorage, Date.now());
+    const delayMs = getNextPromoDelayMs(window.sessionStorage, Date.now(), pathname);
     if (delayMs === null) {
       return undefined;
     }
 
-    // Warm Next.js route bundle & lightweight 50KB visual in background so click navigation is instant
+    const currentState = readPromoState(window.sessionStorage);
+    const nextCampaign = selectNextPromoCampaign(currentState, pathname);
+    if (!nextCampaign) {
+      return undefined;
+    }
+
+    // Warm the next campaign's target page bundle & optimized image during wait window for instant navigation
     if (typeof routerRef.current?.prefetch === 'function') {
-      routerRef.current.prefetch('/webinars').catch(() => {});
+      routerRef.current.prefetch(nextCampaign.href).catch(() => {});
     }
 
     let cancelled = false;
+    setImgFailed(false);
     const preloader = new window.Image();
     preloader.onload = () => {
       if (!cancelled) setImgFailed(false);
@@ -81,7 +84,7 @@ export default function AutomationAcademyPromoModal() {
     preloader.onerror = () => {
       if (!cancelled) setImgFailed(true);
     };
-    preloader.src = PROMO_VISUAL_SRC;
+    preloader.src = nextCampaign.imageSrc;
 
     const timer = window.setTimeout(() => {
       if (cancelled) return;
@@ -96,6 +99,7 @@ export default function AutomationAcademyPromoModal() {
           hasBlockingModal: modalOpenNow,
         })
       ) {
+        setActiveCampaign(nextCampaign);
         previousFocusRef.current = document.activeElement;
         setOpen(true);
       }
@@ -126,27 +130,38 @@ export default function AutomationAcademyPromoModal() {
     };
   }, [open, handleDismiss]);
 
-  if (!open) return null;
+  if (!open || !activeCampaign) return null;
+
+  const isSquarePoster = activeCampaign.imageLayout === 'square';
+  const accentIsGreen = activeCampaign.accentTheme === 'dark_emerald';
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs transition-opacity duration-200 motion-reduce:transition-none"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="academy-promo-title"
+      aria-labelledby="algomania-promo-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleDismiss();
       }}
     >
-      {/* Clickable Ad Card -> instant zero-delay redirect to /webinars */}
+      {/* Clickable Ad Card -> instant zero-delay navigation to campaign.href */}
       <div
         onClick={handleInstantNavigate}
-        className="group relative w-full max-w-[94vw] sm:max-w-lg md:max-w-3xl overflow-hidden rounded-3xl bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/45 hover:border-[#F15A29]/85 shadow-[0_24px_70px_-12px_rgba(241,90,41,0.38)] transition-all duration-200 motion-reduce:transition-none cursor-pointer text-left animate-[fadeIn_0.22s_ease-out] motion-reduce:animate-none"
+        className={`group relative w-full max-w-[94vw] sm:max-w-lg ${
+          isSquarePoster ? 'md:max-w-4xl' : 'md:max-w-3xl'
+        } overflow-hidden rounded-3xl bg-[#12110E] text-[#FFFDF8] border ${
+          accentIsGreen
+            ? 'border-[#3B7A57]/60 hover:border-[#5CA87E] shadow-[0_24px_70px_-12px_rgba(40,83,61,0.45)]'
+            : 'border-[#F15A29]/45 hover:border-[#F15A29]/85 shadow-[0_24px_70px_-12px_rgba(241,90,41,0.38)]'
+        } transition-all duration-200 motion-reduce:transition-none cursor-pointer text-left animate-[fadeIn_0.22s_ease-out] motion-reduce:animate-none`}
       >
-        {/* Ambient Orange Rim Glow */}
+        {/* Ambient Lighting */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#F15A29]/20 blur-3xl"
+          className={`pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl ${
+            accentIsGreen ? 'bg-[#28533D]/30' : 'bg-[#F15A29]/20'
+          }`}
         />
 
         {/* Accessible Close Button (stops propagation so closing never navigates) */}
@@ -157,7 +172,7 @@ export default function AutomationAcademyPromoModal() {
             e.stopPropagation();
             handleDismiss();
           }}
-          aria-label="Close Automation Academy popup"
+          aria-label="Close promotional popup"
           className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1F1C16]/95 hover:bg-[#F15A29] text-[#FFFDF8] border border-[#3E382F] shadow-md transition-colors cursor-pointer"
         >
           <svg
@@ -175,76 +190,97 @@ export default function AutomationAcademyPromoModal() {
         {/* Scrollable inner wrapper keeps mobile view crisp with zero horizontal scroll */}
         <div className="relative max-h-[88vh] overflow-y-auto overflow-x-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12">
-            {/* Left / Top Visual Panel */}
-            <div className="md:col-span-5 relative bg-[#1A130D] overflow-hidden border-b md:border-b-0 md:border-r border-[#2E271E]">
-              <div className="h-44 sm:h-52 md:h-full md:min-h-[340px] w-full relative">
+            {/* Left / Top Visual Column (Unclipped aspect-square for 2160x2160 posters, 4:3 cover for webinars) */}
+            <div
+              className={`${
+                isSquarePoster ? 'md:col-span-6' : 'md:col-span-5'
+              } relative overflow-hidden border-b md:border-b-0 md:border-r border-[#2E271E] flex items-center justify-center`}
+              style={{ backgroundColor: activeCampaign.posterBg || '#1A130D' }}
+            >
+              <div
+                className={`w-full relative ${
+                  isSquarePoster
+                    ? 'aspect-square max-h-[260px] sm:max-h-[300px] md:max-h-none md:h-full'
+                    : 'h-44 sm:h-52 md:h-full md:min-h-[340px]'
+                }`}
+              >
                 {!imgFailed ? (
                   <img
-                    src={PROMO_VISUAL_SRC}
-                    alt="AlgoMania Automation Academy workflow preview"
-                    width={696}
-                    height={522}
+                    src={activeCampaign.imageSrc}
+                    alt={activeCampaign.imageAlt}
+                    width={isSquarePoster ? 800 : 696}
+                    height={isSquarePoster ? 800 : 522}
                     loading="eager"
                     decoding="sync"
                     onError={() => setImgFailed(true)}
-                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none select-none pointer-events-none"
+                    className={`w-full h-full transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transform-none select-none pointer-events-none ${
+                      isSquarePoster ? 'object-contain object-center' : 'object-cover object-center'
+                    }`}
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#23140A] via-[#17120E] to-[#0B3018]/60">
-                    <div className="w-12 h-12 rounded-2xl bg-[#F15A29]/20 border border-[#F15A29]/50 flex items-center justify-center text-[#FF8A5C] mb-3">
-                      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="6" cy="6" r="3" />
-                        <circle cx="18" cy="18" r="3" />
-                        <circle cx="18" cy="6" r="3" />
-                        <path d="M8.6 7.5 15.4 16.5M8.8 6H15" />
-                      </svg>
-                    </div>
                     <p className="text-xs font-mono font-bold uppercase tracking-wider text-[#FF8A5C]">
-                      Live Automation Studio
+                      {activeCampaign.badge}
                     </p>
                     <p className="mt-1 text-sm font-serif font-bold text-[#FFFDF8]">
-                      n8n • AI Agents • Gmail • Sheets
+                      {activeCampaign.headline}
                     </p>
                   </div>
                 )}
 
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#12110E] via-[#12110E]/25 to-transparent"
-                />
-                <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#12110E]/90 border border-[#F15A29]/50 text-[#FF8A5C] text-[10px] font-mono font-bold uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#F15A29] animate-pulse motion-reduce:animate-none" />
-                    Live Webinars
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#0B3018]/90 border border-[#28533D] text-[#A8DFBC] text-[10px] font-mono font-bold">
-                    n8n • AI • Gmail • Sheets
-                  </span>
-                </div>
+                {!isSquarePoster && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#12110E] via-[#12110E]/25 to-transparent"
+                    />
+                    <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                      {activeCampaign.footerBadges.map((b) => (
+                        <span
+                          key={b.text}
+                          className={
+                            b.tone === 'orange'
+                              ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#12110E]/90 border border-[#F15A29]/50 text-[#FF8A5C] text-[10px] font-mono font-bold uppercase tracking-wider'
+                              : 'px-2.5 py-1 rounded-lg bg-[#0B3018]/90 border border-[#28533D] text-[#A8DFBC] text-[10px] font-mono font-bold'
+                          }
+                        >
+                          {b.tone === 'orange' && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#F15A29] animate-pulse motion-reduce:animate-none" />
+                          )}
+                          {b.text}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
-            {/* Right / Bottom Content Column */}
-            <div className="md:col-span-7 p-4 sm:p-6 md:p-7 flex flex-col justify-between space-y-4 sm:space-y-5">
+            {/* Right / Bottom Copy & CTA Column */}
+            <div
+              className={`${
+                isSquarePoster ? 'md:col-span-6' : 'md:col-span-7'
+              } p-4 sm:p-6 md:p-7 flex flex-col justify-between space-y-4 sm:space-y-5`}
+            >
               <div className="space-y-2.5 pr-8">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F15A29]/15 border border-[#F15A29]/40 text-[#FF8A5C] text-[10px] font-mono font-bold uppercase tracking-widest">
-                  AlgoMania Automation Academy
+                  {activeCampaign.badge}
                 </div>
 
                 <h2
-                  id="academy-promo-title"
+                  id="algomania-promo-title"
                   className="text-lg sm:text-2xl font-serif font-bold leading-snug text-[#FFFDF8]"
                 >
-                  Build Real-World Automation Skills with AlgoMania
+                  {activeCampaign.headline}
                 </h2>
 
                 <p className="text-xs sm:text-sm text-[#D6D0C4] leading-relaxed">
-                  Join live, practical automation masterclasses. Learn by building real workflows, understand industry tools, and earn official certificates when you complete eligible sessions.
+                  {activeCampaign.description}
                 </p>
               </div>
 
               <ul className="space-y-1.5 sm:space-y-2 text-xs text-[#EAE4D7]">
-                {HIGHLIGHTS.map((item) => (
+                {activeCampaign.highlights.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <span className="text-[#F15A29] font-bold shrink-0">✓</span>
                     <span>{item}</span>
@@ -261,7 +297,7 @@ export default function AutomationAcademyPromoModal() {
                   }}
                   className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#F15A29]/25 transition-colors text-center cursor-pointer"
                 >
-                  <span>Explore Upcoming Webinars</span>
+                  <span>{activeCampaign.ctaLabel}</span>
                   <span aria-hidden="true">→</span>
                 </button>
                 <button
