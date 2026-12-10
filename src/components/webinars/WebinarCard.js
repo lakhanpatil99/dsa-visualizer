@@ -25,12 +25,24 @@ export default function WebinarCard({ webinar }) {
   return (
     <article className="group flex flex-col rounded-2xl overflow-hidden bg-[#FFFDF8] dark:bg-[#22201C] border border-[#DED9CE] dark:border-[#383630] shadow-xs hover:border-[#F15A29]/60 transition-all">
       {/* Thumbnail */}
-      <div className="relative aspect-video bg-[#181714] overflow-hidden">
+      <div className="relative aspect-[4/3] bg-[#181714] overflow-hidden">
         <img
-          src={webinar.thumbnail || '/images/automation-academy-banner.png'}
+          src={
+            !webinar.thumbnail || webinar.thumbnail === '/images/automation-academy-banner.png'
+              ? '/images/automation-academy-visual.jpg'
+              : webinar.thumbnail
+          }
           alt={webinar.title}
-          loading="lazy"
-          className="w-full h-full object-cover object-right transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+          width={696}
+          height={522}
+          loading="eager"
+          decoding="async"
+          onError={(e) => {
+            if (e.currentTarget.src && !e.currentTarget.src.endsWith('/images/automation-academy-visual.jpg')) {
+              e.currentTarget.src = '/images/automation-academy-visual.jpg';
+            }
+          }}
+          className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none" />
         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2">

@@ -209,11 +209,15 @@ export default function MyWebinarsPage() {
                   key={item.purchaseId}
                   className="rounded-3xl bg-[#FFFDF8] dark:bg-[#22201C] border border-[#DED9CE] dark:border-[#383630] overflow-hidden shadow-xs grid grid-cols-1 md:grid-cols-12"
                 >
-                  <div className="md:col-span-4 bg-[#141310] aspect-video md:aspect-auto">
+                  <div className="md:col-span-4 bg-[#141310] aspect-[4/3] md:aspect-auto">
                     <img
-                      src={webinar.thumbnail || '/images/automation-academy-banner.png'}
+                      src={
+                        !webinar.thumbnail || webinar.thumbnail === '/images/automation-academy-banner.png'
+                          ? '/images/automation-academy-visual.jpg'
+                          : webinar.thumbnail
+                      }
                       alt={item.webinarTitle}
-                      className="w-full h-full object-cover object-right"
+                      className="w-full h-full object-cover object-center"
                     />
                   </div>
 

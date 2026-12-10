@@ -5,6 +5,7 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import AcademyHero from '../../src/components/webinars/AcademyHero';
 import WebinarCard from '../../src/components/webinars/WebinarCard';
+import WebinarCertificateShowcase from '../../src/components/webinars/WebinarCertificateShowcase';
 import { useAuth } from '../../src/contexts/AuthContext';
 import {
   AUTOMATION_CATEGORY_CATALOG,
@@ -93,7 +94,6 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     fetch('/api/webinars', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
@@ -149,6 +149,12 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
         <meta
           name="description"
           content="Master n8n, AI workflows, Gmail, Google Sheets, and practical automation in live interactive AlgoMania Automation Academy webinars starting at ₹39."
+        />
+        <link
+          rel="preload"
+          as="image"
+          href="/images/automation-academy-visual.jpg"
+          fetchPriority="high"
         />
       </Head>
 
@@ -378,7 +384,18 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
           )}
         </section>
 
-        {/* 5. Automation Categories */}
+        {/* 5. Official Webinar Participation Certificate Preview & Unlock Flow */}
+        <WebinarCertificateShowcase
+          webinar={featured[0] || webinars[0] || null}
+          ctaHref="#webinars-catalog"
+          ctaLabel={
+            featured[0] || webinars[0]
+              ? `Enroll in Live Webinar (from ₹${(featured[0] || webinars[0]).price})`
+              : 'Browse Upcoming Webinars (from ₹39)'
+          }
+        />
+
+        {/* 6. Automation Categories */}
         <section
           id="automation-categories"
           className="bg-[#FFFDF8] dark:bg-[#1E1D19] border-y border-[#DED9CE] dark:border-[#2E2C27] py-12 sm:py-16"
@@ -506,16 +523,16 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
   );
 }
 
-export async function getServerSideProps() {
+export async function getStaticProps() {
   try {
     const { ensureWebinarDb, listPublishedWebinars } = await import('../../lib/webinars/webinarService');
-    const { isConnected } = await ensureWebinarDb('[ssr/webinars]');
+    const { isConnected } = await ensureWebinarDb('[isr/webinars]');
     if (!isConnected) {
-      return { props: { initialWebinars: [] } };
+      return { props: { initialWebinars: [] }, revalidate: 30 };
     }
     const webinars = await listPublishedWebinars();
-    return { props: { initialWebinars: webinars } };
+    return { props: { initialWebinars: webinars }, revalidate: 30 };
   } catch {
-    return { props: { initialWebinars: [] } };
+    return { props: { initialWebinars: [] }, revalidate: 30 };
   }
 }

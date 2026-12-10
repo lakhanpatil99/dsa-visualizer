@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import CertificatePreviewModal from '../certificates/CertificatePreviewModal';
+import WebinarCertificateShowcase from './WebinarCertificateShowcase';
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function WebinarCertificateSection({
@@ -94,6 +95,16 @@ export default function WebinarCertificateSection({
     : isPaid
       ? 'PENDING_ISSUANCE'
       : 'LOCKED';
+
+  if (!isPaid) {
+    return (
+      <WebinarCertificateShowcase
+        webinar={webinar}
+        ctaLabel={`Unlock Webinar — ₹${webinar?.price ?? 39}`}
+        onCtaClick={onUnlockClick || undefined}
+      />
+    );
+  }
 
   return (
     <section

@@ -96,11 +96,17 @@ export default function WebinarDetailPage({ initialWebinar, notFoundReason }) {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
+  const resolvedThumb =
+    !webinar.thumbnail || webinar.thumbnail === '/images/automation-academy-banner.png'
+      ? '/images/automation-academy-visual.jpg'
+      : webinar.thumbnail;
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F3EB] dark:bg-[#181714] text-[#24231F] dark:text-[#EAE7DF] transition-colors duration-200">
       <Head>
         <title>{webinar.title} — AlgoMania Automation Academy</title>
         <meta name="description" content={webinar.description} />
+        <link rel="preload" as="image" href={resolvedThumb} fetchPriority="high" />
       </Head>
 
       <Navbar />
@@ -132,11 +138,16 @@ export default function WebinarDetailPage({ initialWebinar, notFoundReason }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 7 Cols: Title, Description, Curriculum */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-2xl overflow-hidden border border-[#DED9CE] dark:border-[#383630] bg-[#141310] aspect-video">
+            <div className="rounded-2xl overflow-hidden border border-[#DED9CE] dark:border-[#383630] bg-[#141310] aspect-[4/3]">
               <img
-                src={webinar.thumbnail || '/images/automation-academy-banner.png'}
+                src={resolvedThumb}
                 alt={webinar.title}
-                className="w-full h-full object-cover object-right"
+                width={696}
+                height={522}
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
+                className="w-full h-full object-cover object-center"
               />
             </div>
 
@@ -280,8 +291,9 @@ export default function WebinarDetailPage({ initialWebinar, notFoundReason }) {
   );
 }
 
-export async function getServerSideProps({ params }) {
+export async function getServerSideProps({ params, res }) {
   const slug = typeof params?.slug === 'string' ? params.slug : '';
+  res?.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
   try {
     const { ensureWebinarDb, getPublishedWebinarBySlug } = await import('../../lib/webinars/webinarService');
     const { isConnected } = await ensureWebinarDb('[ssr/webinar-detail]');

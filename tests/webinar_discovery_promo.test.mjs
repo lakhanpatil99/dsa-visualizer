@@ -9,11 +9,20 @@ import {
 } from '../lib/webinars/webinarConfig.js';
 import {
   BACK_TO_TOP_SCROLL_THRESHOLD,
+  CLICK_THROUGH_COOLDOWN_MS,
+  MAX_PROMO_IMPRESSIONS,
+  PROMO_CADENCE_DELAYS_MS,
+  PROMO_CAMPAIGNS,
   PROMO_POPUP_DELAY_MS,
   PROMO_POPUP_SESSION_KEY,
+  getNextPromoDelayMs,
   isPromoRouteExcluded,
   markPromoDismissed,
   readPromoDismissed,
+  readPromoState,
+  recordPromoCampaignClick,
+  scheduleNextPromoImpression,
+  selectNextPromoCampaign,
   shouldShowAcademyPromo,
   shouldShowBackToTop,
 } from '../lib/webinars/promoPopupPolicy.js';
@@ -132,8 +141,14 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     const webinarsPage = read('pages/webinars/index.js');
     assert.match(webinarsPage, /filterAndSearchWebinars/);
     assert.match(webinarsPage, /getAvailableWebinarFilters/);
+    assert.match(webinarsPage, /WebinarCertificateShowcase/);
     assert.match(webinarsPage, /No Webinars Match Your Search or Filters/);
     assert.match(webinarsPage, /Reset Filters/);
+
+    const certShowcase = read('src/components/webinars/WebinarCertificateShowcase.js');
+    assert.match(certShowcase, /CertificatePreviewModal/);
+    assert.match(certShowcase, /mode="LOCKED"/);
+    assert.match(certShowcase, /Locked Sample Preview/);
   });
 
   it('configures Back-to-Top button visibility threshold, smooth scroll, reduced motion, and event cleanup cleanly', () => {
@@ -157,8 +172,16 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     assert.match(appCode, /<AutomationAcademyPromoModal \/>/);
   });
 
-  it('enforces promotional popup session rules, delay, excluded routes, and truthful messaging', () => {
-    assert.ok(PROMO_POPUP_DELAY_MS >= 2000 && PROMO_POPUP_DELAY_MS <= 3500);
+  it('enforces promotional popup session rules, delay, excluded routes, and truthful messaging across all 3 campaigns', () => {
+    assert.equal(PROMO_POPUP_DELAY_MS, 10000, 'Initial promo reveal should be 10 seconds');
+    assert.deepEqual(PROMO_CADENCE_DELAYS_MS, [10000, 40000, 55000, 90000]);
+    assert.equal(MAX_PROMO_IMPRESSIONS, 4);
+    assert.deepEqual(PROMO_CAMPAIGNS.map((c) => c.id), ['webinars', 'internships', 'system_design']);
+
+    for (const c of PROMO_CAMPAIGNS) {
+      const imgFile = path.join(ROOT, 'public', c.imageSrc.replace(/^\//, ''));
+      assert.equal(fs.existsSync(imgFile), true, `${c.imageSrc} must exist in public/`);
+    }
 
     // Excluded sensitive/auth/payment/webinar routes
     for (const route of [
@@ -172,6 +195,7 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
       '/verify-email',
       '/internships/apply',
       '/internships/payment-status',
+      '/internships/my-applications',
       '/certificates/verify/ALG-123',
       '/system-design-notes',
       '/cold-emails',
@@ -193,18 +217,64 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
       );
     }
 
-    // Respects session dismissal & open modals
+    // Respects 10s -> 40s -> 55s -> 90s anti-fatigue backoff cadence & campaign rotation
     const memStorage = new Map();
     const storageStub = {
       getItem: (k) => (memStorage.has(k) ? memStorage.get(k) : null),
       setItem: (k, v) => memStorage.set(k, String(v)),
     };
-    assert.equal(readPromoDismissed(storageStub), false);
-    assert.equal(markPromoDismissed(storageStub), true);
-    assert.equal(memStorage.get(PROMO_POPUP_SESSION_KEY), '1');
+    const t0 = 1_700_000_000_000;
+    assert.equal(getNextPromoDelayMs(storageStub, t0, '/'), 10000);
+    assert.equal(selectNextPromoCampaign(readPromoState(storageStub), '/').id, 'webinars');
+
+    // Navigating 4s into session preserves 6s remaining instead of restarting 10s
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 4000, '/'), 6000);
+
+    // 1st close schedules +40s and rotates to Internships (never back-to-back instant)
+    scheduleNextPromoImpression(storageStub, t0 + 10000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 10000, '/'), 40000);
+    assert.equal(selectNextPromoCampaign(readPromoState(storageStub), '/').id, 'internships');
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 25000, '/'), 25000);
+
+    // While viewing /internships, rotation skips 'internships' cleanly and picks 'system_design'
+    assert.equal(selectNextPromoCampaign(readPromoState(storageStub), '/internships').id, 'system_design');
+
+    // 2nd close schedules +55s and rotates to System Design Notes
+    scheduleNextPromoImpression(storageStub, t0 + 50000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 50000, '/'), 55000);
+    assert.equal(selectNextPromoCampaign(readPromoState(storageStub), '/').id, 'system_design');
+
+    // 3rd close schedules +90s
+    scheduleNextPromoImpression(storageStub, t0 + 105000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 105000, '/'), 90000);
+
+    // 4th close stops permanently for session
+    scheduleNextPromoImpression(storageStub, t0 + 195000);
+    assert.equal(getNextPromoDelayMs(storageStub, t0 + 195000, '/'), null);
     assert.equal(readPromoDismissed(storageStub), true);
+
+    // Clicking a campaign excludes that campaign and sets cooldown before showing another
+    const memClick = new Map();
+    const clickStorage = {
+      getItem: (k) => (memClick.has(k) ? memClick.get(k) : null),
+      setItem: (k, v) => memClick.set(k, String(v)),
+    };
+    recordPromoCampaignClick(clickStorage, 'webinars', t0 + 10000);
+    assert.equal(getNextPromoDelayMs(clickStorage, t0 + 10000, '/'), CLICK_THROUGH_COOLDOWN_MS);
+    assert.notEqual(selectNextPromoCampaign(readPromoState(clickStorage), '/').id, 'webinars');
+
+    // Permanent dismissal on full stop
+    const mem2 = new Map();
+    const storage2 = {
+      getItem: (k) => (mem2.has(k) ? mem2.get(k) : null),
+      setItem: (k, v) => mem2.set(k, String(v)),
+    };
+    assert.equal(readPromoDismissed(storage2), false);
+    assert.equal(markPromoDismissed(storage2), true);
+    assert.ok(mem2.has(PROMO_POPUP_SESSION_KEY));
+    assert.equal(readPromoDismissed(storage2), true);
     assert.equal(
-      shouldShowAcademyPromo({ pathname: '/', sessionDismissed: readPromoDismissed(storageStub) }),
+      shouldShowAcademyPromo({ pathname: '/', sessionDismissed: readPromoDismissed(storage2) }),
       false
     );
     assert.equal(
@@ -213,15 +283,25 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     );
 
     const promoCode = read('src/components/webinars/AutomationAcademyPromoModal.js');
-    assert.match(promoCode, /Build Real-World Automation Skills with AlgoMania/);
-    assert.match(promoCode, /Explore Upcoming Webinars/);
+    assert.match(promoCode, /PROMO_CAMPAIGNS/);
+    assert.match(promoCode, /selectNextPromoCampaign/);
+    assert.match(promoCode, /recordPromoCampaignClick/);
+    assert.match(promoCode, /md:grid-cols-12/);
+    assert.match(promoCode, /overflow-y-auto overflow-x-hidden/);
+    assert.match(promoCode, /routerRef\.current\.prefetch\(nextCampaign\.href\)/);
+    assert.match(promoCode, /routerRef\.current\.push\(campaign\.href\)/);
+    assert.match(promoCode, /onClick=\{handleInstantNavigate\}/);
     assert.match(promoCode, /Maybe Later/);
-    assert.match(promoCode, /href="\/webinars"/);
     assert.match(promoCode, /e\.key === 'Escape'/);
     assert.match(promoCode, /role="dialog"/);
     assert.match(promoCode, /aria-modal="true"/);
-    assert.doesNotMatch(promoCode, /Lifetime Access to Recordings/i);
-    assert.doesNotMatch(promoCode, /10,000\+ Learners/i);
+
+    const policyCode = read('lib/webinars/promoPopupPolicy.js');
+    assert.match(policyCode, /Build Real-World Automation Skills with AlgoMania/);
+    assert.match(policyCode, /Learn by Shipping\. Get Mentored\. Get Certified\./);
+    assert.match(policyCode, /Master High-Load System Design in 40 Pages/);
+    assert.doesNotMatch(policyCode, /Lifetime Access to Recordings/i);
+    assert.doesNotMatch(policyCode, /10,000\+ Learners/i);
   });
 
   it('redirects unauthenticated enrollment & /my-webinars cleanly via returnUrl preserving destination', () => {

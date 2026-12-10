@@ -35,10 +35,12 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 describe('AlgoMania Automation Academy & Live Webinars — Complete Suite', () => {
   it('verifies official banner asset copy and hero compliance (no misleading claims)', () => {
     const bannerPath = path.join(ROOT, 'public', 'images', 'automation-academy-banner.png');
+    const visualPath = path.join(ROOT, 'public', 'images', 'automation-academy-visual.jpg');
     assert.equal(fs.existsSync(bannerPath), true, 'Copied banner must exist at public/images/automation-academy-banner.png');
+    assert.equal(fs.existsSync(visualPath), true, 'Optimized visual asset must exist at public/images/automation-academy-visual.jpg');
 
     const heroCode = read('src/components/webinars/AcademyHero.js');
-    assert.match(heroCode, /\/images\/automation-academy-banner\.png/);
+    assert.match(heroCode, /\/images\/automation-academy-visual\.jpg/);
     assert.match(heroCode, /LIVE AUTOMATION WEBINARS/);
     assert.match(heroCode, /Learn Automation\./);
     assert.match(heroCode, /Live webinars starting at ₹39/);
