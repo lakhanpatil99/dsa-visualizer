@@ -90,7 +90,7 @@ async function handler(req, res) {
 
   try {
     const issueTime = certificate.issueDate ? new Date(certificate.issueDate).getTime() : 0;
-    const cacheKey = `${certificate.certificateId}:${issueTime}:aicte-msme-v2`;
+    const cacheKey = `${certificate.certificateId}:${issueTime}:aicte-msme-v3`;
     let pdfBuffer = getCachedPdf(cacheKey);
 
     if (!pdfBuffer) {

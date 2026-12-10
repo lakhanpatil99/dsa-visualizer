@@ -4,6 +4,8 @@ import Certificate from '../../../models/Certificate.js';
 import InternshipApplication from '../../../models/InternshipApplication.js';
 import CompetitionSubmission from '../../../models/CompetitionSubmission.js';
 import { isUserAdmin, recordAdminAuditLog } from '../../../lib/admin/adminAuth.js';
+import { computeInternshipHours, computeInternshipPeriod, trimPlainText } from '../../../lib/internships/projectDetails.js';
+import { validateDomain } from '../../../lib/internships/internshipData.js';
 import crypto from 'crypto';
 
 async function handler(req, res) {
@@ -160,13 +162,40 @@ async function handler(req, res) {
   }
 
   const year = new Date().getUTCFullYear();
+  const trackCode = type === 'internship'
+    ? (validateDomain(app?.domain || finalDomain) || 'GEN').toUpperCase()
+    : '';
   const idPrefix = type === 'internship'
-    ? 'ALG-INT'
+    ? `ALGO-${trackCode}`
     : type === 'competition_bronze'
       ? 'ALG-CMP-BR'
       : type === 'competition_silver'
         ? 'ALG-CMP-SL'
         : 'ALG-CMP-AU';
+
+  const resolvedPeriod = type === 'internship'
+    ? computeInternshipPeriod({
+        startDate: app?.verifiedStartDate || startDate,
+        endDate: app?.verifiedEndDate || endDate,
+        preferredStartDate: app?.preferredStartDate,
+        duration: app?.duration || finalDuration,
+      })
+    : null;
+
+  const internshipMetadata = type === 'internship'
+    ? {
+        domainKey: validateDomain(app?.domain || finalDomain) || undefined,
+        college: trimPlainText(app?.college || '', 90) || undefined,
+        branch: trimPlainText(app?.branch || '', 70) || undefined,
+        preferredStartDate: app?.preferredStartDate || undefined,
+        projectTitle: trimPlainText(app?.projectTitle || '', 60) || undefined,
+        projectSummary: trimPlainText(app?.projectSummary || '', 120) || undefined,
+        techStack: Array.isArray(app?.techStack) && app.techStack.length > 0 ? app.techStack.slice(0, 6) : undefined,
+        weeklyHours: app?.weeklyHours || undefined,
+        totalHours: app?.totalHours || computeInternshipHours(app?.duration, app?.weeklyHours) || undefined,
+        githubUrl: trimPlainText(app?.githubUrl || '', 200) || undefined,
+      }
+    : {};
 
   let certificateId = '';
   let verificationUrl = '';
@@ -185,10 +214,10 @@ async function handler(req, res) {
     milestoneCount,
     duration: finalDuration,
     startDate: type === 'internship'
-      ? (app?.verifiedStartDate || (startDate ? new Date(startDate) : null))
+      ? (resolvedPeriod?.startDate || app?.verifiedStartDate || (startDate ? new Date(startDate) : null))
       : (startDate ? new Date(startDate) : null),
     endDate: type === 'internship'
-      ? (app?.verifiedEndDate || (endDate ? new Date(endDate) : null))
+      ? (resolvedPeriod?.endDate || app?.verifiedEndDate || (endDate ? new Date(endDate) : null))
       : (endDate ? new Date(endDate) : null),
     issueDate: new Date(),
     status: 'VALID',
@@ -197,6 +226,7 @@ async function handler(req, res) {
     verificationUrl,
     metadata: {
       issuedByAdmin: req.user.email,
+      ...Object.fromEntries(Object.entries(internshipMetadata).filter(([, v]) => v !== undefined)),
       ...(type === 'internship' && app?.metadata?.paymentMode === 'test'
         ? { isTestCertificate: true, paymentMode: 'test' }
         : {})
@@ -204,8 +234,10 @@ async function handler(req, res) {
   };
 
   let savedCert = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    certificateId = `${idPrefix}-${year}-${crypto.randomBytes(16).toString('hex').toUpperCase()}`;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    certificateId = type === 'internship'
+      ? `${idPrefix}-${year}-${String(crypto.randomInt(100000, 1000000))}`
+      : `${idPrefix}-${year}-${crypto.randomBytes(16).toString('hex').toUpperCase()}`;
     verificationUrl = `https://www.algomania.in/certificates/verify/${certificateId}`;
     certDoc.certificateId = certificateId;
     certDoc.verificationUrl = verificationUrl;
@@ -222,7 +254,7 @@ async function handler(req, res) {
           break;
         }
         // Otherwise retry a highly unlikely credential-ID collision.
-        if (attempt < 2) continue;
+        if (attempt < 4) continue;
       }
       throw error;
     }

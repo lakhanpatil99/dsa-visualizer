@@ -5,6 +5,7 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
+import { getSampleInternshipCertificateData } from '../../lib/internships/projectDetails';
 import CertificatePreviewModal from '../../src/components/certificates/CertificatePreviewModal';
 
 export default function InternshipsPortal() {
@@ -19,16 +20,8 @@ export default function InternshipsPortal() {
   });
 
   const openSamplePreview = (domainName = 'Java') => {
-    const sampleCert = {
-      certificateId: 'SAMPLE-INTERNSHIP-PREVIEW',
-      recipientName: user?.displayName || (user?.email ? user.email.split('@')[0] : 'Candidate Engineer'),
-      title: `${domainName} Software Engineering Fellowship`,
-      domain: domainName,
-      duration: '2 Months',
-      type: 'internship',
-      issueDate: Date.now(),
-      verificationUrl: 'https://www.algomania.in/certificates/sample'
-    };
+    const recipient = user?.displayName || (user?.email ? user.email.split('@')[0] : 'Candidate Engineer');
+    const sampleCert = getSampleInternshipCertificateData(domainName, recipient);
 
     setSampleModal({
       isOpen: true,

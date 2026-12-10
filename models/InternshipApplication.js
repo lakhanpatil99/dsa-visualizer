@@ -77,6 +77,39 @@ const InternshipApplicationSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  projectChoice: {
+    type: String,
+    default: null
+  },
+  projectTitle: {
+    type: String,
+    default: null,
+    trim: true,
+    maxlength: 60
+  },
+  projectSummary: {
+    type: String,
+    default: null,
+    trim: true,
+    maxlength: 120
+  },
+  techStack: {
+    type: [String],
+    default: []
+  },
+  weeklyHours: {
+    type: Number,
+    default: null
+  },
+  totalHours: {
+    type: Number,
+    default: null
+  },
+  githubUrl: {
+    type: String,
+    default: '',
+    trim: true
+  },
   status: {
     type: String,
     required: true,

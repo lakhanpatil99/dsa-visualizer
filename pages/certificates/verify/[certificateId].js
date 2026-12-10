@@ -126,6 +126,22 @@ export default function CertificateVerificationPage({ certificateId, verificatio
                 <Detail label="Program start" value={formatDate(certificate.startDate)} />
                 <Detail label="Completion date" value={formatDate(certificate.endDate)} />
                 <Detail label="Issued by" value={certificate.founderTitle || 'Founder & CEO'} />
+                <Detail label="College / Branch" value={certificate.projectDetails?.collegeBranch} />
+                <Detail
+                  label="Commitment Hours"
+                  value={certificate.projectDetails?.totalHours ? `${certificate.projectDetails.totalHours} Hours` : null}
+                />
+                <Detail label="Internship Project" value={certificate.projectDetails?.projectTitle} />
+                <Detail
+                  label="Tech Stack"
+                  value={
+                    Array.isArray(certificate.projectDetails?.techStack) && certificate.projectDetails.techStack.length > 0
+                      ? certificate.projectDetails.techStack.join(' · ')
+                      : null
+                  }
+                />
+                <Detail label="Project Summary" value={certificate.projectDetails?.projectSummary} />
+                <Detail label="Project Repository" value={certificate.projectDetails?.githubUrl} isMono={true} />
               </div>
 
               <div className="mt-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#DED9CE] pt-5">
