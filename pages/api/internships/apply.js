@@ -3,6 +3,7 @@ import dbConnect from '../../../lib/dbConnect.js';
 import InternshipApplication from '../../../models/InternshipApplication.js';
 import memoryStore from '../../../lib/memoryStore.js';
 import { getProgramByDomain, validateDomain, getDomainDisplayName } from '../../../lib/internships/internshipData.js';
+import { computeInternshipHours, validateInternshipProjectInput } from '../../../lib/internships/projectDetails.js';
 import crypto from 'crypto';
 
 async function handler(req, res) {
@@ -69,6 +70,25 @@ async function handler(req, res) {
     return res.status(400).json({ success: false, message: 'Please describe your learning objectives (minimum 10 characters).' });
   }
 
+  const projectValidation = validateInternshipProjectInput(req.body || {}, canonicalDomain);
+  if (!projectValidation.valid) {
+    return res.status(400).json({
+      success: false,
+      message: projectValidation.errors[0] || 'Invalid project details.',
+      fieldErrors: projectValidation.fieldErrors
+    });
+  }
+
+  const {
+    projectChoice,
+    projectTitle,
+    projectSummary,
+    techStack,
+    weeklyHours,
+    githubUrl
+  } = projectValidation.sanitized;
+  const totalHours = computeInternshipHours(duration, weeklyHours);
+
   // Check database connection
   let isConnected = false;
   try {
@@ -121,6 +141,13 @@ async function handler(req, res) {
       preferredStartDate,
       learningObjectives: learningObjectives.trim(),
       priorExperience: (priorExperience || '').trim(),
+      projectChoice,
+      projectTitle,
+      projectSummary,
+      techStack,
+      weeklyHours,
+      totalHours,
+      githubUrl,
       updatedAt: new Date()
     };
 
@@ -162,6 +189,13 @@ async function handler(req, res) {
     preferredStartDate,
     learningObjectives: learningObjectives.trim(),
     priorExperience: (priorExperience || '').trim(),
+    projectChoice,
+    projectTitle,
+    projectSummary,
+    techStack,
+    weeklyHours,
+    totalHours,
+    githubUrl,
     status: 'PENDING_REVIEW',
     paymentStatus: 'PENDING_PAYMENT',
     appliedAt: new Date()

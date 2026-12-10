@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useBubbleSound } from '../../audio/useBubbleSound';
 import { getCertificateTheme } from '../../../lib/certificates/certificateThemes.js';
 import { CERTIFICATE_LAYOUT } from '../../../lib/certificates/certificateLayout.js';
+import { buildInternshipCertificateViewModel } from '../../../lib/internships/projectDetails.js';
 import {
   LAUREL_LEFT_PATH,
   LAUREL_RIGHT_PATH,
@@ -331,6 +332,7 @@ export default function CertificatePreviewModal({
 
   const isInternship = theme.id === 'internship';
   const isWebinar = theme.id === 'webinar';
+  const viewModel = buildInternshipCertificateViewModel(certificate);
   const rawWebinarDate = certificate.startDate || certificate.metadata?.webinarDate || null;
   const formattedWebinarDate = rawWebinarDate
     ? new Date(rawWebinarDate).toLocaleDateString('en-US', {
@@ -634,31 +636,80 @@ export default function CertificatePreviewModal({
                 </div>
 
                 {/* 3. Recipient & Narrative Header */}
-                <div className="text-center">
-                  <p className="text-[11px] font-sans tracking-widest uppercase text-[#6E564F]">
+                <div className="text-center max-h-[168px] overflow-hidden flex flex-col justify-center">
+                  <p className="text-[10px] font-sans tracking-widest uppercase text-[#6E564F]">
                     P R O U D L Y &nbsp; P R E S E N T E D &nbsp; T O
                   </p>
                   <h2
-                    className="text-3xl font-serif font-bold my-1 tracking-tight"
+                    className={`${viewModel.hasProjectDetails ? 'text-[26px] leading-tight my-0.5' : 'text-3xl my-1'} font-serif font-bold tracking-tight max-w-[680px] mx-auto truncate`}
                     style={{ color: theme.colors.primary }}
                   >
                     {certificate.recipientName || 'Candidate Name'}
                   </h2>
 
-                  <p className="text-xs italic max-w-xl mx-auto leading-relaxed text-[#6E564F]">
-                    {line1}
-                  </p>
-                  <p
-                    className="text-xs font-bold font-serif max-w-xl mx-auto leading-relaxed mt-0.5"
-                    style={{ color: theme.colors.textDark }}
-                  >
-                    {line2}
-                  </p>
+                  {viewModel.hasProjectDetails ? (
+                    <div className="space-y-0.5 max-w-[700px] mx-auto px-2">
+                      {viewModel.collegeBranchLine && (
+                        <p className="text-[10px] font-sans font-semibold text-[#4E6163] truncate max-w-[660px] mx-auto">
+                          {viewModel.collegeBranchLine}
+                        </p>
+                      )}
+                      <p className="text-[10.5px] italic text-[#4E6163] truncate max-w-[690px] mx-auto leading-tight">
+                        {viewModel.completionLine}
+                      </p>
+                      {viewModel.periodHoursLine && (
+                        <p
+                          className="text-[9.5px] font-sans font-bold tracking-tight"
+                          style={{ color: theme.colors.textDark }}
+                        >
+                          {viewModel.periodHoursLine}
+                        </p>
+                      )}
+                      <p
+                        className="text-[10px] font-sans font-bold truncate max-w-[680px] mx-auto pt-0.5"
+                        style={{ color: theme.colors.primary }}
+                      >
+                        PROJECT: {viewModel.projectTitle}
+                      </p>
+                      <p
+                        className="text-[9.5px] font-serif italic truncate max-w-[680px] mx-auto leading-tight"
+                        style={{ color: theme.colors.textDark }}
+                      >
+                        &ldquo;{viewModel.projectSummary}&rdquo;
+                      </p>
+                      <p
+                        className="text-[9.5px] font-sans truncate max-w-[680px] mx-auto"
+                        style={{ color: theme.colors.textDark }}
+                      >
+                        <span className="font-bold">SKILLS:</span> {viewModel.skillsLine}
+                      </p>
+                      {viewModel.achievements.slice(0, 2).map((line, idx) => (
+                        <p
+                          key={idx}
+                          className="text-[8.5px] font-sans text-[#4E6163] truncate max-w-[690px] mx-auto leading-tight"
+                        >
+                          - {line}
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-xs italic max-w-xl mx-auto leading-relaxed text-[#6E564F]">
+                        {line1}
+                      </p>
+                      <p
+                        className="text-xs font-bold font-serif max-w-xl mx-auto leading-relaxed mt-0.5"
+                        style={{ color: theme.colors.textDark }}
+                      >
+                        {line2}
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 {/* 4. Credential Information Plaque Box */}
                 <div
-                  className="px-6 py-2 rounded-lg border max-w-xl mx-auto text-center shadow-2xs whitespace-nowrap"
+                  className={`px-6 ${viewModel.hasProjectDetails ? 'py-1' : 'py-2'} rounded-lg border max-w-xl mx-auto text-center shadow-2xs whitespace-nowrap`}
                   style={{
                     backgroundColor: theme.colors.plaqueBg,
                     borderColor: theme.colors.plaqueBorder

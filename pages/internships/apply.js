@@ -6,6 +6,17 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
+import {
+  CUSTOM_PROJECT_CHOICE,
+  PROJECT_SUMMARY_MAX,
+  PROJECT_TITLE_MAX,
+  TECH_STACK_MAX,
+  TRACK_PROJECT_SUGGESTIONS,
+  VALID_WEEKLY_HOURS,
+  computeInternshipHours,
+  computeInternshipPeriod,
+  validateInternshipProjectInput,
+} from '../../lib/internships/projectDetails';
 
 // Shared singleton promise to prevent duplicate Razorpay SDK script injection
 let razorpaySdkLoadingPromise = null;
@@ -78,6 +89,7 @@ export default function InternshipApplicationWizard() {
   const [loading, setLoading] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submittedApplication, setSubmittedApplication] = useState(null);
   const [paymentOrderData, setPaymentOrderData] = useState(null);
   const [paymentVerificationResult, setPaymentVerificationResult] = useState(null);
@@ -95,6 +107,13 @@ export default function InternshipApplicationWizard() {
     preferredStartDate: '',
     learningObjectives: '',
     priorExperience: '',
+    projectChoice: '',
+    customProjectName: '',
+    projectTitle: '',
+    projectSummary: '',
+    techStack: [],
+    weeklyHours: 15,
+    githubUrl: '',
   });
 
   // Query parameter pre-selection and User profile autofill
@@ -154,17 +173,111 @@ export default function InternshipApplicationWizard() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => {
+      if (name === 'domain') {
+        const nextDomain = value;
+        if (nextDomain !== prev.domain) {
+          return {
+            ...prev,
+            domain: nextDomain,
+            projectChoice: '',
+            customProjectName: '',
+            projectTitle: '',
+            techStack: [],
+          };
+        }
+      }
+      if (name === 'projectChoice') {
+        if (value === CUSTOM_PROJECT_CHOICE) {
+          return {
+            ...prev,
+            projectChoice: value,
+            projectTitle: prev.customProjectName.slice(0, PROJECT_TITLE_MAX),
+          };
+        }
+        return {
+          ...prev,
+          projectChoice: value,
+          customProjectName: '',
+          projectTitle: value ? value.slice(0, PROJECT_TITLE_MAX) : '',
+        };
+      }
+      if (name === 'customProjectName') {
+        const clipped = value.slice(0, PROJECT_TITLE_MAX);
+        return {
+          ...prev,
+          customProjectName: clipped,
+          projectTitle: clipped,
+        };
+      }
+      if (name === 'projectTitle') {
+        return { ...prev, projectTitle: value.slice(0, PROJECT_TITLE_MAX) };
+      }
+      if (name === 'projectSummary') {
+        return { ...prev, projectSummary: value.slice(0, PROJECT_SUMMARY_MAX) };
+      }
+      return { ...prev, [name]: value };
+    });
+    setFieldErrors((prev) => {
+      if (!prev[name] && !(name === 'projectChoice' && prev.projectTitle) && !(name === 'customProjectName' && prev.projectTitle)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[name];
+      if (name === 'projectChoice' || name === 'customProjectName') delete next.projectTitle;
+      return next;
+    });
+    setErrorMessage('');
+  };
+
+  const handleToggleTech = (tech) => {
+    setFormData((prev) => {
+      const exists = prev.techStack.includes(tech);
+      if (exists) {
+        setFieldErrors((fe) => {
+          const next = { ...fe };
+          delete next.techStack;
+          return next;
+        });
+        return { ...prev, techStack: prev.techStack.filter((item) => item !== tech) };
+      }
+      if (prev.techStack.length >= TECH_STACK_MAX) {
+        setFieldErrors((fe) => ({
+          ...fe,
+          techStack: `Select at most ${TECH_STACK_MAX} technologies.`,
+        }));
+        return prev;
+      }
+      setFieldErrors((fe) => {
+        const next = { ...fe };
+        delete next.techStack;
+        return next;
+      });
+      return { ...prev, techStack: [...prev.techStack, tech] };
+    });
+    setErrorMessage('');
+  };
+
+  const handleSelectWeeklyHours = (hours) => {
+    setFormData((prev) => ({ ...prev, weeklyHours: hours }));
+    setFieldErrors((prev) => {
+      if (!prev.weeklyHours) return prev;
+      const next = { ...prev };
+      delete next.weeklyHours;
+      return next;
+    });
     setErrorMessage('');
   };
 
   const handleNextToReview = (e) => {
     e.preventDefault();
-    if (!formData.fullName.trim() || formData.fullName.length < 2) {
+    const nextFieldErrors = {};
+
+    if (!formData.fullName.trim() || formData.fullName.trim().length < 2) {
       setErrorMessage('Please enter your full legal name.');
       return;
     }
-    if (!formData.contactNumber.trim() || formData.contactNumber.length < 8) {
+    if (!formData.contactNumber.trim() || formData.contactNumber.trim().length < 8) {
       setErrorMessage('Please enter a valid contact phone number.');
       return;
     }
@@ -180,11 +293,27 @@ export default function InternshipApplicationWizard() {
       setErrorMessage('Please select a preferred start date.');
       return;
     }
-    if (!formData.learningObjectives.trim() || formData.learningObjectives.length < 10) {
+    if (!formData.learningObjectives.trim() || formData.learningObjectives.trim().length < 10) {
       setErrorMessage('Please provide a brief summary of your learning objectives (minimum 10 characters).');
       return;
     }
 
+    if (!formData.projectChoice) {
+      nextFieldErrors.projectChoice = 'Please choose a project from the list or select "My own project".';
+    }
+    const projectCheck = validateInternshipProjectInput(formData, formData.domain);
+    const mergedErrors = { ...nextFieldErrors, ...projectCheck.fieldErrors };
+    if (Object.keys(mergedErrors).length > 0) {
+      setFieldErrors(mergedErrors);
+      setErrorMessage(Object.values(mergedErrors)[0]);
+      return;
+    }
+
+    setFieldErrors({});
+    setFormData((prev) => ({
+      ...prev,
+      ...projectCheck.sanitized,
+    }));
     setStep(3);
   };
 
@@ -211,6 +340,9 @@ export default function InternshipApplicationWizard() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (data.fieldErrors && typeof data.fieldErrors === 'object') {
+          setFieldErrors(data.fieldErrors);
+        }
         throw new Error(data.message || 'Application submission failed.');
       }
 
@@ -564,7 +696,20 @@ export default function InternshipApplicationWizard() {
               ].map((track) => (
                 <div
                   key={track.id}
-                  onClick={() => setFormData((prev) => ({ ...prev, domain: track.id }))}
+                  onClick={() =>
+                    setFormData((prev) =>
+                      prev.domain === track.id
+                        ? prev
+                        : {
+                            ...prev,
+                            domain: track.id,
+                            projectChoice: '',
+                            customProjectName: '',
+                            projectTitle: '',
+                            techStack: [],
+                          }
+                    )
+                  }
                   className={`p-5 rounded-2xl border cursor-pointer transition-all ${formData.domain === track.id
                       ? 'border-[#28533D] bg-[#E4E9DD]/40 dark:bg-[#28382F]/40 shadow-sm ring-2 ring-[#28533D]'
                       : 'border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] hover:border-[#EF592A]'
@@ -744,6 +889,200 @@ export default function InternshipApplicationWizard() {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs text-[#24231F] dark:text-[#FFFDF8] focus:outline-hidden focus:border-[#28533D]"
                   />
                 </div>
+
+                {/* New Phase 1 Project Details */}
+                <div className="sm:col-span-2 pt-3 border-t border-[#DED9CE] dark:border-[#383630]">
+                  <h3 className="text-sm font-bold text-[#24231F] dark:text-[#FFFDF8]">
+                    Internship Project &amp; Certification Details
+                  </h3>
+                  <p className="text-[11px] text-[#69665F] dark:text-[#A09D95] mt-0.5">
+                    These details customize your verified fellowship project summary on your certificate.
+                  </p>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1">
+                    Project you will work on *
+                  </label>
+                  <select
+                    name="projectChoice"
+                    value={formData.projectChoice}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs text-[#24231F] dark:text-[#FFFDF8] focus:outline-hidden focus:border-[#28533D]"
+                  >
+                    <option value="">Select a suggested track project or custom option...</option>
+                    {(TRACK_PROJECT_SUGGESTIONS[currentProgram.domain] || []).map((proj) => (
+                      <option key={proj} value={proj}>
+                        {proj}
+                      </option>
+                    ))}
+                    <option value={CUSTOM_PROJECT_CHOICE}>My own project</option>
+                  </select>
+                  {fieldErrors.projectChoice && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.projectChoice}
+                    </p>
+                  )}
+                </div>
+
+                {formData.projectChoice === CUSTOM_PROJECT_CHOICE && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1">
+                      Custom Project Name *
+                    </label>
+                    <input
+                      type="text"
+                      name="customProjectName"
+                      value={formData.customProjectName}
+                      onChange={handleChange}
+                      maxLength={PROJECT_TITLE_MAX}
+                      placeholder="Enter your custom project idea..."
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs text-[#24231F] dark:text-[#FFFDF8] focus:outline-hidden focus:border-[#28533D]"
+                    />
+                  </div>
+                )}
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95]">
+                      Project title *
+                    </label>
+                    <span className="text-[10px] font-mono text-[#8E8B83]">
+                      {formData.projectTitle.length}/{PROJECT_TITLE_MAX}
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    name="projectTitle"
+                    value={formData.projectTitle}
+                    onChange={handleChange}
+                    maxLength={PROJECT_TITLE_MAX}
+                    placeholder="Prefilled from your selection — you can edit this title"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs text-[#24231F] dark:text-[#FFFDF8] focus:outline-hidden focus:border-[#28533D]"
+                  />
+                  {fieldErrors.projectTitle && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.projectTitle}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95]">
+                      Project summary *
+                    </label>
+                    <span className="text-[10px] font-mono text-[#8E8B83]">
+                      {formData.projectSummary.length}/{PROJECT_SUMMARY_MAX}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    name="projectSummary"
+                    value={formData.projectSummary}
+                    onChange={handleChange}
+                    maxLength={PROJECT_SUMMARY_MAX}
+                    placeholder="Concise one-line goal of what you will architect and build (max 120 characters)..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs text-[#24231F] dark:text-[#FFFDF8] focus:outline-hidden focus:border-[#28533D]"
+                  />
+                  {fieldErrors.projectSummary && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.projectSummary}
+                    </p>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95]">
+                      Tech stack you will use * (Select 1 to 6)
+                    </label>
+                    <span className="text-[10px] font-mono text-[#8E8B83]">
+                      {formData.techStack.length}/{TECH_STACK_MAX} selected
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {currentProgram.technologies.map((tech) => {
+                      const active = formData.techStack.includes(tech);
+                      return (
+                        <button
+                          key={tech}
+                          type="button"
+                          onClick={() => handleToggleTech(tech)}
+                          aria-pressed={active}
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-mono font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#28533D] text-[#FFFDF8] border-[#28533D]'
+                              : 'bg-[#FAF8F3] dark:bg-[#1C1B18] text-[#24231F] dark:text-[#EAE7DF] border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A]'
+                          }`}
+                        >
+                          {active ? `✓ ${tech}` : tech}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fieldErrors.techStack && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.techStack}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1.5">
+                    Weekly time commitment *
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {VALID_WEEKLY_HOURS.map((hrs) => {
+                      const active = Number(formData.weeklyHours) === hrs;
+                      return (
+                        <button
+                          key={hrs}
+                          type="button"
+                          onClick={() => handleSelectWeeklyHours(hrs)}
+                          aria-pressed={active}
+                          className={`px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#28533D] text-[#FFFDF8] border-[#28533D]'
+                              : 'bg-[#FAF8F3] dark:bg-[#1C1B18] text-[#24231F] dark:text-[#EAE7DF] border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A]'
+                          }`}
+                        >
+                          {hrs} hrs/wk
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1 text-[10px] font-mono text-[#69665F] dark:text-[#8E8B83]">
+                    Estimated fellowship total:{' '}
+                    <strong className="text-[#28533D] dark:text-[#88C49F]">
+                      {computeInternshipHours(formData.duration, formData.weeklyHours) || 120} Hours
+                    </strong>
+                  </p>
+                  {fieldErrors.weeklyHours && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.weeklyHours}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1.5">
+                    GitHub profile or repo link (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    name="githubUrl"
+                    value={formData.githubUrl}
+                    onChange={handleChange}
+                    placeholder="https://github.com/username/project"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs text-[#24231F] dark:text-[#FFFDF8] focus:outline-hidden focus:border-[#28533D]"
+                  />
+                  {fieldErrors.githubUrl && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.githubUrl}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -816,6 +1155,45 @@ export default function InternshipApplicationWizard() {
                   <span className="font-mono text-[#69665F]">Learning Objectives:</span>
                   <p className="text-[#4A4740] dark:text-[#C4C0B6] mt-0.5 italic">{formData.learningObjectives}</p>
                 </div>
+                <div className="col-span-2 pt-3 border-t border-[#DED9CE] dark:border-[#383630]">
+                  <span className="font-mono text-[#69665F]">Project Title:</span>
+                  <p className="font-bold text-[#24231F] dark:text-[#FFFDF8] mt-0.5">{formData.projectTitle}</p>
+                  <p className="text-[#4A4740] dark:text-[#C4C0B6] mt-1 italic">&ldquo;{formData.projectSummary}&rdquo;</p>
+                </div>
+                <div className="col-span-2">
+                  <span className="font-mono text-[#69665F]">Selected Tech Stack:</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {formData.techStack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="px-2 py-0.5 rounded-md bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD] font-mono text-[11px] font-semibold"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className="font-mono text-[#69665F]">Weekly Commitment &amp; Total Hours:</span>
+                  <p className="font-semibold text-[#24231F] dark:text-[#FFFDF8] mt-0.5">
+                    {formData.weeklyHours} hrs/week ({computeInternshipHours(formData.duration, formData.weeklyHours)} Hours Total)
+                  </p>
+                </div>
+                <div>
+                  <span className="font-mono text-[#69665F]">Estimated Period:</span>
+                  <p className="font-semibold text-[#24231F] dark:text-[#FFFDF8] mt-0.5">
+                    {computeInternshipPeriod({
+                      preferredStartDate: formData.preferredStartDate,
+                      duration: formData.duration,
+                    })?.periodLabel || formData.preferredStartDate}
+                  </p>
+                </div>
+                {formData.githubUrl && (
+                  <div className="col-span-2">
+                    <span className="font-mono text-[#69665F]">GitHub Link:</span>
+                    <p className="font-mono text-[#28533D] dark:text-[#88C49F] mt-0.5 break-all">{formData.githubUrl}</p>
+                  </div>
+                )}
               </div>
 
               {/* Pricing & Checkout Summary Box */}
