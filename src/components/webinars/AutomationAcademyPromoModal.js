@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
-  PROMO_POPUP_DELAY_MS,
+  getNextPromoDelayMs,
+  isPromoRouteExcluded,
   markPromoDismissed,
   readPromoDismissed,
+  scheduleNextPromoImpression,
   shouldShowAcademyPromo,
 } from '../../../lib/webinars/promoPopupPolicy';
 
@@ -22,14 +23,17 @@ export default function AutomationAcademyPromoModal() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [scheduleEpoch, setScheduleEpoch] = useState(0);
   const closeBtnRef = useRef(null);
   const previousFocusRef = useRef(null);
 
-  const dismiss = useCallback(() => {
+  // Clicking "Maybe Later", "✕", or backdrop schedules the next cadence slot (60s -> 120s, max 3/session)
+  const handleDismiss = useCallback(() => {
     if (typeof window !== 'undefined') {
-      markPromoDismissed(window.sessionStorage);
+      scheduleNextPromoImpression(window.sessionStorage, Date.now());
     }
     setOpen(false);
+    setScheduleEpoch((n) => n + 1);
     if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
       try {
         previousFocusRef.current.focus();
@@ -37,25 +41,38 @@ export default function AutomationAcademyPromoModal() {
     }
   }, []);
 
+  // Clicking anywhere on the promo card navigates immediately to /webinars and stops further popups this session
+  const handleInstantNavigate = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      markPromoDismissed(window.sessionStorage);
+    }
+    setOpen(false);
+    router.push('/webinars');
+  }, [router]);
+
   useEffect(() => {
     if (typeof window === 'undefined' || !router?.isReady) return undefined;
 
-    const alreadyDismissed = readPromoDismissed(window.sessionStorage);
-    const hasBlockingModal = Boolean(
-      document.querySelector('[role="dialog"][aria-modal="true"]')
-    );
-
-    if (
-      !shouldShowAcademyPromo({
-        pathname: router.pathname,
-        sessionDismissed: alreadyDismissed,
-        hasBlockingModal,
-      })
-    ) {
+    // Once user opens /webinars in this session, permanently complete the promo flow
+    if (router.pathname === '/webinars' || router.pathname.startsWith('/webinars/')) {
+      markPromoDismissed(window.sessionStorage);
+      setOpen(false);
       return undefined;
     }
 
-    // Preload lightweight 67KB visual during the 11.5s browse delay so opening is instant
+    if (isPromoRouteExcluded(router.pathname)) {
+      return undefined;
+    }
+
+    const delayMs = getNextPromoDelayMs(window.sessionStorage, Date.now());
+    if (delayMs === null) {
+      return undefined;
+    }
+
+    // Warm Next.js route bundle & lightweight 67KB visual in background so click navigation is instant
+    if (typeof router.prefetch === 'function') {
+      router.prefetch('/webinars').catch(() => {});
+    }
     let cancelled = false;
     const preloader = new window.Image();
     preloader.onload = () => {
@@ -67,39 +84,39 @@ export default function AutomationAcademyPromoModal() {
     preloader.src = PROMO_VISUAL_SRC;
 
     const timer = window.setTimeout(() => {
-      const stillDismissed = readPromoDismissed(window.sessionStorage);
+      if (cancelled || open) return;
+      const permanentlyDismissed = readPromoDismissed(window.sessionStorage);
       const modalOpenNow = Boolean(
         document.querySelector('[role="dialog"][aria-modal="true"]')
       );
       if (
         shouldShowAcademyPromo({
           pathname: router.pathname,
-          sessionDismissed: stillDismissed,
+          sessionDismissed: permanentlyDismissed,
           hasBlockingModal: modalOpenNow,
         })
       ) {
         previousFocusRef.current = document.activeElement;
-        markPromoDismissed(window.sessionStorage);
         setOpen(true);
       }
-    }, PROMO_POPUP_DELAY_MS);
+    }, delayMs);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [router?.isReady, router?.pathname]);
+  }, [router, router?.isReady, router?.pathname, scheduleEpoch, open]);
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return undefined;
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
-    }, 60);
+    }, 50);
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
-        dismiss();
+        handleDismiss();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -107,33 +124,39 @@ export default function AutomationAcademyPromoModal() {
       window.clearTimeout(focusTimer);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, dismiss]);
+  }, [open, handleDismiss]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs transition-opacity duration-200 motion-reduce:transition-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="academy-promo-title"
       onClick={(e) => {
-        if (e.target === e.currentTarget) dismiss();
+        if (e.target === e.currentTarget) handleDismiss();
       }}
     >
-      {/* Outer wrapper clips decorative glow cleanly so zero horizontal scrollbars appear */}
-      <div className="relative w-full max-w-[94vw] sm:max-w-lg md:max-w-3xl overflow-hidden rounded-3xl bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/45 shadow-[0_24px_70px_-12px_rgba(241,90,41,0.38)]">
-        {/* Ambient Orange Rim Glow (safely clipped inside outer overflow-hidden container) */}
+      {/* Clickable Ad Card -> instant zero-delay redirect to /webinars */}
+      <div
+        onClick={handleInstantNavigate}
+        className="group relative w-full max-w-[94vw] sm:max-w-lg md:max-w-3xl overflow-hidden rounded-3xl bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/45 hover:border-[#F15A29]/85 shadow-[0_24px_70px_-12px_rgba(241,90,41,0.38)] transition-all duration-200 motion-reduce:transition-none cursor-pointer text-left animate-[fadeIn_0.22s_ease-out] motion-reduce:animate-none"
+      >
+        {/* Ambient Orange Rim Glow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#F15A29]/20 blur-3xl"
         />
 
-        {/* Accessible Close Button */}
+        {/* Accessible Close Button (stops propagation so closing never navigates) */}
         <button
           ref={closeBtnRef}
           type="button"
-          onClick={dismiss}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDismiss();
+          }}
           aria-label="Close Automation Academy popup"
           className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1F1C16]/95 hover:bg-[#F15A29] text-[#FFFDF8] border border-[#3E382F] shadow-md transition-colors cursor-pointer"
         >
@@ -149,7 +172,7 @@ export default function AutomationAcademyPromoModal() {
           </svg>
         </button>
 
-        {/* Scrollable inner surface handles compact phones with zero X overflow */}
+        {/* Scrollable inner wrapper keeps mobile view crisp with zero horizontal scroll */}
         <div className="relative max-h-[88vh] overflow-y-auto overflow-x-hidden">
           <div className="grid grid-cols-1 md:grid-cols-12">
             {/* Left / Top Visual Panel */}
@@ -164,7 +187,7 @@ export default function AutomationAcademyPromoModal() {
                     loading="eager"
                     decoding="async"
                     onError={() => setImgFailed(true)}
-                    className="w-full h-full object-cover object-center select-none pointer-events-none"
+                    className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none select-none pointer-events-none"
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#23140A] via-[#17120E] to-[#0B3018]/60">
@@ -230,17 +253,23 @@ export default function AutomationAcademyPromoModal() {
               </ul>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
-                <Link
-                  href="/webinars"
-                  onClick={dismiss}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#F15A29]/25 transition-colors text-center"
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleInstantNavigate();
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#F15A29]/25 transition-colors text-center cursor-pointer"
                 >
                   <span>Explore Upcoming Webinars</span>
                   <span aria-hidden="true">→</span>
-                </Link>
+                </button>
                 <button
                   type="button"
-                  onClick={dismiss}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDismiss();
+                  }}
                   className="px-4 py-3 rounded-xl bg-[#1E1C17] hover:bg-[#29261F] border border-[#38332A] text-[#D6D0C4] text-xs font-mono font-semibold cursor-pointer transition-colors"
                 >
                   Maybe Later
