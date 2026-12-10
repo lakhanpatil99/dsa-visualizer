@@ -136,8 +136,14 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     const webinarsPage = read('pages/webinars/index.js');
     assert.match(webinarsPage, /filterAndSearchWebinars/);
     assert.match(webinarsPage, /getAvailableWebinarFilters/);
+    assert.match(webinarsPage, /WebinarCertificateShowcase/);
     assert.match(webinarsPage, /No Webinars Match Your Search or Filters/);
     assert.match(webinarsPage, /Reset Filters/);
+
+    const certShowcase = read('src/components/webinars/WebinarCertificateShowcase.js');
+    assert.match(certShowcase, /CertificatePreviewModal/);
+    assert.match(certShowcase, /mode="LOCKED"/);
+    assert.match(certShowcase, /Locked Sample Preview/);
   });
 
   it('configures Back-to-Top button visibility threshold, smooth scroll, reduced motion, and event cleanup cleanly', () => {

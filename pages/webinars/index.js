@@ -5,6 +5,7 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import AcademyHero from '../../src/components/webinars/AcademyHero';
 import WebinarCard from '../../src/components/webinars/WebinarCard';
+import WebinarCertificateShowcase from '../../src/components/webinars/WebinarCertificateShowcase';
 import { useAuth } from '../../src/contexts/AuthContext';
 import {
   AUTOMATION_CATEGORY_CATALOG,
@@ -383,7 +384,18 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
           )}
         </section>
 
-        {/* 5. Automation Categories */}
+        {/* 5. Official Webinar Participation Certificate Preview & Unlock Flow */}
+        <WebinarCertificateShowcase
+          webinar={featured[0] || webinars[0] || null}
+          ctaHref="#webinars-catalog"
+          ctaLabel={
+            featured[0] || webinars[0]
+              ? `Enroll in Live Webinar (from ₹${(featured[0] || webinars[0]).price})`
+              : 'Browse Upcoming Webinars (from ₹39)'
+          }
+        />
+
+        {/* 6. Automation Categories */}
         <section
           id="automation-categories"
           className="bg-[#FFFDF8] dark:bg-[#1E1D19] border-y border-[#DED9CE] dark:border-[#2E2C27] py-12 sm:py-16"
