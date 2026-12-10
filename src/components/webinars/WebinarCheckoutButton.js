@@ -88,7 +88,8 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
     if (busy || !webinar) return;
 
     if (!isAuthenticated) {
-      router.push(`/login?redirect=${encodeURIComponent(`/webinars/${webinar.slug}`)}`);
+      setStatusMessage('Please sign in to enroll in this webinar and access your purchased sessions.');
+      router.push(`/login?returnUrl=${encodeURIComponent(`/webinars/${webinar.slug}`)}`);
       return;
     }
 
@@ -269,6 +270,12 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
             Try again
           </button>
         </div>
+      )}
+
+      {!isAuthenticated && (
+        <p className="text-[11px] font-mono text-[#57544D] dark:text-[#B8B3A8] bg-[#F7F3EB] dark:bg-[#191815] border border-[#DED9CE] dark:border-[#32302B] px-3 py-2 rounded-lg text-center">
+          Please sign in to enroll in this webinar and access your purchased sessions.
+        </p>
       )}
 
       <p className="text-[11px] font-mono text-[#777268] text-center">

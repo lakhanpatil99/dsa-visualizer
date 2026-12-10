@@ -164,13 +164,13 @@ export default function MyWebinarsPage() {
               Sign in to view your unlocked webinars
             </h2>
             <p className="text-xs sm:text-sm text-[#57544D] dark:text-[#B8B3A8]">
-              Access your live Zoom/Google Meet room and verified participation certificates anytime.
+              Please sign in to enroll in this webinar and access your purchased sessions.
             </p>
             <Link
-              href="/login?redirect=%2Fmy-webinars"
-              className="inline-flex px-5 py-2.5 rounded-xl bg-[#F15A29] text-white text-xs font-bold"
+              href="/login?returnUrl=%2Fmy-webinars"
+              className="inline-flex px-5 py-2.5 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs font-bold transition-colors"
             >
-              Sign In
+              Sign In to Continue
             </Link>
           </div>
         ) : loading ? (
