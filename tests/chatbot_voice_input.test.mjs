@@ -136,7 +136,7 @@ test('createVoiceSession streams real-time speech into callbacks, stops cleanly,
   assert.match(errors[0].msg, /Microphone access was blocked/i);
 });
 
-test('VOICE INPUT ONLY invariant: ChatWindow has mic + stop controls, editable box, and ZERO TTS or speaker output', () => {
+test('VOICE INPUT preservation & zero paid/external audio APIs invariant', () => {
   const chatbotDir = path.join(ROOT, 'src', 'components', 'chatbot');
   const files = fs.readdirSync(chatbotDir).map((f) => ({
     name: f,
@@ -150,11 +150,21 @@ test('VOICE INPUT ONLY invariant: ChatWindow has mic + stop controls, editable b
   assert.match(chatWindowCode, /motion-reduce:animate-none/);
   assert.match(chatWindowCode, /w-10 h-10 sm:w-9 sm:h-9/);
 
+  // Voice-input-only modules must stay dedicated to STT without TTS logic
+  for (const name of ['voiceInputUtils.js', 'useVoiceInput.js']) {
+    const fileCode = files.find((f) => f.name === name).code;
+    assert.doesNotMatch(
+      fileCode,
+      /speechSynthesis|SpeechSynthesisUtterance/i,
+      `Voice input module ${name} should stay pure Speech-to-Text`
+    );
+  }
+
   for (const { name, code } of files) {
     assert.doesNotMatch(
       code,
-      /speechSynthesis|SpeechSynthesisUtterance|new Audio\(|<audio\b|Speak response|Read aloud|tts/i,
-      `Unexpected text-to-speech or audio playback reference in ${name}`
+      /openai|elevenlabs|new Audio\(|<audio\b/i,
+      `Unexpected external audio or <audio> tag reference in ${name}`
     );
   }
 });

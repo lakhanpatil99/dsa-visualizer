@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import {
   ASSISTANT_NAME,
   ASSISTANT_STATUS,
@@ -10,6 +11,61 @@ import {
 import { AssistantRobotIcon } from './ChatLauncher';
 import useVoiceInput from './useVoiceInput';
 import { MAX_VOICE_INPUT_CHARS } from './voiceInputUtils';
+import useVoiceOutput from './useVoiceOutput';
+import { SPEECH_RATE_OPTIONS } from './voiceOutputUtils';
+
+function SpeakerControlButton({ isSupported, isSpeaking, onClick }) {
+  if (!isSupported) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={isSpeaking ? 'Stop speaking' : 'Listen to response'}
+      aria-pressed={isSpeaking}
+      title={isSpeaking ? 'Stop speaking' : 'Listen to response'}
+      className={`shrink-0 inline-flex items-center justify-center gap-1 min-h-[36px] sm:min-h-[32px] rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] ${
+        isSpeaking
+          ? 'px-2 h-9 sm:h-8 bg-[#EF592A] text-[#FFFDF8] ring-2 ring-[#EF592A]/30 hover:bg-[#D9471A]'
+          : 'w-9 h-9 sm:w-8 sm:h-8 bg-[#FAF7EF] dark:bg-[#24231F] text-[#28533D] dark:text-[#A9D1B9] border border-[#E5E0D4] dark:border-[#383630] hover:border-[#EF592A] hover:text-[#EF592A]'
+      }`}
+    >
+      {isSpeaking ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="w-1.5 h-1.5 rounded-full bg-[#FFFDF8] animate-ping motion-reduce:animate-none"
+          />
+          <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3" aria-hidden="true">
+            <rect x="4.5" y="4.5" width="11" height="11" rx="2" />
+          </svg>
+          <span className="text-[10px] font-semibold leading-none">Stop</span>
+        </>
+      ) : (
+        <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4" aria-hidden="true">
+          <path
+            d="M3.75 8.25H6.75L11.25 4.75V15.25L6.75 11.75H3.75V8.25Z"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M14 7.5C14.8 8.25 15.25 9.1 15.25 10C15.25 10.9 14.8 11.75 14 12.5"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          />
+          <path
+            d="M16 5.5C17.3 6.75 18 8.3 18 10C18 11.7 17.3 13.25 16 14.5"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+    </button>
+  );
+}
 
 function TypingDots() {
   return (
@@ -50,8 +106,10 @@ export default function ChatWindow({
   onResetToWelcome,
   onRouteNavigate,
 }) {
+  const router = useRouter();
   const [inputValue, setInputValue] = useState('');
   const [mobileViewportStyle, setMobileViewportStyle] = useState(null);
+  const [showVoiceSettings, setShowVoiceSettings] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -67,6 +125,23 @@ export default function ChatWindow({
     onChange: setInputValue,
     maxLength: MAX_VOICE_INPUT_CHARS,
   });
+
+  const {
+    isSupported: isTtsSupported,
+    speakingMessageId,
+    voices: ttsVoices,
+    languageOptions: ttsLanguages,
+    selectedLang: ttsLang,
+    selectedVoiceURI: ttsVoiceURI,
+    speechRate: ttsRate,
+    ttsError,
+    clearTtsError,
+    setLanguage: setTtsLanguage,
+    setVoiceURI: setTtsVoiceURI,
+    setSpeechRate: setTtsRate,
+    toggleSpeak,
+    stopSpeaking,
+  } = useVoiceOutput();
 
   // Sync mobile full-screen dialog geometry with visualViewport so the header
   // (minimize/close) and composer remain pinned when virtual keyboards open or Safari scrolls.
@@ -163,8 +238,21 @@ export default function ChatWindow({
     if (!isOpen) {
       stopListening();
       clearVoiceError();
+      stopSpeaking();
+      clearTtsError();
+      setShowVoiceSettings(false);
     }
-  }, [isOpen, stopListening, clearVoiceError]);
+  }, [isOpen, stopListening, clearVoiceError, stopSpeaking, clearTtsError]);
+
+  // Cancel ongoing speech immediately on route navigation
+  useEffect(() => {
+    const events = router?.events;
+    if (!events || typeof events.on !== 'function') return undefined;
+    events.on('routeChangeStart', stopSpeaking);
+    return () => {
+      events.off?.('routeChangeStart', stopSpeaking);
+    };
+  }, [router, stopSpeaking]);
 
   if (!isOpen) return null;
 
@@ -208,10 +296,40 @@ export default function ChatWindow({
 
   const handleVoiceToggle = () => {
     const wasListening = isListening;
+    if (!wasListening) {
+      stopSpeaking();
+    }
     toggleListening();
     if (wasListening) {
       inputRef.current?.focus();
     }
+  };
+
+  const handleSpeakToggle = (messageId, text) => {
+    if (isListening) {
+      stopListening();
+    }
+    toggleSpeak(messageId, text);
+  };
+
+  const handleSafeResetToWelcome = () => {
+    stopSpeaking();
+    onResetToWelcome?.();
+  };
+
+  const handleSafeMinimize = () => {
+    stopSpeaking();
+    onMinimize?.();
+  };
+
+  const handleSafeClose = () => {
+    stopSpeaking();
+    onClose?.();
+  };
+
+  const handleSafeRouteNavigate = () => {
+    stopSpeaking();
+    onRouteNavigate?.();
   };
 
   return (
@@ -245,7 +363,7 @@ export default function ChatWindow({
           {hasConversation && (
             <button
               type="button"
-              onClick={onResetToWelcome}
+              onClick={handleSafeResetToWelcome}
               title="Back to suggested topics"
               aria-label="Back to suggested topics"
               className="shrink-0 min-h-[40px] sm:min-h-[44px] px-2 sm:px-2.5 rounded-xl text-[11px] font-semibold bg-white/10 text-[#FFFDF8] border border-white/15 hover:bg-white/20 active:bg-white/25 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -255,7 +373,7 @@ export default function ChatWindow({
           )}
           <button
             type="button"
-            onClick={onMinimize}
+            onClick={handleSafeMinimize}
             title="Minimize assistant"
             aria-label="Minimize assistant"
             data-testid="chatbot-minimize-btn"
@@ -267,7 +385,7 @@ export default function ChatWindow({
           </button>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleSafeClose}
             title="Close assistant"
             aria-label="Close assistant"
             data-testid="chatbot-close-btn"
@@ -308,8 +426,15 @@ export default function ChatWindow({
             <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full bg-[#28533D] text-[#FFFDF8] flex items-center justify-center shadow-xs">
               <AssistantRobotIcon className="w-4 h-4" />
             </div>
-            <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA]">
-              {WELCOME_GREETING}
+            <div className="min-w-0 max-w-[84%] flex items-end gap-1.5">
+              <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA]">
+                {WELCOME_GREETING}
+              </div>
+              <SpeakerControlButton
+                isSupported={isTtsSupported}
+                isSpeaking={speakingMessageId === 'welcome-greeting'}
+                onClick={() => handleSpeakToggle('welcome-greeting', WELCOME_GREETING)}
+              />
             </div>
           </div>
 
@@ -360,8 +485,15 @@ export default function ChatWindow({
                 <AssistantRobotIcon className="w-4 h-4" />
               </div>
               <div className="min-w-0 max-w-[84%] space-y-2">
-                <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA] whitespace-pre-line break-words">
-                  {msg.text}
+                <div className="flex items-end gap-1.5">
+                  <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA] whitespace-pre-line break-words">
+                    {msg.text}
+                  </div>
+                  <SpeakerControlButton
+                    isSupported={isTtsSupported}
+                    isSpeaking={speakingMessageId === msg.id}
+                    onClick={() => handleSpeakToggle(msg.id, msg.text)}
+                  />
                 </div>
 
                 {/* Action Links (Internal Next Links & External Support Mailto) */}
@@ -381,7 +513,7 @@ export default function ChatWindow({
                         <Link
                           key={action.href + action.label}
                           href={action.href}
-                          onClick={onRouteNavigate}
+                          onClick={handleSafeRouteNavigate}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FFFDF8] dark:bg-[#24231F] text-[#28533D] dark:text-[#B8DEC6] border border-[#28533D]/30 dark:border-[#3C5848] hover:border-[#EF592A] hover:text-[#EF592A] transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A]"
                         >
                           <span>{action.label}</span>
@@ -393,7 +525,7 @@ export default function ChatWindow({
                     {msg.isFallback && (
                       <button
                         type="button"
-                        onClick={onResetToWelcome}
+                        onClick={handleSafeResetToWelcome}
                         className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FAF7EF] dark:bg-[#282722] text-[#69665F] dark:text-[#D1CDC2] border border-[#DED9CE] dark:border-[#383630] hover:border-[#28533D] hover:text-[#24231F] dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A]"
                       >
                         Back to Suggested Questions
@@ -462,21 +594,103 @@ export default function ChatWindow({
           </div>
         )}
 
-        {!isListening && voiceError && (
+        {!isListening && (voiceError || ttsError) && (
           <div
             role="status"
             aria-live="polite"
             className="mb-2 flex items-start justify-between gap-2 rounded-lg bg-[#FFF4EB] dark:bg-[#2F2119] border border-[#EF592A]/35 px-2.5 py-1.5 text-[11px] leading-snug text-[#8C2D12] dark:text-[#FFC4AE]"
           >
-            <span className="min-w-0">{voiceError}</span>
+            <span className="min-w-0">{voiceError || ttsError}</span>
             <button
               type="button"
-              onClick={clearVoiceError}
-              aria-label="Dismiss voice input message"
+              onClick={() => {
+                clearVoiceError();
+                clearTtsError();
+              }}
+              aria-label="Dismiss voice message"
               className="shrink-0 text-[#8C2D12] dark:text-[#FFC4AE] hover:opacity-75 px-1 font-bold leading-none"
             >
               ×
             </button>
+          </div>
+        )}
+
+        {isTtsSupported && showVoiceSettings && (
+          <div className="mb-2 rounded-xl bg-[#F4F1E8] dark:bg-[#282722] border border-[#DED9CE] dark:border-[#383630] p-2.5 space-y-2 text-[11px]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#24231F] dark:text-[#FFFDF8]">
+                Voice Response Controls
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowVoiceSettings(false)}
+                className="text-[10px] font-semibold text-[#28533D] dark:text-[#A9D1B9] hover:text-[#EF592A] px-1.5 py-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A]"
+              >
+                Done
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] text-[#69665F] dark:text-[#A09D95] mr-1">
+                Speed:
+              </span>
+              {SPEECH_RATE_OPTIONS.map((rate) => {
+                const active = ttsRate === rate;
+                return (
+                  <button
+                    key={rate}
+                    type="button"
+                    onClick={() => setTtsRate(rate)}
+                    aria-pressed={active}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] ${
+                      active
+                        ? 'bg-[#EF592A] text-[#FFFDF8]'
+                        : 'bg-[#FFFDF8] dark:bg-[#1E1D19] text-[#24231F] dark:text-[#D1CDC2] border border-[#DED9CE] dark:border-[#383630]'
+                    }`}
+                  >
+                    {rate}x
+                  </button>
+                );
+              })}
+            </div>
+
+            {ttsLanguages.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <label className="block">
+                  <span className="sr-only">Speech language</span>
+                  <select
+                    aria-label="Speech language"
+                    value={ttsLang}
+                    onChange={(e) => setTtsLanguage(e.target.value)}
+                    className="w-full rounded-lg bg-[#FFFDF8] dark:bg-[#1E1D19] border border-[#CFC9BC] dark:border-[#383630] px-2 py-1 text-[11px] text-[#24231F] dark:text-[#FFFDF8] focus:outline-none focus:border-[#28533D]"
+                  >
+                    <option value="auto">Language: Auto / System</option>
+                    {ttsLanguages.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="sr-only">System voice</span>
+                  <select
+                    aria-label="System voice"
+                    value={ttsVoiceURI}
+                    onChange={(e) => setTtsVoiceURI(e.target.value)}
+                    className="w-full rounded-lg bg-[#FFFDF8] dark:bg-[#1E1D19] border border-[#CFC9BC] dark:border-[#383630] px-2 py-1 text-[11px] text-[#24231F] dark:text-[#FFFDF8] focus:outline-none focus:border-[#28533D]"
+                  >
+                    <option value="">Voice: Browser default</option>
+                    {ttsVoices.map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>
+                        {v.name} ({v.lang})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
           </div>
         )}
 
@@ -582,9 +796,19 @@ export default function ChatWindow({
             </svg>
           </button>
         </div>
-        <p className="mt-1.5 text-[10px] text-center text-[#7E796F] dark:text-[#8E8B83]">
-          Instant local website guide · No data leaves your browser
-        </p>
+        <div className="mt-1.5 flex items-center justify-center gap-2 flex-wrap text-[10px] text-[#7E796F] dark:text-[#8E8B83]">
+          <span>Instant local website guide · No data leaves your browser</span>
+          {isTtsSupported && (
+            <button
+              type="button"
+              onClick={() => setShowVoiceSettings((prev) => !prev)}
+              aria-expanded={showVoiceSettings}
+              className="font-semibold text-[#28533D] dark:text-[#A9D1B9] hover:text-[#EF592A] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] rounded"
+            >
+              {showVoiceSettings ? 'Hide voice options' : 'Voice options'}
+            </button>
+          )}
+        </div>
       </form>
     </section>
   );
