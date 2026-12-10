@@ -9,11 +9,11 @@ import {
 } from '../../../lib/webinars/promoPopupPolicy';
 
 const HIGHLIGHTS = [
-  'Live interactive sessions',
-  'Practical automation projects',
-  'Upcoming webinar schedule',
+  'Live interactive sessions via Meet or Zoom',
+  'Practical automation workflows & real projects',
+  'Upcoming webinar schedule managed transparently',
   'Official participation certificates for eligible attendees',
-  'Affordable entry starting at ₹39 (subject to published webinar price)',
+  'Starting at ₹39 (subject to published webinar price)',
 ];
 
 export default function AutomationAcademyPromoModal() {
@@ -52,6 +52,7 @@ export default function AutomationAcademyPromoModal() {
       return undefined;
     }
 
+    // Wait ~11.5 seconds so visitors explore/scroll the website naturally first
     const timer = window.setTimeout(() => {
       const stillDismissed = readPromoDismissed(window.sessionStorage);
       const modalOpenNow = Boolean(
@@ -65,7 +66,6 @@ export default function AutomationAcademyPromoModal() {
         })
       ) {
         previousFocusRef.current = document.activeElement;
-        // Mark session seen upon display so route transitions do not reopen it
         markPromoDismissed(window.sessionStorage);
         setOpen(true);
       }
@@ -79,7 +79,7 @@ export default function AutomationAcademyPromoModal() {
 
     const focusTimer = window.setTimeout(() => {
       closeBtnRef.current?.focus();
-    }, 50);
+    }, 60);
 
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -97,7 +97,7 @@ export default function AutomationAcademyPromoModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="academy-promo-title"
@@ -105,90 +105,106 @@ export default function AutomationAcademyPromoModal() {
         if (e.target === e.currentTarget) dismiss();
       }}
     >
-      <div className="relative w-full max-w-xl rounded-3xl overflow-hidden bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/45 shadow-[0_24px_64px_-12px_rgba(241,90,41,0.35)]">
-        {/* Top Ambient Lighting */}
+      <div className="relative w-full max-w-[94vw] sm:max-w-lg md:max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/45 shadow-[0_24px_70px_-12px_rgba(241,90,41,0.38)]">
+        {/* Ambient Orange Rim Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-[#F15A29]/25 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#F15A29]/20 blur-3xl"
         />
 
-        {/* Close Button */}
+        {/* Accessible Close Button */}
         <button
           ref={closeBtnRef}
           type="button"
           onClick={dismiss}
           aria-label="Close Automation Academy popup"
-          className="absolute top-3.5 right-3.5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1E1C17]/90 hover:bg-[#F15A29] text-[#FFFDF8] border border-[#3E382F] transition-colors cursor-pointer"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1F1C16]/95 hover:bg-[#F15A29] text-[#FFFDF8] border border-[#3E382F] shadow-md transition-colors cursor-pointer"
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+          <svg
+            className="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            aria-hidden="true"
+          >
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
 
-        {/* Cropped Visual Header Banner */}
-        <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-[#1B1510] border-b border-[#2D2922]">
-          <img
-            src="/images/automation-academy-banner.png"
-            alt="AlgoMania Automation Academy workflow illustration"
-            width={1672}
-            height={941}
-            className="w-full h-full object-cover select-none pointer-events-none"
-            style={{
-              objectPosition: '94% 44%',
-              transform: 'scale(1.6)',
-              transformOrigin: '88% 45%',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#12110E] via-[#12110E]/55 to-transparent"
-          />
-          <div className="absolute bottom-3 left-5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F15A29]/20 border border-[#F15A29]/50 text-[#FF8A5C] text-[10px] font-mono font-bold uppercase tracking-widest">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F15A29] animate-pulse motion-reduce:animate-none" />
-            AlgoMania Automation Academy
-          </div>
-        </div>
-
-        {/* Modal Body */}
-        <div className="relative p-6 sm:p-7 space-y-5">
-          <div className="space-y-2">
-            <h2
-              id="academy-promo-title"
-              className="text-xl sm:text-2xl font-serif font-bold leading-snug text-[#FFFDF8]"
-            >
-              Build Real-World Automation Skills with AlgoMania
-            </h2>
-            <p className="text-xs sm:text-sm text-[#D6D0C4] leading-relaxed">
-              Join live, practical automation masterclasses. Learn by building real workflows, understand industry tools, and earn official certificates when you complete eligible sessions.
-            </p>
+        {/* Responsive 2-Column Split on Desktop, Vertical Stack on Mobile */}
+        <div className="relative grid grid-cols-1 md:grid-cols-12">
+          {/* Clean Cropped n8n Workflow Artwork Column */}
+          <div className="md:col-span-5 relative bg-[#1A130D] overflow-hidden border-b md:border-b-0 md:border-r border-[#2E271E]">
+            <div className="h-44 sm:h-52 md:h-full md:min-h-[340px] w-full relative">
+              <img
+                src="/images/automation-academy-visual.png"
+                alt="AlgoMania Automation Academy n8n, Gmail, Google Sheets, and AI Agent workflow illustration"
+                width={696}
+                height={522}
+                className="w-full h-full object-cover object-center select-none pointer-events-none"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#12110E] via-[#12110E]/30 to-transparent"
+              />
+              <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#12110E]/85 border border-[#F15A29]/50 text-[#FF8A5C] text-[10px] font-mono font-bold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F15A29] animate-pulse motion-reduce:animate-none" />
+                  Live Webinars
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#0B3018]/90 border border-[#28533D] text-[#A8DFBC] text-[10px] font-mono font-bold">
+                  n8n • AI • Gmail • Sheets
+                </span>
+              </div>
+            </div>
           </div>
 
-          <ul className="space-y-2 text-xs text-[#EAE4D7]">
-            {HIGHLIGHTS.map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <span className="text-[#F15A29] font-bold shrink-0">✓</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+          {/* Copy & Actions Column */}
+          <div className="md:col-span-7 p-5 sm:p-7 flex flex-col justify-between space-y-5">
+            <div className="space-y-3 pr-7 md:pr-8">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F15A29]/15 border border-[#F15A29]/40 text-[#FF8A5C] text-[10px] font-mono font-bold uppercase tracking-widest">
+                AlgoMania Automation Academy
+              </div>
 
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-            <Link
-              href="/webinars"
-              onClick={dismiss}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#F15A29]/25 transition-colors text-center"
-            >
-              <span>Explore Upcoming Webinars</span>
-              <span aria-hidden="true">→</span>
-            </Link>
-            <button
-              type="button"
-              onClick={dismiss}
-              className="px-4 py-3 rounded-xl bg-[#1E1C17] hover:bg-[#29261F] border border-[#38332A] text-[#D6D0C4] text-xs font-mono font-semibold cursor-pointer transition-colors"
-            >
-              Maybe Later
-            </button>
+              <h2
+                id="academy-promo-title"
+                className="text-xl sm:text-2xl font-serif font-bold leading-snug text-[#FFFDF8]"
+              >
+                Build Real-World Automation Skills with AlgoMania
+              </h2>
+
+              <p className="text-xs sm:text-sm text-[#D6D0C4] leading-relaxed">
+                Join live, practical automation masterclasses. Learn by building real workflows, understand industry tools, and earn official certificates when you complete eligible sessions.
+              </p>
+            </div>
+
+            <ul className="space-y-2 text-xs text-[#EAE4D7]">
+              {HIGHLIGHTS.map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <span className="text-[#F15A29] font-bold shrink-0">✓</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+              <Link
+                href="/webinars"
+                onClick={dismiss}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#F15A29]/25 transition-colors text-center"
+              >
+                <span>Explore Upcoming Webinars</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+              <button
+                type="button"
+                onClick={dismiss}
+                className="px-4 py-3 rounded-xl bg-[#1E1C17] hover:bg-[#29261F] border border-[#38332A] text-[#D6D0C4] text-xs font-mono font-semibold cursor-pointer transition-colors"
+              >
+                Maybe Later
+              </button>
+            </div>
           </div>
         </div>
       </div>

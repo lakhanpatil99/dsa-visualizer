@@ -88,23 +88,17 @@ export default function AcademyHero() {
 
           {/* Right: Responsively Cropped Banner Visual (isolating workflow illustration cleanly without bottom promo strip) */}
           <div className="lg:col-span-5">
-            <div className="relative rounded-2xl overflow-hidden border border-[#F15A29]/30 bg-[#1B1510] shadow-2xl aspect-[16/11]">
+            <div className="relative rounded-2xl overflow-hidden border border-[#F15A29]/30 bg-[#1B1510] shadow-2xl aspect-[4/3]">
               {!imgFailed ? (
                 <img
-                  src="/images/automation-academy-banner.png"
+                  src="/images/automation-academy-visual.png"
                   alt="AlgoMania Automation Academy n8n, Gmail, Google Sheets, and AI Agent workflow illustration"
-                  width={1672}
-                  height={941}
+                  width={696}
+                  height={522}
                   loading="eager"
                   decoding="async"
                   onError={() => setImgFailed(true)}
-                  className="w-full h-full object-cover select-none pointer-events-none"
-                  style={{
-                    // Frames the right-side workflow laptop illustration (x: ~90%, y: ~44%) cleanly without bottom claims strip
-                    objectPosition: '94% 44%',
-                    transform: 'scale(1.62)',
-                    transformOrigin: '88% 45%',
-                  }}
+                  className="w-full h-full object-cover object-center select-none pointer-events-none"
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#1C150F] via-[#28160C] to-[#0B3018]/60">

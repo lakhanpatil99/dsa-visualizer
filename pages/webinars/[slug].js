@@ -132,11 +132,15 @@ export default function WebinarDetailPage({ initialWebinar, notFoundReason }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 7 Cols: Title, Description, Curriculum */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="rounded-2xl overflow-hidden border border-[#DED9CE] dark:border-[#383630] bg-[#141310] aspect-video">
+            <div className="rounded-2xl overflow-hidden border border-[#DED9CE] dark:border-[#383630] bg-[#141310] aspect-[4/3]">
               <img
-                src={webinar.thumbnail || '/images/automation-academy-banner.png'}
+                src={
+                  !webinar.thumbnail || webinar.thumbnail === '/images/automation-academy-banner.png'
+                    ? '/images/automation-academy-visual.png'
+                    : webinar.thumbnail
+                }
                 alt={webinar.title}
-                className="w-full h-full object-cover object-right"
+                className="w-full h-full object-cover object-center"
               />
             </div>
 

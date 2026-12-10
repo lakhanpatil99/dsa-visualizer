@@ -158,7 +158,7 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
   });
 
   it('enforces promotional popup session rules, delay, excluded routes, and truthful messaging', () => {
-    assert.ok(PROMO_POPUP_DELAY_MS >= 2000 && PROMO_POPUP_DELAY_MS <= 3500);
+    assert.ok(PROMO_POPUP_DELAY_MS >= 10000 && PROMO_POPUP_DELAY_MS <= 13000, 'Promo popup must wait ~10-13 seconds after site load');
 
     // Excluded sensitive/auth/payment/webinar routes
     for (const route of [
@@ -213,6 +213,9 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     );
 
     const promoCode = read('src/components/webinars/AutomationAcademyPromoModal.js');
+    assert.match(promoCode, /\/images\/automation-academy-visual\.png/);
+    assert.match(promoCode, /md:grid-cols-12/);
+    assert.match(promoCode, /max-h-\[90vh\] overflow-y-auto/);
     assert.match(promoCode, /Build Real-World Automation Skills with AlgoMania/);
     assert.match(promoCode, /Explore Upcoming Webinars/);
     assert.match(promoCode, /Maybe Later/);
