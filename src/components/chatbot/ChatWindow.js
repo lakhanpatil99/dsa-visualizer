@@ -8,6 +8,8 @@ import {
   WELCOME_HEADER,
 } from '../../../lib/chatbot/faqData';
 import { AssistantRobotIcon } from './ChatLauncher';
+import useVoiceInput from './useVoiceInput';
+import { MAX_VOICE_INPUT_CHARS } from './voiceInputUtils';
 
 function TypingDots() {
   return (
@@ -52,6 +54,19 @@ export default function ChatWindow({
   const [mobileViewportStyle, setMobileViewportStyle] = useState(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  const {
+    isSupported: isVoiceSupported,
+    isListening,
+    error: voiceError,
+    clearError: clearVoiceError,
+    stopListening,
+    toggleListening,
+  } = useVoiceInput({
+    value: inputValue,
+    onChange: setInputValue,
+    maxLength: MAX_VOICE_INPUT_CHARS,
+  });
 
   // Sync mobile full-screen dialog geometry with visualViewport so the header
   // (minimize/close) and composer remain pinned when virtual keyboards open or Safari scrolls.
@@ -144,6 +159,13 @@ export default function ChatWindow({
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      stopListening();
+      clearVoiceError();
+    }
+  }, [isOpen, stopListening, clearVoiceError]);
+
   if (!isOpen) return null;
 
   const trimmed = inputValue.trim();
@@ -159,7 +181,11 @@ export default function ChatWindow({
 
   const handleSubmit = (e) => {
     if (e) e.preventDefault();
+    if (isListening) {
+      stopListening();
+    }
     if (!trimmed || isTyping) return;
+    clearVoiceError();
     onSendMessage(trimmed);
     setInputValue('');
   };
@@ -173,7 +199,19 @@ export default function ChatWindow({
 
   const handleSuggestionClick = (question) => {
     if (isTyping) return;
+    if (isListening) {
+      stopListening();
+    }
+    clearVoiceError();
     onSendMessage(question);
+  };
+
+  const handleVoiceToggle = () => {
+    const wasListening = isListening;
+    toggleListening();
+    if (wasListening) {
+      inputRef.current?.focus();
+    }
   };
 
   return (
@@ -399,7 +437,50 @@ export default function ChatWindow({
         onSubmit={handleSubmit}
         className="relative z-10 shrink-0 px-3 sm:px-3.5 py-2.5 sm:py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:pb-3 bg-[#FAF8F3] dark:bg-[#24231F] border-t border-[#DED9CE] dark:border-[#383630]"
       >
-        <div className="flex items-end gap-2 rounded-xl bg-[#FFFDF8] dark:bg-[#1A1916] border border-[#CFC9BC] dark:border-[#383630] px-3 py-2 focus-within:border-[#28533D] focus-within:ring-2 focus-within:ring-[#28533D]/20 transition-all">
+        {isListening && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-[#EF592A]/10 dark:bg-[#EF592A]/15 border border-[#EF592A]/30 px-2.5 py-1.5 text-[11px] font-medium text-[#9A2F0F] dark:text-[#FFBDA8]"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <span
+                aria-hidden="true"
+                className="shrink-0 w-2 h-2 rounded-full bg-[#EF592A] animate-ping motion-reduce:animate-none"
+              />
+              <span className="truncate">
+                Listening… speak now, edit anytime before sending
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={handleVoiceToggle}
+              className="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EF592A] text-[#FFFDF8] hover:bg-[#D9471A] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#28533D]"
+            >
+              Stop
+            </button>
+          </div>
+        )}
+
+        {!isListening && voiceError && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-2 flex items-start justify-between gap-2 rounded-lg bg-[#FFF4EB] dark:bg-[#2F2119] border border-[#EF592A]/35 px-2.5 py-1.5 text-[11px] leading-snug text-[#8C2D12] dark:text-[#FFC4AE]"
+          >
+            <span className="min-w-0">{voiceError}</span>
+            <button
+              type="button"
+              onClick={clearVoiceError}
+              aria-label="Dismiss voice input message"
+              className="shrink-0 text-[#8C2D12] dark:text-[#FFC4AE] hover:opacity-75 px-1 font-bold leading-none"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-end gap-1.5 sm:gap-2 rounded-xl bg-[#FFFDF8] dark:bg-[#1A1916] border border-[#CFC9BC] dark:border-[#383630] px-2.5 sm:px-3 py-2 focus-within:border-[#28533D] focus-within:ring-2 focus-within:ring-[#28533D]/20 transition-all">
           <label htmlFor="algomania-assistant-input" className="sr-only">
             Ask AlgoMania Assistant
           </label>
@@ -408,17 +489,88 @@ export default function ChatWindow({
             ref={inputRef}
             rows={1}
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => {
+              if (isListening) {
+                stopListening();
+              }
+              if (voiceError) {
+                clearVoiceError();
+              }
+              setInputValue(e.target.value);
+            }}
             onKeyDown={handleKeyDown}
             placeholder="Ask me anything about AlgoMania..."
-            maxLength={500}
+            maxLength={MAX_VOICE_INPUT_CHARS}
             className="flex-1 min-w-0 max-h-24 resize-none bg-transparent text-base sm:text-sm text-[#24231F] dark:text-[#FFFDF8] placeholder-[#8A857A] dark:placeholder-[#8A857A] outline-none leading-snug py-1"
           />
+          <button
+            type="button"
+            onClick={handleVoiceToggle}
+            disabled={isTyping}
+            aria-label={
+              isListening
+                ? 'Stop voice recording'
+                : isVoiceSupported
+                  ? 'Start voice input'
+                  : 'Voice input unavailable in this browser'
+            }
+            aria-pressed={isListening}
+            title={
+              isListening
+                ? 'Stop listening'
+                : isVoiceSupported
+                  ? 'Speak your question'
+                  : 'Voice input is not supported in this browser'
+            }
+            className={`shrink-0 relative inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#28533D] disabled:opacity-50 disabled:cursor-not-allowed ${
+              isListening
+                ? 'bg-[#EF592A] text-[#FFFDF8] ring-2 ring-[#EF592A]/35 hover:bg-[#D9471A]'
+                : isVoiceSupported
+                  ? 'bg-[#F4F1E8] dark:bg-[#282722] text-[#28533D] dark:text-[#B8DEC6] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A] hover:text-[#EF592A]'
+                  : 'bg-[#F4F1E8]/70 dark:bg-[#282722]/70 text-[#8E897E] dark:text-[#78746B] border border-[#DED9CE]/70 dark:border-[#383630]/70'
+            }`}
+          >
+            {isListening && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-lg border-2 border-[#EF592A] animate-ping opacity-45 motion-reduce:animate-none pointer-events-none"
+              />
+            )}
+            {isListening ? (
+              <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 relative z-10" aria-hidden="true">
+                <rect x="5" y="5" width="10" height="10" rx="2" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4 relative z-10" aria-hidden="true">
+                <rect
+                  x="7.25"
+                  y="2.75"
+                  width="5.5"
+                  height="9.25"
+                  rx="2.75"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                />
+                <path
+                  d="M4.75 9.75C4.75 12.6495 7.10051 15 10 15C12.8995 15 15.25 12.6495 15.25 9.75"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M10 15V17.5M7.5 17.5H12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.65"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+          </button>
           <button
             type="submit"
             disabled={!trimmed || isTyping}
             aria-label="Send message"
-            className="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#EF592A] text-[#FFFDF8] hover:bg-[#D9471A] disabled:bg-[#DED9CE] disabled:text-[#8E897E] dark:disabled:bg-[#35332D] dark:disabled:text-[#78746B] disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#28533D]"
+            className="shrink-0 inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-[#EF592A] text-[#FFFDF8] hover:bg-[#D9471A] disabled:bg-[#DED9CE] disabled:text-[#8E897E] dark:disabled:bg-[#35332D] dark:disabled:text-[#78746B] disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#28533D]"
           >
             <svg viewBox="0 0 20 20" fill="none" className="w-4 h-4" aria-hidden="true">
               <path
