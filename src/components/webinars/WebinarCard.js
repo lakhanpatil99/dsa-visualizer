@@ -29,7 +29,7 @@ export default function WebinarCard({ webinar }) {
         <img
           src={
             !webinar.thumbnail || webinar.thumbnail === '/images/automation-academy-banner.png'
-              ? '/images/automation-academy-visual.png'
+              ? '/images/automation-academy-visual.jpg'
               : webinar.thumbnail
           }
           alt={webinar.title}

@@ -213,9 +213,9 @@ describe('AlgoMania Webinar Discovery, Footer Navigation, Back-to-Top & Promo Po
     );
 
     const promoCode = read('src/components/webinars/AutomationAcademyPromoModal.js');
-    assert.match(promoCode, /\/images\/automation-academy-visual\.png/);
+    assert.match(promoCode, /\/images\/automation-academy-visual\.jpg/);
     assert.match(promoCode, /md:grid-cols-12/);
-    assert.match(promoCode, /max-h-\[90vh\] overflow-y-auto/);
+    assert.match(promoCode, /overflow-y-auto overflow-x-hidden/);
     assert.match(promoCode, /Build Real-World Automation Skills with AlgoMania/);
     assert.match(promoCode, /Explore Upcoming Webinars/);
     assert.match(promoCode, /Maybe Later/);

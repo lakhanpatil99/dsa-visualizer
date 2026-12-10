@@ -91,7 +91,7 @@ export default function AcademyHero() {
             <div className="relative rounded-2xl overflow-hidden border border-[#F15A29]/30 bg-[#1B1510] shadow-2xl aspect-[4/3]">
               {!imgFailed ? (
                 <img
-                  src="/images/automation-academy-visual.png"
+                  src="/images/automation-academy-visual.jpg"
                   alt="AlgoMania Automation Academy n8n, Gmail, Google Sheets, and AI Agent workflow illustration"
                   width={696}
                   height={522}
