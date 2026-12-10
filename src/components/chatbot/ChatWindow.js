@@ -73,8 +73,8 @@ function TypingDots() {
       className="flex items-start gap-2.5 animate-fadeIn motion-reduce:animate-none"
       aria-label="AlgoMania Assistant is preparing a response"
     >
-      <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full bg-[#28533D] text-[#FFFDF8] flex items-center justify-center shadow-xs">
-        <AssistantRobotIcon className="w-4 h-4" />
+      <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full flex items-center justify-center chatbot-avatar-glow">
+        <AssistantRobotIcon size={28} className="w-full h-full" />
       </div>
       <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630]">
         <div className="flex items-center gap-1.5 h-4">
@@ -342,8 +342,8 @@ export default function ChatWindow({
       {/* Persistent Top Header — z-10 shrink-0 guarantees visibility over conversation and sticky site headers */}
       <header className="relative z-10 shrink-0 bg-[#28533D] text-[#FFFDF8] px-2.5 xs:px-3 sm:px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pt-3 sm:pb-3 sm:pl-4 sm:pr-4 flex items-center justify-between gap-2 border-b border-white/15">
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-          <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#EF592A] text-[#FFFDF8] flex items-center justify-center shadow-xs">
-            <AssistantRobotIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+          <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center chatbot-avatar-glow">
+            <AssistantRobotIcon size={36} className="w-full h-full" />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-[13px] sm:text-sm font-bold tracking-tight truncate leading-tight">
@@ -423,8 +423,8 @@ export default function ChatWindow({
           </div>
 
           <div className="flex items-start gap-2.5">
-            <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full bg-[#28533D] text-[#FFFDF8] flex items-center justify-center shadow-xs">
-              <AssistantRobotIcon className="w-4 h-4" />
+            <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full flex items-center justify-center chatbot-avatar-glow">
+              <AssistantRobotIcon size={28} className="w-full h-full" />
             </div>
             <div className="min-w-0 max-w-[84%] flex items-end gap-1.5">
               <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA]">
@@ -481,8 +481,8 @@ export default function ChatWindow({
               key={msg.id}
               className="flex items-start gap-2.5 animate-fadeIn motion-reduce:animate-none"
             >
-              <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full bg-[#28533D] text-[#FFFDF8] flex items-center justify-center shadow-xs">
-                <AssistantRobotIcon className="w-4 h-4" />
+              <div className="shrink-0 mt-0.5 w-7 h-7 rounded-full flex items-center justify-center chatbot-avatar-glow">
+                <AssistantRobotIcon size={28} className="w-full h-full" />
               </div>
               <div className="min-w-0 max-w-[84%] space-y-2">
                 <div className="flex items-end gap-1.5">

@@ -168,3 +168,46 @@ code {
   transform: translateY(-2px) scale(1.02);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
 }
+
+/* AlgoMania Assistant logo & avatar glows */
+@keyframes chatbotLauncherPulse {
+  0%, 100% {
+    box-shadow: 0 0 16px 1px rgba(255, 106, 43, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 24px 4px rgba(255, 106, 43, 0.65);
+  }
+}
+
+.chatbot-launcher-glow {
+  border-radius: 50%;
+  box-shadow: 0 0 18px 2px rgba(255, 106, 43, 0.55);
+  animation: chatbotLauncherPulse 3s ease-in-out infinite;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.chatbot-launcher-glow:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 28px 5px rgba(255, 106, 43, 0.78);
+}
+
+.chatbot-launcher-glow:active {
+  transform: scale(0.96);
+}
+
+.chatbot-avatar-glow {
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(255, 106, 43, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatbot-launcher-glow {
+    animation: none;
+    transition: none;
+  }
+
+  .chatbot-launcher-glow:hover,
+  .chatbot-launcher-glow:active {
+    transform: none;
+  }
+}
