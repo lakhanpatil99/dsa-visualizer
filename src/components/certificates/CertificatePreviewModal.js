@@ -28,6 +28,7 @@ function CertificateMedallionSvg({ theme, milestoneCount, isIssued }) {
   const isSilver = theme.id === 'competition_silver';
   const isBronze = theme.id === 'competition_bronze';
   const isInternship = theme.id === 'internship';
+  const isWebinar = theme.id === 'webinar';
 
   const milestoneText = typeof theme.seal.milestone === 'function'
     ? theme.seal.milestone(milestoneCount)
@@ -107,7 +108,7 @@ function CertificateMedallionSvg({ theme, milestoneCount, isIssued }) {
           </g>
         )}
 
-        {isInternship && (
+        {(isInternship || isWebinar) && (
           <g>
             {/* 8 Technical compass bezel pips */}
             {Array.from({ length: 8 }).map((_, i) => {
@@ -167,7 +168,7 @@ function CertificateMedallionSvg({ theme, milestoneCount, isIssued }) {
           {isBronze && <path d={STAR_EMBLEM_PATH} />}
           {isSilver && <path d={SHIELD_EMBLEM_PATH} />}
           {isGold && <path d={CROWN_EMBLEM_PATH} />}
-          {isInternship && <path d={GRAD_CAP_PATH} />}
+          {(isInternship || isWebinar) && <path d={GRAD_CAP_PATH} />}
         </g>
 
         {/* Typography */}
@@ -186,10 +187,10 @@ function CertificateMedallionSvg({ theme, milestoneCount, isIssued }) {
 
         <text
           x="50"
-          y={isInternship ? "48" : "49"}
+          y={(isInternship || isWebinar) ? "48" : "49"}
           textAnchor="middle"
           fill={theme.colors.sealText}
-          fontSize={isInternship ? "6" : "7.5"}
+          fontSize={(isInternship || isWebinar) ? "6" : "7.5"}
           fontWeight="bold"
           letterSpacing="0.2"
           fontFamily="system-ui, sans-serif"
@@ -329,12 +330,25 @@ export default function CertificatePreviewModal({
   const progressPercent = Math.min(100, Math.round((userSolvedCount / (requiredCount || 1)) * 100));
 
   const isInternship = theme.id === 'internship';
+  const isWebinar = theme.id === 'webinar';
+  const rawWebinarDate = certificate.startDate || certificate.metadata?.webinarDate || null;
+  const formattedWebinarDate = rawWebinarDate
+    ? new Date(rawWebinarDate).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : null;
   const line1 = isInternship
     ? theme.narrative.line1(certificate.duration)
-    : theme.narrative.line1;
+    : isWebinar
+      ? theme.narrative.line1(formattedWebinarDate)
+      : theme.narrative.line1;
   const line2 = isInternship
     ? theme.narrative.line2(certificate.domain)
-    : theme.narrative.line2(certificate.milestoneCount);
+    : isWebinar
+      ? theme.narrative.line2(certificate.title)
+      : theme.narrative.line2(certificate.milestoneCount);
 
   return (
     <div
@@ -442,7 +456,9 @@ export default function CertificatePreviewModal({
             ) : isLocked ? (
               <div className="flex items-center space-x-2">
                 <span className="hidden md:inline-block px-3 py-1 rounded-lg bg-[#FAF4ED] dark:bg-[#332A24] border border-[#CD7F32]/30 text-[#8C5028] dark:text-[#E2A676] text-xs font-mono font-semibold">
-                  🔒 {userSolvedCount} / {requiredCount} Solved ({remainingProblems} remaining)
+                  {isWebinar
+                    ? '🔒 Live Attendance Required'
+                    : `🔒 ${userSolvedCount} / ${requiredCount} Solved (${remainingProblems} remaining)`}
                 </span>
                 <span className="px-3 py-1 bg-gray-200 dark:bg-gray-700 text-gray-500 rounded-lg text-xs font-semibold">
                   🔒 Locked
@@ -477,16 +493,24 @@ export default function CertificatePreviewModal({
           <div className="px-5 py-2 bg-[#FAF4ED] dark:bg-[#2A231C] border-b border-[#EAD8C7] flex items-center justify-between text-xs shrink-0">
             <div className="flex items-center space-x-2 text-[#8C5028] dark:text-[#E2A676]">
               <span>🎯</span>
-              <span>
-                Milestone Requirement: Solve at least <strong>{requiredCount} unique algorithmic challenges</strong> to unlock this credential.
-              </span>
+              {isWebinar ? (
+                <span>
+                  Participation Requirement: Purchase this live webinar, attend the live session, and await attendance confirmation to unlock.
+                </span>
+              ) : (
+                <span>
+                  Milestone Requirement: Solve at least <strong>{requiredCount} unique algorithmic challenges</strong> to unlock this credential.
+                </span>
+              )}
             </div>
-            <div className="hidden md:flex items-center space-x-2 w-44">
-              <div className="flex-1 bg-[#E4E9DD] h-2 rounded-full overflow-hidden">
-                <div className="bg-[#EF592A] h-full" style={{ width: `${progressPercent}%` }}></div>
+            {!isWebinar && (
+              <div className="hidden md:flex items-center space-x-2 w-44">
+                <div className="flex-1 bg-[#E4E9DD] h-2 rounded-full overflow-hidden">
+                  <div className="bg-[#EF592A] h-full" style={{ width: `${progressPercent}%` }}></div>
+                </div>
+                <span className="text-[10px] font-mono font-bold text-[#8C5028]">{progressPercent}%</span>
               </div>
-              <span className="text-[10px] font-mono font-bold text-[#8C5028]">{progressPercent}%</span>
-            </div>
+            )}
           </div>
         )}
 

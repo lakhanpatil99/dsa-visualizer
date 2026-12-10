@@ -32,7 +32,7 @@ const CertificateSchema = new mongoose.Schema({
   type: {
     type: String,
     required: true,
-    enum: ['internship', 'competition_bronze', 'competition_silver', 'competition_gold'],
+    enum: ['internship', 'competition_bronze', 'competition_silver', 'competition_gold', 'webinar'],
     index: true
   },
   title: {
