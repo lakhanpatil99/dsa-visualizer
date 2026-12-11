@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useAuth } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import HomeHeader from '../src/components/home/HomeHeader';
-import HeroEditorialGraphic from '../src/components/home/HeroEditorialGraphic';
+import HeroLiveAlgorithmCard from '../src/components/home/HeroLiveAlgorithmCard';
 import ConceptDiscoveryGrid from '../src/components/home/ConceptDiscoveryGrid';
 import RealWorldShowcase from '../src/components/home/RealWorldShowcase';
 import LinkedListShowcase from '../src/components/home/LinkedListShowcase';
@@ -27,6 +27,12 @@ export default function Home() {
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&display=swap"
+          rel="stylesheet"
+        />
       </Head>
 
       {/* Homepage-Specific Minimal Header */}
@@ -40,9 +46,9 @@ export default function Home() {
             ==================================================================== */}
         <section className="w-full py-8 sm:py-12 lg:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-            {/* LEFT PANEL: Dominant Burnt Orange Custom DSA Illustration */}
+            {/* LEFT PANEL: Live Animated Three.js Algorithm Artwork */}
             <div className="lg:col-span-6 flex">
-              <HeroEditorialGraphic />
+              <HeroLiveAlgorithmCard />
             </div>
 
             {/* RIGHT PANEL: Warm Ivory Editorial Copy & Primary Entry */}
