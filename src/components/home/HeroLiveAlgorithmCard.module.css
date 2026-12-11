@@ -1,0 +1,183 @@
+/* Scoped CSS for AlgoMania Live Algorithm Hero Card (.ah) */
+.ah {
+  --o: #F15A29;
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--o);
+  border-radius: 30px;
+  padding: clamp(16px, 4cqi, 34px);
+  color: #ffffff;
+  box-shadow: 0 26px 44px -24px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout paint;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ah,
+.ah * {
+  box-sizing: border-box;
+}
+
+.ah .m {
+  font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+.ah .top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(7px, 2.15cqi, 11.5px);
+  letter-spacing: clamp(0.03em, 0.2cqi, 0.09em);
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-bottom: clamp(10px, 3cqi, 18px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.ah .top b {
+  font-weight: 700;
+}
+
+.ah .stage {
+  position: relative;
+  flex: 1 1 auto;
+  height: clamp(275px, 74cqi, 470px);
+  min-height: clamp(275px, 74cqi, 470px);
+  margin: 0 -6px;
+  touch-action: pan-y;
+}
+
+.ah canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.ah canvas.on {
+  opacity: 1;
+}
+
+.ah .pill {
+  position: absolute;
+  top: 10px;
+  font-size: clamp(8px, 2.05cqi, 11px);
+  font-weight: 700;
+  padding: clamp(4px, 1.4cqi, 6px) clamp(8px, 2.5cqi, 12px);
+  border-radius: 5px;
+  background: #3a2a22;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.ah .pillL {
+  left: 3%;
+}
+
+.ah .pillR {
+  right: 3%;
+  background: #2a5a3e;
+}
+
+.ah .side {
+  position: absolute;
+  top: 52%;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  opacity: 0.65;
+  writing-mode: vertical-rl;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.ah .sideL {
+  left: 0;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.ah .sideR {
+  right: 0;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 640px) {
+  .ah .side {
+    display: none;
+  }
+}
+
+.ah .foot {
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  margin-top: 4px;
+  padding-top: clamp(12px, 3.5cqi, 18px);
+}
+
+.ah .foot .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: clamp(9px, 2.4cqi, 12.5px);
+  letter-spacing: clamp(0.08em, 0.22cqi, 0.14em);
+  text-transform: uppercase;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+.ah .foot .heroHeading {
+  margin: 0;
+  font-family: "Archivo Black", Impact, "Arial Black", sans-serif;
+  font-weight: 400;
+  font-size: clamp(22px, 6.4cqi, 46px);
+  line-height: 1.02;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.ah .live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ah .live i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: ahp 1.4s ease-in-out infinite;
+}
+
+@keyframes ahp {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ah canvas {
+    transition: none;
+  }
+
+  .ah .live i {
+    animation: none;
+  }
+}
