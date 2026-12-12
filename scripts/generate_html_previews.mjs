@@ -3,6 +3,7 @@ import path from 'path';
 import QRCode from 'qrcode';
 import { CERTIFICATE_THEMES } from '../lib/certificates/certificateThemes.js';
 import { CERTIFICATE_LAYOUT } from '../lib/certificates/certificateLayout.js';
+import { getSealSrc, getSealAlt, SEAL_DISPLAY_SIZE } from '../lib/certificates/certificateSeals.js';
 import { 
   LAUREL_LEFT_PATH, 
   LAUREL_RIGHT_PATH, 
@@ -24,6 +25,18 @@ const msmeBase64 = fs.existsSync(path.join(publicDir, 'msme.png'))
 const aicteBase64 = fs.existsSync(path.join(publicDir, 'All_India_Council_for_Technical_Education_logo.png'))
   ? fs.readFileSync(path.join(publicDir, 'All_India_Council_for_Technical_Education_logo.png')).toString('base64')
   : '';
+
+function getInlineSealImgHtml(cert) {
+  const sealSrc = getSealSrc(cert.type, cert.tier, Boolean(cert.isSample));
+  if (!sealSrc) return null;
+  const relPath = sealSrc.split('?')[0].replace(/^\//, '');
+  const fullPath = path.join(publicDir, relPath);
+  if (!fs.existsSync(fullPath)) return null;
+  const b64 = fs.readFileSync(fullPath).toString('base64');
+  const size = CERTIFICATE_LAYOUT.bottomRow.seal.displaySize || SEAL_DISPLAY_SIZE;
+  const alt = getSealAlt(cert.type, cert.tier);
+  return `<img src="data:image/svg+xml;base64,${b64}" alt="${alt}" width="${size}" height="${size}" style="width: ${size}px; height: ${size}px; object-fit: contain;" />`;
+}
 
 async function renderCertificateCard(cert) {
   const theme = CERTIFICATE_THEMES[cert.type];
@@ -143,9 +156,9 @@ async function renderCertificateCard(cert) {
             <span style="font-family: monospace; font-size: 8px; color: ${theme.colors.textMuted};">Official Credential</span>
           </div>
 
-          <!-- Center: Enhanced Medallion -->
+          <!-- Center: Official Seal SVG (with legacy vector medallion fallback for webinars/unknown) -->
           <div style="display: flex; justify-content: center;">
-            <svg viewBox="0 0 100 100" style="width: 118px; height: 118px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.15));">
+            ${getInlineSealImgHtml(cert) || `<svg viewBox="0 0 100 100" style="width: 118px; height: 118px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.15));">
               ${rimDetails}
               <circle cx="50" cy="50" r="46" fill="${theme.colors.sealOuter}" stroke="${theme.colors.accent}" stroke-width="1.5" />
               <circle cx="50" cy="50" r="42" fill="none" stroke="${theme.colors.accent}" stroke-width="0.8" />
@@ -161,7 +174,7 @@ async function renderCertificateCard(cert) {
               <text x="50" y="${isInternship ? 48 : 49}" text-anchor="middle" fill="${theme.colors.sealText}" font-size="${isInternship ? 6 : 7.5}" font-weight="bold" font-family="sans-serif">${milestoneText}</text>
               <text x="50" y="60" text-anchor="middle" fill="${theme.colors.sealSubtext}" font-size="4.8" font-weight="bold" letter-spacing="0.4" font-family="sans-serif">${theme.seal.tierLabel}</text>
               <text x="50" y="71" text-anchor="middle" fill="${theme.colors.sealSubtext}" font-size="4.2" font-family="sans-serif">OFFICIAL SEAL</text>
-            </svg>
+            </svg>`}
           </div>
 
           <!-- Right: Dual Signatures (Om Dandagvhal beside Lakhansing Patil) -->

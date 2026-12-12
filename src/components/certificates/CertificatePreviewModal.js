@@ -5,6 +5,7 @@ import { getCertificateTheme } from '../../../lib/certificates/certificateThemes
 import { CERTIFICATE_LAYOUT } from '../../../lib/certificates/certificateLayout.js';
 import { buildInternshipCertificateViewModel } from '../../../lib/internships/projectDetails.js';
 import { buildCompetitionCertificateViewModel } from '../../../lib/certificates/competitionStats.js';
+import CertificateSeal from './CertificateSeal.js';
 import {
   LAUREL_LEFT_PATH,
   LAUREL_RIGHT_PATH,
@@ -802,13 +803,21 @@ export default function CertificatePreviewModal({
                     </span>
                   </div>
 
-                  {/* Center: Distinct Vector Medallion (Absolute Center for Perfect Symmetry) */}
+                  {/* Center: Official Seal SVG (with legacy vector medallion fallback for webinars/unknown types) */}
                   <div className="absolute left-1/2 -translate-x-1/2 flex justify-center pointer-events-none">
                     <div className="pointer-events-auto">
-                      <CertificateMedallionSvg
-                        theme={theme}
-                        milestoneCount={certificate.milestoneCount}
-                        isIssued={isIssued}
+                      <CertificateSeal
+                        type={certificate.type}
+                        tier={certificate.tier}
+                        isSample={isSample}
+                        size={layout.bottomRow.seal.displaySize || 132}
+                        fallbackNode={
+                          <CertificateMedallionSvg
+                            theme={theme}
+                            milestoneCount={certificate.milestoneCount}
+                            isIssued={isIssued}
+                          />
+                        }
                       />
                     </div>
                   </div>
