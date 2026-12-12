@@ -1,8 +1,10 @@
 import withAuth from '../../../../lib/auth.js';
 import dbConnect from '../../../../lib/dbConnect.js';
 import Certificate from '../../../../models/Certificate.js';
+import CompetitionSubmission from '../../../../models/CompetitionSubmission.js';
 import memoryStore from '../../../../lib/memoryStore.js';
 import { generateCertificatePdf } from '../../../../lib/certificates/PdfCertificateGenerator.js';
+import { resolveCompetitionMilestoneStats } from '../../../../lib/certificates/competitionStats.js';
 
 // Bounded in-memory cache for validated PDF buffers
 // Keyed strictly by certificateId + issue timestamp to ensure 100% data integrity
@@ -37,10 +39,12 @@ async function handler(req, res) {
 
   const certificateId = id.trim().toUpperCase();
 
+  let isConnected = false;
   let certificate = null;
   try {
     const connection = await dbConnect();
-    if (connection?.connection?.readyState === 1) {
+    isConnected = Boolean(connection?.connection?.readyState === 1);
+    if (isConnected) {
       certificate = await Certificate.findOne({ certificateId });
     } else if (process.env.NODE_ENV !== 'production') {
       certificate = memoryStore.getCertificate(certificateId);
@@ -89,12 +93,40 @@ async function handler(req, res) {
   }
 
   try {
-    const issueTime = certificate.issueDate ? new Date(certificate.issueDate).getTime() : 0;
-    const cacheKey = `${certificate.certificateId}:${issueTime}:aicte-msme-v3`;
+    let certPayload = typeof certificate.toObject === 'function'
+      ? certificate.toObject()
+      : { ...certificate };
+
+    if (certPayload?.type?.startsWith('competition_') && !certPayload?.metadata?.milestoneStats) {
+      try {
+        const historicalStats = await resolveCompetitionMilestoneStats({
+          firebaseUid: certPayload.firebaseUid,
+          tier: certPayload.tier || certPayload.type,
+          CompetitionSubmissionModel: CompetitionSubmission,
+          isConnected,
+          memoryStore,
+        });
+        if (historicalStats) {
+          certPayload = {
+            ...certPayload,
+            metadata: {
+              ...(certPayload.metadata || {}),
+              milestoneStats: historicalStats,
+            },
+          };
+        }
+      } catch (statsErr) {
+        console.warn('[CertificateDownload] Competition stats fallback skipped:', statsErr?.message || 'Unknown error');
+      }
+    }
+
+    const issueTime = certPayload.issueDate ? new Date(certPayload.issueDate).getTime() : 0;
+    const statsTag = certPayload?.metadata?.milestoneStats ? 'stats1' : 'base';
+    const cacheKey = `${certPayload.certificateId}:${issueTime}:${statsTag}:cert-v4`;
     let pdfBuffer = getCachedPdf(cacheKey);
 
     if (!pdfBuffer) {
-      const pdfBytes = await generateCertificatePdf(certificate);
+      const pdfBytes = await generateCertificatePdf(certPayload);
       pdfBuffer = Buffer.from(pdfBytes);
       setCachedPdf(cacheKey, pdfBuffer);
     }

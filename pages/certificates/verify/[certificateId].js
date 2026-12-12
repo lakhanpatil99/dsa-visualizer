@@ -142,6 +142,11 @@ export default function CertificateVerificationPage({ certificateId, verificatio
                 />
                 <Detail label="Project Summary" value={certificate.projectDetails?.projectSummary} />
                 <Detail label="Project Repository" value={certificate.projectDetails?.githubUrl} isMono={true} />
+                <Detail label="Active Solve Window" value={certificate.competitionDetails?.periodLine} />
+                <Detail label="Difficulty Breakdown" value={certificate.competitionDetails?.difficultyLine} />
+                <Detail label="Top Topics Covered" value={certificate.competitionDetails?.topicsLine} />
+                <Detail label="Languages & Acceptance" value={certificate.competitionDetails?.languageAcceptanceLine} />
+                <Detail label="Hardest Problems Solved" value={certificate.competitionDetails?.hardestLine} />
               </div>
 
               <div className="mt-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#DED9CE] pt-5">
