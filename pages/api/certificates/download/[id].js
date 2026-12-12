@@ -122,7 +122,7 @@ async function handler(req, res) {
 
     const issueTime = certPayload.issueDate ? new Date(certPayload.issueDate).getTime() : 0;
     const statsTag = certPayload?.metadata?.milestoneStats ? 'stats1' : 'base';
-    const cacheKey = `${certPayload.certificateId}:${issueTime}:${statsTag}:cert-v4`;
+    const cacheKey = `${certPayload.certificateId}:${issueTime}:${statsTag}:cert-v5`;
     let pdfBuffer = getCachedPdf(cacheKey);
 
     if (!pdfBuffer) {

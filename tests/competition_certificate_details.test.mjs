@@ -274,7 +274,7 @@ describe('AlgoMania Competition Milestone Stats & Enriched Certificate Suite', (
     assert.match(issuanceCode, /computeCompetitionMilestoneStatsFromRecords/);
     assert.match(issuanceCode, /milestoneStats/);
     assert.match(myCertsApi, /computeCompetitionMilestoneStatsFromRecords/);
-    assert.match(downloadApi, /cert-v4/);
+    assert.match(downloadApi, /cert-v5/);
 
     // Verify page additive display & private UID never exposed
     assert.match(verifyService, /competitionDetails/);
