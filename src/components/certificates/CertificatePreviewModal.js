@@ -4,6 +4,7 @@ import { useBubbleSound } from '../../audio/useBubbleSound';
 import { getCertificateTheme } from '../../../lib/certificates/certificateThemes.js';
 import { CERTIFICATE_LAYOUT } from '../../../lib/certificates/certificateLayout.js';
 import { buildInternshipCertificateViewModel } from '../../../lib/internships/projectDetails.js';
+import { buildCompetitionCertificateViewModel } from '../../../lib/certificates/competitionStats.js';
 import {
   LAUREL_LEFT_PATH,
   LAUREL_RIGHT_PATH,
@@ -333,6 +334,8 @@ export default function CertificatePreviewModal({
   const isInternship = theme.id === 'internship';
   const isWebinar = theme.id === 'webinar';
   const viewModel = buildInternshipCertificateViewModel(certificate);
+  const compViewModel = buildCompetitionCertificateViewModel(certificate, theme);
+  const isEnrichedCard = viewModel.hasProjectDetails || compViewModel.hasMilestoneDetails;
   const rawWebinarDate = certificate.startDate || certificate.metadata?.webinarDate || null;
   const formattedWebinarDate = rawWebinarDate
     ? new Date(rawWebinarDate).toLocaleDateString('en-US', {
@@ -641,13 +644,64 @@ export default function CertificatePreviewModal({
                     P R O U D L Y &nbsp; P R E S E N T E D &nbsp; T O
                   </p>
                   <h2
-                    className={`${viewModel.hasProjectDetails ? 'text-[26px] leading-tight my-0.5' : 'text-3xl my-1'} font-serif font-bold tracking-tight max-w-[680px] mx-auto truncate`}
+                    className={`${isEnrichedCard ? 'text-[26px] leading-tight my-0.5' : 'text-3xl my-1'} font-serif font-bold tracking-tight max-w-[680px] mx-auto truncate`}
                     style={{ color: theme.colors.primary }}
                   >
                     {certificate.recipientName || 'Candidate Name'}
                   </h2>
 
-                  {viewModel.hasProjectDetails ? (
+                  {compViewModel.hasMilestoneDetails ? (
+                    <div className="space-y-0.5 max-w-[700px] mx-auto px-2">
+                      <p className="text-[10.5px] italic text-[#4E6163] truncate max-w-[690px] mx-auto leading-tight">
+                        {compViewModel.summaryNarrative}
+                      </p>
+                      {compViewModel.periodLine && (
+                        <p
+                          className="text-[9.5px] font-sans font-bold tracking-tight truncate max-w-[680px] mx-auto"
+                          style={{ color: theme.colors.textDark }}
+                        >
+                          {compViewModel.periodLine}
+                        </p>
+                      )}
+                      {compViewModel.difficultyLine && (
+                        <p
+                          className="text-[9.5px] font-sans truncate max-w-[680px] mx-auto"
+                          style={{ color: theme.colors.textDark }}
+                        >
+                          <span className="font-bold">DIFFICULTY:</span> {compViewModel.difficultyLine}
+                        </p>
+                      )}
+                      {compViewModel.topicsLine && (
+                        <p
+                          className="text-[9.5px] font-sans truncate max-w-[690px] mx-auto"
+                          style={{ color: theme.colors.textDark }}
+                        >
+                          <span className="font-bold">TOPICS:</span> {compViewModel.topicsLine}
+                        </p>
+                      )}
+                      {compViewModel.languageAcceptanceLine && (
+                        <p
+                          className="text-[9.5px] font-sans truncate max-w-[690px] mx-auto"
+                          style={{ color: theme.colors.textDark }}
+                        >
+                          {compViewModel.languageAcceptanceLine}
+                        </p>
+                      )}
+                      {compViewModel.hardestLine && (
+                        <p
+                          className="text-[9.5px] font-sans font-bold truncate max-w-[690px] mx-auto"
+                          style={{ color: theme.colors.primary }}
+                        >
+                          HARDEST SOLVED: {compViewModel.hardestLine}
+                        </p>
+                      )}
+                      {compViewModel.tierNote && (
+                        <p className="text-[8.5px] font-serif italic text-[#6E564F] truncate max-w-[690px] mx-auto leading-tight">
+                          {compViewModel.tierNote}
+                        </p>
+                      )}
+                    </div>
+                  ) : viewModel.hasProjectDetails ? (
                     <div className="space-y-0.5 max-w-[700px] mx-auto px-2">
                       {viewModel.collegeBranchLine && (
                         <p className="text-[10px] font-sans font-semibold text-[#4E6163] truncate max-w-[660px] mx-auto">
@@ -709,7 +763,7 @@ export default function CertificatePreviewModal({
 
                 {/* 4. Credential Information Plaque Box */}
                 <div
-                  className={`px-6 ${viewModel.hasProjectDetails ? 'py-1' : 'py-2'} rounded-lg border max-w-xl mx-auto text-center shadow-2xs whitespace-nowrap`}
+                  className={`px-6 ${isEnrichedCard ? 'py-1' : 'py-2'} rounded-lg border max-w-xl mx-auto text-center shadow-2xs whitespace-nowrap`}
                   style={{
                     backgroundColor: theme.colors.plaqueBg,
                     borderColor: theme.colors.plaqueBorder

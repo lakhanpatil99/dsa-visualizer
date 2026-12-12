@@ -7,6 +7,7 @@ import { ACHIEVEMENT_THRESHOLDS } from '../../../models/CompetitionAchievement.j
 import { COMPETITION_CHALLENGES } from '../../../lib/competitions/challengesData.js';
 import memoryStore from '../../../lib/memoryStore.js';
 import { ensureCompetitionMilestoneCertificates } from '../../../lib/certificates/competitionMilestoneIssuance.js';
+import { computeCompetitionMilestoneStatsFromRecords } from '../../../lib/certificates/competitionStats.js';
 
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0, must-revalidate');
@@ -150,9 +151,50 @@ async function handler(req, res) {
       }
     }
 
+    // Historical snapshot hydration for older issued competition certs lacking stored stats
+    const needsHistoricalStats = issuedCertificates.some(
+      (cert) => cert?.type?.startsWith('competition_') && !cert?.metadata?.milestoneStats
+    );
+    let userSubmissionsForStats = null;
+    if (needsHistoricalStats) {
+      try {
+        if (connection?.connection?.readyState === 1) {
+          userSubmissionsForStats = await CompetitionSubmission.find({ firebaseUid: req.user.uid })
+            .select('submissionId challengeId status language submittedAt createdAt')
+            .sort({ submittedAt: 1 })
+            .lean();
+        } else if (process.env.NODE_ENV !== 'production') {
+          userSubmissionsForStats = memoryStore.getSubmissionsByUser(req.user.uid);
+        }
+      } catch (statsErr) {
+        console.warn('[MyCertificates] Historical stats enrichment skipped:', statsErr?.message || 'Unknown error');
+      }
+    }
+
+    const enrichedIssuedCertificates = issuedCertificates.map((cert) => {
+      if (!cert?.type?.startsWith('competition_') || cert?.metadata?.milestoneStats) {
+        return cert;
+      }
+      const computedStats = Array.isArray(userSubmissionsForStats) && userSubmissionsForStats.length > 0
+        ? computeCompetitionMilestoneStatsFromRecords({
+            submissions: userSubmissionsForStats,
+            tier: cert.tier || cert.type,
+            enforceThreshold: true,
+          })
+        : null;
+      if (!computedStats) return cert;
+      return {
+        ...cert,
+        metadata: {
+          ...(cert.metadata || {}),
+          milestoneStats: computedStats,
+        },
+      };
+    });
+
     return res.status(200).json({
       success: true,
-      issuedCertificates,
+      issuedCertificates: enrichedIssuedCertificates,
       pendingCertificates,
       certificateIssuancePending,
       competitionProgress: {

@@ -6,6 +6,7 @@ import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import AchievementBadge from '../../src/components/competitions/AchievementBadge';
 import CertificatePreviewModal from '../../src/components/certificates/CertificatePreviewModal';
+import { getSampleCompetitionMilestoneStats } from '../../lib/certificates/competitionStats';
 import { startVisibilityPolling } from '../../src/utils/visibilityPolling';
 
 const ALL_CATEGORIES = [
@@ -345,8 +346,13 @@ export default function CompetitionPortal() {
           ? 'Silver Algorithmic Achievement'
           : 'Bronze Algorithmic Achievement',
       type: `competition_${tier}`,
+      tier,
       milestoneCount: targetThreshold,
-      issueDate: null
+      issueDate: null,
+      metadata: {
+        milestoneStats: getSampleCompetitionMilestoneStats(tier),
+        isSampleStats: true
+      }
     };
 
     setModalState({

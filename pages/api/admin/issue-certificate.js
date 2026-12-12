@@ -6,6 +6,7 @@ import CompetitionSubmission from '../../../models/CompetitionSubmission.js';
 import { isUserAdmin, recordAdminAuditLog } from '../../../lib/admin/adminAuth.js';
 import { computeInternshipHours, computeInternshipPeriod, trimPlainText } from '../../../lib/internships/projectDetails.js';
 import { validateDomain } from '../../../lib/internships/internshipData.js';
+import { resolveCompetitionMilestoneStats } from '../../../lib/certificates/competitionStats.js';
 import crypto from 'crypto';
 
 async function handler(req, res) {
@@ -197,6 +198,20 @@ async function handler(req, res) {
       }
     : {};
 
+  let competitionStatsSnapshot = null;
+  if (type.startsWith('competition_')) {
+    try {
+      competitionStatsSnapshot = await resolveCompetitionMilestoneStats({
+        firebaseUid,
+        tier: type,
+        CompetitionSubmissionModel: CompetitionSubmission,
+        isConnected: true,
+      });
+    } catch (statsErr) {
+      console.warn('[issue-certificate] Competition stats snapshot skipped:', statsErr?.message || 'Unknown error');
+    }
+  }
+
   let certificateId = '';
   let verificationUrl = '';
 
@@ -215,10 +230,10 @@ async function handler(req, res) {
     duration: finalDuration,
     startDate: type === 'internship'
       ? (resolvedPeriod?.startDate || app?.verifiedStartDate || (startDate ? new Date(startDate) : null))
-      : (startDate ? new Date(startDate) : null),
+      : (startDate ? new Date(startDate) : (competitionStatsSnapshot?.period?.firstSolveAt ? new Date(competitionStatsSnapshot.period.firstSolveAt) : null)),
     endDate: type === 'internship'
       ? (resolvedPeriod?.endDate || app?.verifiedEndDate || (endDate ? new Date(endDate) : null))
-      : (endDate ? new Date(endDate) : null),
+      : (endDate ? new Date(endDate) : (competitionStatsSnapshot?.period?.milestoneUnlockedAt ? new Date(competitionStatsSnapshot.period.milestoneUnlockedAt) : null)),
     issueDate: new Date(),
     status: 'VALID',
     founderName: 'Lakhansing Patil',
@@ -227,6 +242,7 @@ async function handler(req, res) {
     metadata: {
       issuedByAdmin: req.user.email,
       ...Object.fromEntries(Object.entries(internshipMetadata).filter(([, v]) => v !== undefined)),
+      ...(competitionStatsSnapshot ? { milestoneStats: competitionStatsSnapshot } : {}),
       ...(type === 'internship' && app?.metadata?.paymentMode === 'test'
         ? { isTestCertificate: true, paymentMode: 'test' }
         : {})
