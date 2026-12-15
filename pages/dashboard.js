@@ -9,23 +9,29 @@ export default function DashboardPage() {
     <ProtectedRoute>
       <Head>
         <title>Learning Dashboard - AlgoMania</title>
-        <meta name="description" content="Track your computer science algorithms learning progress, completed simulations, and mastery across sorting, graphs, and trees." />
+        <meta
+          name="description"
+          content="Manage your AlgoMania learner profile, upload your profile photo, track algorithm mastery, competition milestones, and earned certificates in real time."
+        />
       </Head>
 
       <div className="min-h-screen flex flex-col bg-[#F8F5ED] dark:bg-[#1A1916] text-[#24231F] dark:text-[#FFFDF8] transition-colors selection:bg-[#EF592A]/20 selection:text-[#EF592A]">
         <Navbar />
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
-          <div className="space-y-2">
-            <span className="text-[11px] font-mono tracking-widest text-[#EF592A] uppercase font-bold">
-              STUDENT WORKSPACE
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-              Learning Dashboard.
-            </h1>
-            <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95]">
-              Real-time synchronization of your completed algorithmic walkthroughs and asymptotic trade-off studies.
-            </p>
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono tracking-widest text-[#EF592A] uppercase font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#28533D] dark:bg-[#6EE7B7]" aria-hidden="true" />
+                STUDENT WORKSPACE
+              </span>
+              <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-black tracking-tight leading-none">
+                Learning Dashboard.
+              </h1>
+              <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95] max-w-2xl">
+                Real-time profile management, verified competition milestones, earned credentials, and synchronized algorithm studies.
+              </p>
+            </div>
           </div>
 
           <ProgressDashboard />
