@@ -5,6 +5,8 @@ import ComplexityBox from '../../components/ComplexityBox';
 import VisualizerLayout from '../../components/VisualizerLayout';
 import SaveProgressButton from '../../components/SaveProgressButton';
 import InlineFeedback from '../components/InlineFeedback';
+import LabLearningShell from '../../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../components/education/ResultInterpreterBanner';
 import { HeapModel } from '../models/HeapModel';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
@@ -323,6 +325,7 @@ function siftUp(i):
       complexityBadge={`O(log n) ${heapType.toUpperCase()}-HEAP`}
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={<LabLearningShell labId="heap" />}
     >
       <div className="h-full flex flex-col space-y-4">
         {feedback.message && (
@@ -465,6 +468,28 @@ function siftUp(i):
             </div>
           </VisualizerCanvas>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel={`${heapType.toUpperCase()}-Heap State`}
+          idleMessage="Insert values or Extract Root to observe Sift-Up / Sift-Down swaps along the array and tree."
+          event={
+            feedback.message
+              ? {
+                  opType: feedback.type === 'warning' || feedback.type === 'error' ? 'conflict' : 'active',
+                  warning: feedback.type === 'warning',
+                  isError: feedback.type === 'error',
+                  message: `${feedback.message} (Root: ${metrics.rootValue ?? 'None'}, Invariant: ${metrics.isValid ? 'Valid' : 'Violated'})`,
+                }
+              : heapArray.length > 0
+              ? {
+                  opType: 'complete',
+                  isCompleted: metrics.isValid,
+                  message: `${heapType.toUpperCase()}-Heap root=${metrics.rootValue ?? 'None'} · size=${metrics.size} · height=${metrics.height}.`,
+                }
+              : null
+          }
+        />
       </div>
     </VisualizerLayout>
   );

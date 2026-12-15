@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import LabLearningShell from '../../education/LabLearningShell';
 
 const ARCHITECTURES = [
   {
@@ -157,6 +158,21 @@ export default function LabBrokersSection({ onEmitLog }) {
           </div>
         </div>
       </div>
+
+      <LabLearningShell
+        labId="redis"
+        showInterpreter
+        interpreterLabel="Broker Architecture vs Redis Scope"
+        idleMessage="Select an architecture above and send a sample event, or expand below for Redis caching vs Kafka logs."
+        event={
+          pulseCount > 0
+            ? {
+                opType: 'visit',
+                message: `Sent sample #${pulseCount} via ${activeArch.name} (${activeArch.retention}).`,
+              }
+            : null
+        }
+      />
     </section>
   );
 }

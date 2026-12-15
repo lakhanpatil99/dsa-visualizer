@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { createPaymentEventRecord } from '../../../../lib/kafka/kafkaSimulationEngine';
+import React, { useState, useRef, useEffect } from 'react';
+import { createPaymentEventRecord, routePartition } from '../../../../lib/kafka/kafkaSimulationEngine';
 
 const CUSTOMERS = ['Customer A', 'Customer B', 'Customer C', 'Customer D'];
 
@@ -17,16 +17,25 @@ export default function LabPaymentSection({ onEmitLog }) {
   const [duplicateBlockedCount, setDuplicateBlockedCount] = useState(0);
   const seqRef = useRef(1001);
   const offsetCountersRef = useRef([0, 0, 0]);
+  const seenCompletedRef = useRef(new Set());
+  const timersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
 
   const appendTransition = (payment, nextStatus, { isRetry = false } = {}) => {
     const pIdx = payment.partition;
     const offset = offsetCountersRef.current[pIdx];
     offsetCountersRef.current[pIdx] = offset + 1;
 
-    // Idempotency guard: if payment already reached PAYMENT_COMPLETED and isn't a refund
+    // Idempotency guard using synchronous Set ref so concurrent/batched timers never read stale state
     const terminalKey = `${payment.paymentId}:COMPLETED`;
     const isDuplicateCharge =
-      isRetry && nextStatus === 'PAYMENT_COMPLETED' && seenIds.includes(terminalKey);
+      isRetry && nextStatus === 'PAYMENT_COMPLETED' && seenCompletedRef.current.has(terminalKey);
 
     const record = createPaymentEventRecord({
       paymentId: payment.paymentId,
@@ -42,7 +51,8 @@ export default function LabPaymentSection({ onEmitLog }) {
     if (isDuplicateCharge) {
       setDuplicateBlockedCount((c) => c + 1);
     } else if (nextStatus === 'PAYMENT_COMPLETED') {
-      setSeenIds((prev) => [...prev, terminalKey]);
+      seenCompletedRef.current.add(terminalKey);
+      setSeenIds((prev) => (prev.includes(terminalKey) ? prev : [...prev, terminalKey]));
     }
 
     setPayments((prev) =>
@@ -86,16 +96,20 @@ export default function LabPaymentSection({ onEmitLog }) {
     const amounts = [499, 799, 299, 1499];
     const amountInr = amounts[num % amounts.length];
 
+    // Resolve partition first so initial offset reads & increments the same partition counter
+    const routing = routePartition({ key: paymentId, partitionCount: 3 });
+    const assignedOffset = offsetCountersRef.current[routing.partition];
+    offsetCountersRef.current[routing.partition] = assignedOffset + 1;
+
     const initialEvt = createPaymentEventRecord({
       paymentId,
       customerName,
       amountInr,
       status: 'PAYMENT_INITIATED',
       partitionCount: 3,
-      partitionOffset: offsetCountersRef.current[num % 3],
+      partitionOffset: assignedOffset,
       seq: num,
     });
-    offsetCountersRef.current[initialEvt.partition] += 1;
 
     const newItem = {
       paymentId,
@@ -122,22 +136,23 @@ export default function LabPaymentSection({ onEmitLog }) {
       });
     }
 
-    // Progress through simulated pipeline stages
-    window.setTimeout(() => {
+    // Progress through simulated pipeline stages with tracked cleanup timers
+    const authTimer = window.setTimeout(() => {
       appendTransition(newItem, 'PAYMENT_AUTHORIZED');
     }, 320);
-
-    window.setTimeout(() => {
+    const finalTimer = window.setTimeout(() => {
       appendTransition(
         newItem,
         forceFail ? 'PAYMENT_FAILED' : 'PAYMENT_COMPLETED'
       );
     }, 680);
+    timersRef.current.push(authTimer, finalTimer);
   };
 
   const handleBatch = (count) => {
     for (let i = 0; i < count; i += 1) {
-      window.setTimeout(() => triggerSinglePayment({ forceFail: false }), i * 45);
+      const batchTimer = window.setTimeout(() => triggerSinglePayment({ forceFail: false }), i * 45);
+      timersRef.current.push(batchTimer);
     }
   };
 
@@ -147,8 +162,7 @@ export default function LabPaymentSection({ onEmitLog }) {
       triggerSinglePayment({ forceFail: false });
       return;
     }
-    const wasCompleted = target.status === 'PAYMENT_COMPLETED';
-    appendTransition(target, 'PAYMENT_COMPLETED', { isRetry: wasCompleted || true });
+    appendTransition(target, 'PAYMENT_COMPLETED', { isRetry: true });
   };
 
   const handleRefundLatest = () => {
@@ -158,6 +172,9 @@ export default function LabPaymentSection({ onEmitLog }) {
   };
 
   const handleReset = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    seenCompletedRef.current.clear();
     setPayments([]);
     setSeenIds([]);
     setDuplicateBlockedCount(0);

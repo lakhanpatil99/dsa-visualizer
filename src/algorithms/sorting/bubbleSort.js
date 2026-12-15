@@ -17,8 +17,9 @@ export const bubbleSort = async (array, callback, speed = 1) => {
         // Swap elements
         [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
         swapped = true;
+        step++;
         if (callback) {
-          await callback([...arr], j, j + 1, -1, step + 1, true);
+          await callback([...arr], j, j + 1, -1, step, true);
         }
       }
       
@@ -34,8 +35,9 @@ export const bubbleSort = async (array, callback, speed = 1) => {
   }
   
   // Final callback to clear highlighting
+  step++;
   if (callback) {
-    await callback([...arr], -1, -1, -1, step + 1);
+    await callback([...arr], -1, -1, -1, step, false);
   }
   return arr;
 };

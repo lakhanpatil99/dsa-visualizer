@@ -4,6 +4,8 @@ import PseudocodePanel from '../components/PseudocodePanel';
 import ComplexityBox from '../components/ComplexityBox';
 import VisualizerLayout from '../components/VisualizerLayout';
 import SaveProgressButton from '../components/SaveProgressButton';
+import LabLearningShell from '../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../audio';
 import { BinarySearchTree, bstPseudocode, bstComplexity } from '../algorithms/trees/bst';
@@ -300,6 +302,12 @@ const TreeVisualizer = () => {
       complexityBadge="O(h) = O(log n)"
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={
+        <LabLearningShell
+          labId="trees"
+          topicId="bst"
+        />
+      }
     >
       <div className="h-full flex flex-col space-y-4">
         <div className="flex-1">
@@ -339,6 +347,21 @@ const TreeVisualizer = () => {
             </div>
           </div>
         )}
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel="BST & Traversal Interpreter"
+          idleMessage="Insert nodes or run a traversal routine to inspect tree visitation order."
+          event={
+            traversalResult.length > 0
+              ? {
+                  opType: isTraversing ? 'visit' : 'complete',
+                  isCompleted: !isTraversing,
+                  message: `${selectedTraversal.toUpperCase()} order: ${traversalResult.join(' → ')}`,
+                }
+              : null
+          }
+        />
       </div>
     </VisualizerLayout>
   );

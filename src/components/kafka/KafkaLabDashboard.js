@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { LAB_SECTIONS } from '../../../lib/kafka/kafkaCatalog';
+import { resolveKafkaLabParam } from '../../../lib/navigation/deepLink';
 import {
   DEFAULT_KAFKA_CONFIG,
   createInitialStudioState,
@@ -12,6 +14,7 @@ import KafkaArchitectureCanvas from './KafkaArchitectureCanvas';
 import KafkaConfigurationPanel from './KafkaConfigurationPanel';
 import EventStreamInspector from './EventStreamInspector';
 import LearningPanel from './LearningPanel';
+import ResultInterpreterBanner from '../education/ResultInterpreterBanner';
 import LabThroughputSection from './labs/LabThroughputSection';
 import LabPartitionsSection from './labs/LabPartitionsSection';
 import LabPaymentSection from './labs/LabPaymentSection';
@@ -22,7 +25,10 @@ import LabOffsetsSection from './labs/LabOffsetsSection';
 import LabRetryDlqSection from './labs/LabRetryDlqSection';
 import LabRealWorldSection from './labs/LabRealWorldSection';
 
+const VALID_KAFKA_SECTION_IDS = LAB_SECTIONS.map((s) => s.id);
+
 export default function KafkaLabDashboard() {
+  const router = useRouter();
   const [activeSection, setActiveSection] = useState('studio');
   const [config, setConfig] = useState({ ...DEFAULT_KAFKA_CONFIG });
   const [studioState, setStudioState] = useState(() =>
@@ -33,6 +39,29 @@ export default function KafkaLabDashboard() {
   const [streamPaused, setStreamPaused] = useState(false);
   const [externalLogs, setExternalLogs] = useState([]);
   const [mobileConfigOpen, setMobileConfigOpen] = useState(false);
+
+  // Sync ?lab= deep link with active Kafka section (mount, refresh, browser back/forward)
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (!router.query.lab) {
+      setActiveSection('studio');
+      return;
+    }
+    const resolved = resolveKafkaLabParam(router.query.lab, VALID_KAFKA_SECTION_IDS, 'studio');
+    setActiveSection((prev) => (prev === resolved ? prev : resolved));
+  }, [router.isReady, router.query.lab]);
+
+  const selectSection = useCallback(
+    (sectionId) => {
+      const resolved = resolveKafkaLabParam(sectionId, VALID_KAFKA_SECTION_IDS, 'studio');
+      setActiveSection(resolved);
+      if (router.isReady) {
+        const nextQuery = resolved === 'studio' ? {} : { ...router.query, lab: resolved };
+        router.push({ pathname: router.pathname, query: nextQuery }, undefined, { shallow: true });
+      }
+    },
+    [router]
+  );
 
   // Sync configuration edits cleanly into the Studio topology
   const handleConfigChange = useCallback((nextConfig) => {
@@ -175,7 +204,7 @@ export default function KafkaLabDashboard() {
             <button
               key={sec.id}
               type="button"
-              onClick={() => setActiveSection(sec.id)}
+              onClick={() => selectSection(sec.id)}
               aria-current={isSelected ? 'page' : undefined}
               className={`shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-mono font-bold whitespace-nowrap border transition-all ${
                 isSelected
@@ -266,6 +295,28 @@ export default function KafkaLabDashboard() {
       {activeSection === 'lab-10' && (
         <KafkaConfigurationPanel config={config} onChangeConfig={handleConfigChange} />
       )}
+
+      {/* Read-Only Event Interpreter Banner */}
+      <ResultInterpreterBanner
+        compact
+        topicLabel="Latest Kafka Stream Event"
+        idleMessage="Produce or trigger an event above to trace partition routing, offset assignment, and consumer commit state."
+        event={
+          combinedLogs && combinedLogs.length > 0
+            ? {
+                opType:
+                  combinedLogs[0].status === 'COMMITTED' || combinedLogs[0].status === 'PROCESSED'
+                    ? 'committed'
+                    : combinedLogs[0].status === 'DLQ' || combinedLogs[0].status === 'FAILED'
+                    ? 'dlq'
+                    : 'active',
+                isCompleted:
+                  combinedLogs[0].status === 'COMMITTED' || combinedLogs[0].status === 'PROCESSED',
+                message: `${combinedLogs[0].eventId} · Topic "${combinedLogs[0].topic}" · Partition P${combinedLogs[0].partition} · Offset ${combinedLogs[0].offset} · Key=${combinedLogs[0].key ?? 'null'} -> ${combinedLogs[0].status}`,
+              }
+            : null
+        }
+      />
 
       {/* Guided Learning Companion (Adapts per active section) */}
       <LearningPanel activeSectionId={activeSection} />

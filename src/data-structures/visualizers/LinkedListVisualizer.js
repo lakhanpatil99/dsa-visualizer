@@ -5,6 +5,8 @@ import ComplexityBox from '../../components/ComplexityBox';
 import VisualizerLayout from '../../components/VisualizerLayout';
 import SaveProgressButton from '../../components/SaveProgressButton';
 import InlineFeedback from '../components/InlineFeedback';
+import LabLearningShell from '../../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../components/education/ResultInterpreterBanner';
 import { LinkedListModel } from '../models/LinkedListModel';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
@@ -344,6 +346,7 @@ function deleteHead():
       complexityBadge={`O(1) ${listType.toUpperCase()}`}
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={<LabLearningShell labId="linked-list" topicId={listType} />}
     >
       <div className="h-full flex flex-col space-y-4">
         {feedback.message && (
@@ -454,6 +457,28 @@ function deleteHead():
             </div>
           </VisualizerCanvas>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel={`${listType.toUpperCase()} Linked List`}
+          idleMessage="Switch topology variants or insert/delete head/tail nodes to trace pointer updates."
+          event={
+            feedback.message
+              ? {
+                  opType: isTraversing ? 'visit' : feedback.type === 'warning' || feedback.type === 'error' ? 'conflict' : 'active',
+                  warning: feedback.type === 'warning',
+                  isError: feedback.type === 'error',
+                  message: `${feedback.message} (Nodes: ${nodes.length}, HEAD: ${metrics.headValue ?? 'NULL'}, TAIL: ${metrics.tailValue ?? 'NULL'})`,
+                }
+              : nodes.length > 0
+              ? {
+                  opType: 'complete',
+                  isCompleted: true,
+                  message: `${nodes.length} node(s) linked · HEAD=${metrics.headValue ?? 'NULL'} · TAIL=${metrics.tailValue ?? 'NULL'}.`,
+                }
+              : null
+          }
+        />
       </div>
     </VisualizerLayout>
   );

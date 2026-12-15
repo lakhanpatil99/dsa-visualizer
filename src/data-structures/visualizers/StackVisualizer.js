@@ -5,6 +5,8 @@ import ComplexityBox from '../../components/ComplexityBox';
 import VisualizerLayout from '../../components/VisualizerLayout';
 import SaveProgressButton from '../../components/SaveProgressButton';
 import InlineFeedback from '../components/InlineFeedback';
+import LabLearningShell from '../../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../components/education/ResultInterpreterBanner';
 import { StackModel } from '../models/StackModel';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
@@ -273,6 +275,7 @@ function peek():
       complexityBadge="O(1) LIFO"
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={<LabLearningShell labId="stack" />}
     >
       <div className="h-full flex flex-col space-y-4">
         {feedback.message && (
@@ -373,6 +376,28 @@ function peek():
             </div>
           </VisualizerCanvas>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel="Stack (LIFO) State"
+          idleMessage="Use Push, Pop, or Peek to modify or inspect exclusively the TOP element."
+          event={
+            feedback.message
+              ? {
+                  opType: feedback.type === 'warning' || feedback.type === 'error' ? 'conflict' : 'active',
+                  isError: feedback.type === 'error',
+                  warning: feedback.type === 'warning',
+                  message: `${feedback.message} (Occupancy ${items.length}/8)`,
+                }
+              : items.length > 0
+              ? {
+                  opType: 'complete',
+                  isCompleted: true,
+                  message: `TOP slot holds ${items[topIndex]} (${items.length}/8 slots occupied).`,
+                }
+              : null
+          }
+        />
       </div>
     </VisualizerLayout>
   );

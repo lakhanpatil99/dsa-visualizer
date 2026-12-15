@@ -1,9 +1,16 @@
 export const countingSort = async (array, callback, speed = 1) => {
   const arr = [...array];
   const n = arr.length;
-  if (n <= 1) return arr;
-
   let step = 0;
+
+  if (n <= 1) {
+    step++;
+    if (callback) {
+      await callback([...arr], -1, -1, -1, step, false);
+    }
+    return arr;
+  }
+
   const max = Math.max(...arr);
   const min = Math.min(...arr);
   const range = max - min + 1;
@@ -35,7 +42,7 @@ export const countingSort = async (array, callback, speed = 1) => {
     count[val - min]--;
     step++;
     if (callback) {
-      await callback([...output], outIdx, i, -1, step, true);
+      await callback([...output], outIdx, -1, -1, step, true);
     }
     if (speed > 0) {
       await new Promise(resolve => setTimeout(resolve, 600 / speed));
@@ -47,8 +54,9 @@ export const countingSort = async (array, callback, speed = 1) => {
     arr[i] = output[i];
   }
 
+  step++;
   if (callback) {
-    await callback([...arr], -1, -1, -1, step + 1);
+    await callback([...arr], -1, -1, -1, step, false);
   }
   return arr;
 };

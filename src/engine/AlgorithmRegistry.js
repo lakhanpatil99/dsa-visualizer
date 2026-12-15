@@ -501,23 +501,6 @@ function partition(arr, low, high):
       reportMatch(i - j + 1)
       j = pi[j - 1]`
   },
-  {
-    id: 'rabin_karp',
-    name: 'Rabin-Karp Rolling Hash',
-    category: ALGORITHM_CATEGORIES.STRINGS,
-    difficulty: 'Intermediate',
-    timeComplexity: { best: 'O(n + m)', average: 'O(n + m)', worst: 'O(n · m)' },
-    spaceComplexity: 'O(1)',
-    route: '/strings?algo=rabin_karp',
-    description: 'Uses rolling polynomial hash function to filter candidate substring positions in O(1) expected time.',
-    pseudocode: `function rabinKarp(text, pattern, prime, base):
-  pHash = hash(pattern)
-  tHash = hash(text[0..m])
-  for i from 0 to n - m:
-    if pHash == tHash and text[i..i+m] == pattern:
-      reportMatch(i)
-    tHash = rollHash(tHash, text[i], text[i + m])`
-  },
 
   // --- BACKTRACKING ---
   {
@@ -538,26 +521,6 @@ function partition(arr, low, high):
       if solveNQueens(board, col + 1):
         return true
       board[row][col] = 0 // backtrack
-  return false`
-  },
-  {
-    id: 'sudoku',
-    name: 'Sudoku Solver',
-    category: ALGORITHM_CATEGORIES.BACKTRACKING,
-    difficulty: 'Intermediate',
-    timeComplexity: { best: 'O(1)', average: 'O(9^(empty cells))', worst: 'O(9^81)' },
-    spaceComplexity: 'O(81)',
-    route: '/backtracking?algo=sudoku',
-    description: 'Solves 9x9 puzzles by recursively placing digits 1-9 in empty cells and pruning whenever row, column, or 3x3 box constraints fail.',
-    pseudocode: `function solveSudoku(grid):
-  empty = findEmptyCell(grid)
-  if not empty: return true
-  row, col = empty
-  for num from 1 to 9:
-    if isValid(grid, row, col, num):
-      grid[row][col] = num
-      if solveSudoku(grid): return true
-      grid[row][col] = 0 // backtrack
   return false`
   },
 

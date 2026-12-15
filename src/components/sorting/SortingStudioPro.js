@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback, useContext } from 'react';
+import { useRouter } from 'next/router';
 import SaveProgressButton from '../SaveProgressButton';
+import LabLearningShell from '../education/LabLearningShell';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
+import { resolveSortingAlgoParam } from '../../../lib/navigation/deepLink';
 import {
   SORTING_CATALOG,
   DEFAULT_STUDIO_ARRAY,
@@ -34,6 +37,7 @@ const SPEEDS = [
 ];
 
 export default function SortingStudioPro() {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
 
   const [selectedAlgoId, setSelectedAlgoId] = useState('bubble');
@@ -72,6 +76,28 @@ export default function SortingStudioPro() {
   const currentFrame = frames[safeFrameIdx] || frames[0];
   const isCompleted = safeFrameIdx === totalFrames - 1 && totalFrames > 1;
   const isPaused = !isPlaying && safeFrameIdx > 0 && !isCompleted;
+
+  // Sync URL ?algo= parameter on mount & browser back/forward
+  useEffect(() => {
+    if (!router.isReady || !router.query.algo) return;
+    const resolved = resolveSortingAlgoParam(router.query.algo, 'bubble');
+    setSelectedAlgoId((prev) => (prev === resolved ? prev : resolved));
+  }, [router.isReady, router.query.algo]);
+
+  const selectAlgorithm = useCallback(
+    (nextId) => {
+      const resolved = resolveSortingAlgoParam(nextId, 'bubble');
+      setSelectedAlgoId(resolved);
+      if (router.isReady) {
+        router.push(
+          { pathname: router.pathname, query: { ...router.query, algo: resolved } },
+          undefined,
+          { shallow: true }
+        );
+      }
+    },
+    [router]
+  );
 
   // Reset frame pointer whenever dataset or algorithm switches
   useEffect(() => {
@@ -287,7 +313,7 @@ export default function SortingStudioPro() {
               <button
                 key={algo.id}
                 type="button"
-                onClick={() => setSelectedAlgoId(algo.id)}
+                onClick={() => selectAlgorithm(algo.id)}
                 className={`shrink-0 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 ${
                   active
                     ? 'border-[#EF592A] bg-[#EF592A] text-white shadow-sm'
@@ -786,7 +812,7 @@ export default function SortingStudioPro() {
                         <button
                           key={b.id}
                           type="button"
-                          onClick={() => setSelectedAlgoId(b.id)}
+                          onClick={() => selectAlgorithm(b.id)}
                           className={`w-full text-left rounded-xl border p-2.5 transition-all ${
                             isCurrAlgo
                               ? 'border-[#EF592A] bg-[#EF592A]/10'
@@ -815,6 +841,24 @@ export default function SortingStudioPro() {
             </div>
           </aside>
         )}
+      </div>
+
+      {/* Non-Invasive Educational Companion Panel */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+        <LabLearningShell
+          labId="sorting"
+          topicId={selectedAlgoId}
+          showInterpreter
+          interpreterLabel={`${activeMeta.name} Step Interpreter`}
+          event={{
+            opType: currentFrame?.opType,
+            actionText: currentFrame?.actionText,
+            sortedness: currentFrame?.sortedness,
+            isCompleted,
+            isRunning: isPlaying,
+            isPaused,
+          }}
+        />
       </div>
     </div>
   );

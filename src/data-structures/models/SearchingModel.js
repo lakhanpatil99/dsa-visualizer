@@ -152,48 +152,93 @@ export class SearchingModel {
     const t = Number(target);
     const trace = [];
 
+    if (Number.isNaN(t)) {
+      return { success: false, error: 'INVALID_INPUT', message: 'Target must be numeric.', trace: [] };
+    }
+
     if (!this.isSorted()) {
       return { success: false, error: 'UNSORTED_ARRAY', message: 'Jump Search requires sorted array.', trace: [] };
     }
 
     const n = this.array.length;
-    const step = Math.floor(Math.sqrt(n));
+    if (n === 0) {
+      trace.push({
+        step: 1,
+        type: 'NOT_FOUND',
+        index: -1,
+        target: t,
+        comparisons: 0,
+        isMatch: false,
+        explanation: `Array is empty; target ${t} not found.`
+      });
+      return { success: true, found: false, index: -1, comparisons: 0, trace };
+    }
+
+    const jumpSize = Math.max(1, Math.floor(Math.sqrt(n)));
+    let step = jumpSize;
     let prev = 0;
     let comparisons = 0;
     let stepNum = 1;
 
     while (this.array[Math.min(step, n) - 1] < t) {
       comparisons++;
+      const blockEnd = Math.min(step, n) - 1;
       trace.push({
         step: stepNum++,
         type: 'JUMP',
-        index: Math.min(step, n) - 1,
-        range: [prev, Math.min(step, n) - 1],
+        index: blockEnd,
+        range: [prev, blockEnd],
+        currentValue: this.array[blockEnd],
         target: t,
         comparisons,
-        explanation: `Block [${prev}..${Math.min(step, n) - 1}] end element (${this.array[Math.min(step, n) - 1]}) < ${t}. Jumping forward by block size √n = ${step}.`
+        isMatch: false,
+        explanation: `Block [${prev}..${blockEnd}] end element (${this.array[blockEnd]}) < ${t}. Jumping forward by block size √n = ${jumpSize}.`
       });
       prev = step;
+      step += jumpSize;
       if (prev >= n) {
+        trace.push({
+          step: stepNum,
+          type: 'NOT_FOUND',
+          index: -1,
+          target: t,
+          comparisons,
+          isMatch: false,
+          explanation: `Target ${t} exceeds maximum element in array. Not found.`
+        });
         return { success: true, found: false, index: -1, comparisons, trace };
       }
     }
 
     // Linear scan in identified block
-    while (this.array[prev] < t) {
+    const blockLimit = Math.min(step, n);
+    while (prev < blockLimit && this.array[prev] < t) {
       comparisons++;
       trace.push({
         step: stepNum++,
         type: 'BLOCK_SCAN',
         index: prev,
+        range: [prev, blockLimit - 1],
+        currentValue: this.array[prev],
         target: t,
         comparisons,
+        isMatch: false,
         explanation: `Linear scanning inside target block at index [${prev}] (${this.array[prev]}): element < ${t}.`
       });
       prev++;
-      if (prev === Math.min(step, n)) {
-        return { success: true, found: false, index: -1, comparisons, trace };
-      }
+    }
+
+    if (prev >= blockLimit) {
+      trace.push({
+        step: stepNum,
+        type: 'NOT_FOUND',
+        index: -1,
+        target: t,
+        comparisons,
+        isMatch: false,
+        explanation: `Target ${t} was not found within block limit.`
+      });
+      return { success: true, found: false, index: -1, comparisons, trace };
     }
 
     comparisons++;
@@ -202,6 +247,7 @@ export class SearchingModel {
         step: stepNum++,
         type: 'FOUND',
         index: prev,
+        currentValue: this.array[prev],
         target: t,
         comparisons,
         isMatch: true,
@@ -210,6 +256,16 @@ export class SearchingModel {
       return { success: true, found: true, index: prev, comparisons, trace };
     }
 
+    trace.push({
+      step: stepNum,
+      type: 'NOT_FOUND',
+      index: -1,
+      currentValue: this.array[prev],
+      target: t,
+      comparisons,
+      isMatch: false,
+      explanation: `Target ${t} not found (element [${prev}] = ${this.array[prev]} > ${t}).`
+    });
     return { success: true, found: false, index: -1, comparisons, trace };
   }
 
@@ -217,8 +273,25 @@ export class SearchingModel {
     const t = Number(target);
     const trace = [];
 
+    if (Number.isNaN(t)) {
+      return { success: false, error: 'INVALID_INPUT', message: 'Target must be numeric.', trace: [] };
+    }
+
     if (!this.isSorted()) {
       return { success: false, error: 'UNSORTED_ARRAY', message: 'Interpolation Search requires sorted array.', trace: [] };
+    }
+
+    if (this.array.length === 0) {
+      trace.push({
+        step: 1,
+        type: 'NOT_FOUND',
+        index: -1,
+        target: t,
+        comparisons: 0,
+        isMatch: false,
+        explanation: `Array is empty; target ${t} not found.`
+      });
+      return { success: true, found: false, index: -1, comparisons: 0, trace };
     }
 
     let low = 0;
@@ -228,16 +301,31 @@ export class SearchingModel {
 
     while (low <= high && t >= this.array[low] && t <= this.array[high]) {
       comparisons++;
-      if (low === high) {
-        if (this.array[low] === t) {
-          trace.push({ step: stepNum++, type: 'FOUND', index: low, target: t, isMatch: true, explanation: `Target ${t} found at index [${low}].` });
+      if (low === high || this.array[low] === this.array[high]) {
+        const isMatch = this.array[low] === t;
+        trace.push({
+          step: stepNum++,
+          type: isMatch ? 'FOUND' : 'PROBE',
+          index: low,
+          range: [low, high],
+          currentValue: this.array[low],
+          target: t,
+          comparisons,
+          isMatch,
+          explanation: isMatch
+            ? `Target ${t} found at index [${low}].`
+            : `Uniform range [${low}..${high}] holds ${this.array[low]} ≠ ${t}.`
+        });
+        if (isMatch) {
           return { success: true, found: true, index: low, comparisons, trace };
         }
         break;
       }
 
-      // Interpolation probe formula
-      const pos = low + Math.floor(((t - this.array[low]) * (high - low)) / (this.array[high] - this.array[low]));
+      // Interpolation probe formula (denominator strictly > 0 because array[low] < array[high])
+      const denom = this.array[high] - this.array[low];
+      const rawPos = low + Math.floor(((t - this.array[low]) * (high - low)) / denom);
+      const pos = Math.max(low, Math.min(high, rawPos));
       const posVal = this.array[pos];
 
       trace.push({
@@ -261,6 +349,15 @@ export class SearchingModel {
       }
     }
 
+    trace.push({
+      step: stepNum,
+      type: 'NOT_FOUND',
+      index: -1,
+      target: t,
+      comparisons,
+      isMatch: false,
+      explanation: `Target ${t} outside current search bounds or not present.`
+    });
     return { success: true, found: false, index: -1, comparisons, trace };
   }
 }

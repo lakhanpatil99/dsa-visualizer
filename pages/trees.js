@@ -9,7 +9,7 @@ export default function TreesPage() {
     <ProtectedRoute>
       <Head>
         <title>Tree Algorithms - AlgoMania Visual Lab</title>
-        <meta name="description" content="Master Binary Search Trees, AVL balancing, and Inorder, Preorder, Postorder, and Level Order traversals interactively." />
+        <meta name="description" content="Master Binary Search Trees and Inorder, Preorder, Postorder, and Level Order traversals interactively." />
       </Head>
 
       <div className="min-h-screen flex flex-col bg-[#F8F5ED] dark:bg-[#1A1916]">

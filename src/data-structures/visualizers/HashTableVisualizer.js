@@ -5,6 +5,8 @@ import ComplexityBox from '../../components/ComplexityBox';
 import VisualizerLayout from '../../components/VisualizerLayout';
 import SaveProgressButton from '../../components/SaveProgressButton';
 import InlineFeedback from '../components/InlineFeedback';
+import LabLearningShell from '../../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../components/education/ResultInterpreterBanner';
 import { HashTableModel } from '../models/HashTableModel';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
@@ -347,6 +349,7 @@ function put(key, value):
       complexityBadge="O(1) LOOKUP"
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={<LabLearningShell labId="hash-table" />}
     >
       <div className="h-full flex flex-col space-y-4">
         {feedback.message && (
@@ -467,6 +470,26 @@ function put(key, value):
             </div>
           </VisualizerCanvas>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel="Hash Bucket Interpreter"
+          idleMessage="Insert, lookup, delete, or resize buckets to watch hashing & collision resolution in real time."
+          event={
+            feedback.message
+              ? {
+                  opType: feedback.type === 'warning' || feedback.type === 'error' ? 'conflict' : 'active',
+                  warning: feedback.type === 'warning',
+                  isError: feedback.type === 'error',
+                  message: `${feedback.message} (Load α=${metrics.loadFactor}, Collisions=${metrics.collisionCount}, Probes=${metrics.probeCount})`,
+                }
+              : {
+                  opType: 'complete',
+                  isCompleted: true,
+                  message: `${metrics.size} key-value pair(s) stored across ${metrics.capacity} buckets (Load Factor α=${metrics.loadFactor}).`,
+                }
+          }
+        />
       </div>
     </VisualizerLayout>
   );

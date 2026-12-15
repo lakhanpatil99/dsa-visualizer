@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef, useContext, useCallback } from 'react';
+import { useRouter } from 'next/router';
 import VisualizerCanvas from '../components/VisualizerCanvas';
 import PseudocodePanel from '../components/PseudocodePanel';
 import ComplexityBox from '../components/ComplexityBox';
 import VisualizerLayout from '../components/VisualizerLayout';
 import SaveProgressButton from '../components/SaveProgressButton';
+import LabLearningShell from '../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../audio';
+import { resolveGraphAlgoParam } from '../../lib/navigation/deepLink';
 
 import { Graph as BFSGraph, bfsPseudocode, bfsComplexity } from '../algorithms/graphs/bfs';
 import { Graph as DFSGraph, dfsPseudocode, dfsComplexity } from '../algorithms/graphs/dfs';
@@ -69,6 +73,7 @@ const NEGATIVE_EDGES = [
 ];
 
 const GraphVisualizer = () => {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
   const [selectedAlgorithm, setSelectedAlgorithm] = useState('dijkstra');
   const [isDirected, setIsDirected] = useState(false);
@@ -194,15 +199,36 @@ const GraphVisualizer = () => {
   const currentSpec = algorithmSpecs[selectedAlgorithm] || algorithmSpecs.dijkstra;
 
   // Auto-switch graph directed mode when appropriate for algorithm family
-  const handleAlgorithmChange = (algoKey) => {
-    pausePlayback();
+  const applyAlgorithmSelection = useCallback((algoKey) => {
     setSelectedAlgorithm(algoKey);
     if (algoKey === 'topological' || algoKey === 'bellman') {
       setIsDirected(true);
     } else if (algoKey === 'kruskal') {
       setIsDirected(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (!router.isReady || !router.query.algo) return;
+    const resolved = resolveGraphAlgoParam(router.query.algo, 'dijkstra');
+    if (resolved !== selectedAlgorithm) {
+      setIsPlaying(false);
+      applyAlgorithmSelection(resolved);
+    }
+  }, [router.isReady, router.query.algo, selectedAlgorithm, applyAlgorithmSelection]);
+
+  const handleAlgorithmChange = (algoKey) => {
+    pausePlayback();
+    const resolved = resolveGraphAlgoParam(algoKey, 'dijkstra');
+    applyAlgorithmSelection(resolved);
     handleReset();
+    if (router.isReady) {
+      router.push(
+        { pathname: router.pathname, query: { ...router.query, algo: resolved } },
+        undefined,
+        { shallow: true }
+      );
+    }
   };
 
   // Draw Graph on Canvas with HiDPI support and directional arrowheads
@@ -931,6 +957,12 @@ const GraphVisualizer = () => {
       complexityBadge={currentSpec.complexity?.time || 'O(V + E)'}
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={
+        <LabLearningShell
+          labId="graphs"
+          topicId={selectedAlgorithm}
+        />
+      }
     >
       <div className="h-full flex flex-col space-y-4">
         {/* Main Graph Canvas */}
@@ -1071,6 +1103,19 @@ const GraphVisualizer = () => {
             )}
           </div>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel={`${currentSpec.name} Trace`}
+          idleMessage="Click Run Simulation or Next to trace vertex visits and edge relaxations."
+          event={{
+            opType: trace.length > 0 && currentStep >= trace.length - 1 ? 'complete' : trace.length > 0 ? 'visit' : null,
+            message: statusMessage,
+            pathCost,
+            currentStep,
+            isCompleted: trace.length > 0 && currentStep >= trace.length - 1,
+          }}
+        />
       </div>
     </VisualizerLayout>
   );

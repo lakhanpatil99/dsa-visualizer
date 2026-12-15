@@ -101,7 +101,8 @@ export class SearchingAlgorithms {
     const n = this.array.length;
     if (n === 0) return this.searchHistory;
 
-    let step = Math.floor(Math.sqrt(n));
+    const jumpSize = Math.max(1, Math.floor(Math.sqrt(n)));
+    let step = jumpSize;
     let prev = 0;
     let historyStep = 1;
 
@@ -117,7 +118,7 @@ export class SearchingAlgorithms {
         message: `Jumped to block [${prev}...${Math.min(step, n) - 1}]. Element ${this.array[Math.min(step, n) - 1]} < ${target}`
       });
       prev = step;
-      step += Math.floor(Math.sqrt(n));
+      step += jumpSize;
       if (prev >= n) {
         this.searchHistory.push({
           step: historyStep,
@@ -131,7 +132,8 @@ export class SearchingAlgorithms {
     }
 
     // Linear scan within block
-    while (this.array[prev] < target) {
+    const blockLimit = Math.min(step, n);
+    while (prev < blockLimit && this.array[prev] < target) {
       this.searchHistory.push({
         step: historyStep++,
         type: 'jump',
@@ -141,7 +143,7 @@ export class SearchingAlgorithms {
         message: `Scanning inside block: index ${prev} (${this.array[prev]}) < ${target}`
       });
       prev++;
-      if (prev === Math.min(step, n)) {
+      if (prev === blockLimit) {
         this.searchHistory.push({
           step: historyStep,
           type: 'jump',
@@ -157,7 +159,7 @@ export class SearchingAlgorithms {
     this.searchHistory.push({
       step: historyStep,
       type: 'jump',
-      currentIndex: prev,
+      currentIndex: isMatch ? prev : -1,
       currentValue: this.array[prev],
       found: isMatch,
       message: isMatch ? `Target ${target} found at index ${prev}!` : `Target ${target} not found`
@@ -175,20 +177,23 @@ export class SearchingAlgorithms {
     let historyStep = 1;
 
     while (low <= high && target >= this.array[low] && target <= this.array[high]) {
-      if (low === high) {
+      if (low === high || this.array[low] === this.array[high]) {
         const isMatch = this.array[low] === target;
         this.searchHistory.push({
           step: historyStep,
           type: 'interpolation',
-          currentIndex: low,
+          currentIndex: isMatch ? low : -1,
+          currentValue: this.array[low],
           found: isMatch,
           message: isMatch ? `Found at index ${low}!` : `Target ${target} not found`
         });
         return this.searchHistory;
       }
 
-      // Probe position formula
-      const pos = low + Math.floor(((target - this.array[low]) * (high - low)) / (this.array[high] - this.array[low]));
+      // Probe position formula (denominator guaranteed > 0)
+      const denom = this.array[high] - this.array[low];
+      const rawPos = low + Math.floor(((target - this.array[low]) * (high - low)) / denom);
+      const pos = Math.max(low, Math.min(high, rawPos));
       const val = this.array[pos];
 
       this.searchHistory.push({
