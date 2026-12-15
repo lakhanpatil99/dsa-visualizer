@@ -11,10 +11,7 @@ import * as authService from '../lib/authService';
 export default function AccountSettings() {
   const { user, token, logout } = useAuth();
   const [displayName, setDisplayName] = useState(user?.displayName || user?.name || '');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
-  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
@@ -34,32 +31,6 @@ export default function AccountSettings() {
       setFeedback({ type: 'error', text: authService.getFriendlyAuthErrorMessage(err) });
     } finally {
       setIsUpdatingProfile(false);
-    }
-  };
-
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    if (newPassword.length < 6) {
-      setFeedback({ type: 'error', text: 'New password must be at least 6 characters.' });
-      return;
-    }
-    if (newPassword !== confirmNewPassword) {
-      setFeedback({ type: 'error', text: 'New passwords do not match.' });
-      return;
-    }
-
-    setIsUpdatingPassword(true);
-    setFeedback({ type: '', text: '' });
-
-    try {
-      await authService.updateCurrentUserPassword(newPassword);
-      setFeedback({ type: 'success', text: 'Password updated successfully!' });
-      setNewPassword('');
-      setConfirmNewPassword('');
-    } catch (err) {
-      setFeedback({ type: 'error', text: authService.getFriendlyAuthErrorMessage(err) });
-    } finally {
-      setIsUpdatingPassword(false);
     }
   };
 
@@ -153,48 +124,6 @@ export default function AccountSettings() {
                   </button>
                 </div>
               </div>
-            </form>
-          </div>
-
-          {/* Password Security Card */}
-          <div className="bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] rounded-2xl p-6 sm:p-8 shadow-2xs space-y-6">
-            <h2 className="text-lg font-black tracking-tight">Security Credentials</h2>
-
-            <form onSubmit={handleChangePassword} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1">
-                    New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Min 6 characters"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-mono outline-none focus:border-[#EF592A]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1">
-                    Confirm New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={confirmNewPassword}
-                    onChange={(e) => setConfirmNewPassword(e.target.value)}
-                    placeholder="Repeat password"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-mono outline-none focus:border-[#EF592A]"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isUpdatingPassword || !newPassword}
-                className="px-6 py-2.5 rounded-xl font-mono text-xs font-bold bg-[#24231F] dark:bg-[#FFFDF8] text-[#FFFDF8] dark:text-[#24231F] hover:bg-[#EF592A] dark:hover:bg-[#EF592A] dark:hover:text-[#FFFDF8] shadow-xs disabled:opacity-50"
-              >
-                {isUpdatingPassword ? 'Updating...' : 'Change Password'}
-              </button>
             </form>
           </div>
 
