@@ -1,20 +1,24 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import {
   MESSAGING_LABS,
   LAB_CATEGORIES,
   LAB_BY_ID,
 } from '../../../lib/messaging/messagingLabsCatalog';
+import { resolveMessagingLabParam } from '../../../lib/navigation/deepLink';
 import FundamentalsAndProducerLab from './labs/FundamentalsAndProducerLab';
 import KafkaArchitectureAndPartitionsLab from './labs/KafkaArchitectureAndPartitionsLab';
 import RabbitMqExchangesLab from './labs/RabbitMqExchangesLab';
 import AckRetryOrderingLabs from './labs/AckRetryOrderingLabs';
 import ThroughputBackpressureLabs from './labs/ThroughputBackpressureLabs';
 import LabLearningExperience from './LabLearningExperience';
+import ResultInterpreterBanner from '../education/ResultInterpreterBanner';
 
 const PROGRESS_STORAGE_KEY = 'algomania_messaging_lab_progress_v1';
 
 export default function MessageBrokerLabDashboard() {
+  const router = useRouter();
   const [selectedLabId, setSelectedLabId] = useState(null);
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,13 +98,45 @@ export default function MessageBrokerLabDashboard() {
     []
   );
 
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (!router.query.lab) {
+      setIsPlaying(false);
+      setAutoGenerate(false);
+      setSelectedLabId(null);
+      return;
+    }
+    const resolvedId = resolveMessagingLabParam(router.query.lab, MESSAGING_LABS);
+    if (resolvedId) {
+      setIsPlaying(false);
+      setAutoGenerate(false);
+      setSelectedLabId((prev) => (prev === resolvedId ? prev : resolvedId));
+    }
+  }, [router.isReady, router.query.lab]);
+
   const openLab = (labId) => {
     setIsPlaying(false);
     setAutoGenerate(false);
     setSelectedLabId(labId);
     markExplored(labId);
+    if (router.isReady) {
+      router.push(
+        { pathname: router.pathname, query: { ...router.query, lab: labId } },
+        undefined,
+        { shallow: true }
+      );
+    }
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const closeLab = () => {
+    setIsPlaying(false);
+    setAutoGenerate(false);
+    setSelectedLabId(null);
+    if (router.isReady) {
+      router.push({ pathname: router.pathname }, undefined, { shallow: true });
     }
   };
 
@@ -207,10 +243,7 @@ export default function MessageBrokerLabDashboard() {
             {activeLab ? (
               <button
                 type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setSelectedLabId(null);
-                }}
+                onClick={closeLab}
                 className="px-4 py-2.5 rounded-xl bg-[#24231F] dark:bg-[#EAE7DF] text-white dark:text-[#1C1B18] text-xs font-bold hover:opacity-90 transition-opacity"
               >
                 ← Back to 12-Lab Dashboard
@@ -361,6 +394,18 @@ export default function MessageBrokerLabDashboard() {
 
           {/* Interactive Simulator Component */}
           {renderLabWorkspace(activeLab)}
+
+          {/* Read-Only Contextual Pipeline Summary */}
+          <ResultInterpreterBanner
+            compact
+            topicLabel={`Lab ${String(activeLab.number).padStart(2, '0')} · ${activeLab.category}`}
+            event={{
+              opType: isPlaying ? 'visit' : 'complete',
+              isRunning: isPlaying,
+              isCompleted: !isPlaying,
+              message: `Flow: ${activeLab.pipelineDiagram} · Speed ${speed}x (Browser simulation — Queue Ack pops vs Kafka pull offsets retained).`,
+            }}
+          />
 
           {/* Structured 10-Section Learning Experience + Knowledge Check */}
           <LabLearningExperience lab={activeLab} onQuizMastered={markMastered} />

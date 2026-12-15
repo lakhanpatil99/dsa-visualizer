@@ -4,6 +4,8 @@ import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import ProtectedRoute from '../src/components/ProtectedRoute';
 import VisualizerCanvas from '../src/components/VisualizerCanvas';
+import LabLearningShell from '../src/components/education/LabLearningShell';
+import ResultInterpreterBanner from '../src/components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../context/ThemeContext';
 
 import { bubbleSort } from '../src/algorithms/sorting/bubbleSort';
@@ -50,6 +52,8 @@ export default function CompareAlgorithmsPage() {
     setIsRunning(true);
     setArrA([...inputArray]);
     setArrB([...inputArray]);
+    setStatsA({ comparisons: 0, swaps: 0, timeMs: 0 });
+    setStatsB({ comparisons: 0, swaps: 0, timeMs: 0 });
 
     let compsA = 0, swapsA = 0;
     let compsB = 0, swapsB = 0;
@@ -226,6 +230,29 @@ export default function CompareAlgorithmsPage() {
               </div>
             </div>
           </div>
+
+          <ResultInterpreterBanner
+            compact
+            topicLabel="Comparison Result"
+            idleMessage='Click "Start Dual" to compare operation counts (Comps & Swaps) on cloned arrays.'
+            event={
+              isRunning
+                ? {
+                    opType: 'compare',
+                    isRunning: true,
+                    message: `Running ${algorithms[algoA].name} vs ${algorithms[algoB].name} sequentially across animated frames...`,
+                  }
+                : statsA.comparisons > 0 || statsB.comparisons > 0
+                ? {
+                    opType: 'complete',
+                    isCompleted: true,
+                    message: `${algorithms[algoA].name} (${statsA.comparisons} comps, ${statsA.swaps} swaps/writes) vs ${algorithms[algoB].name} (${statsB.comparisons} comps, ${statsB.swaps} swaps/writes).`,
+                  }
+                : null
+            }
+          />
+
+          <LabLearningShell labId="compare" />
         </main>
 
         <Footer />

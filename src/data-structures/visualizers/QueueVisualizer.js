@@ -5,6 +5,8 @@ import ComplexityBox from '../../components/ComplexityBox';
 import VisualizerLayout from '../../components/VisualizerLayout';
 import SaveProgressButton from '../../components/SaveProgressButton';
 import InlineFeedback from '../components/InlineFeedback';
+import LabLearningShell from '../../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../components/education/ResultInterpreterBanner';
 import { QueueModel } from '../models/QueueModel';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
@@ -257,6 +259,7 @@ function dequeue():
       complexityBadge="O(1) FIFO"
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={<LabLearningShell labId="queue" />}
     >
       <div className="h-full flex flex-col space-y-4">
         {feedback.message && (
@@ -386,6 +389,28 @@ function dequeue():
             </div>
           </VisualizerCanvas>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel="Circular Queue State"
+          idleMessage="Enqueue at REAR or Dequeue from FRONT to watch pointers wrap around the 8-slot ring buffer."
+          event={
+            feedback.message
+              ? {
+                  opType: feedback.type === 'warning' || feedback.type === 'error' ? 'conflict' : 'active',
+                  warning: feedback.type === 'warning',
+                  isError: feedback.type === 'error',
+                  message: `${feedback.message} (Queued: ${orderedItems.length}/8)`,
+                }
+              : orderedItems.length > 0
+              ? {
+                  opType: 'complete',
+                  isCompleted: true,
+                  message: `FRONT=${orderedItems[0]} · REAR=${orderedItems[orderedItems.length - 1]} (${orderedItems.length}/8 queued cleanly in O(1)).`,
+                }
+              : null
+          }
+        />
       </div>
     </VisualizerLayout>
   );

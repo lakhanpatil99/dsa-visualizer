@@ -1,5 +1,6 @@
 import React, { useState, useContext } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import ProtectedRoute from '../src/components/ProtectedRoute';
@@ -7,13 +8,19 @@ import VisualizerCanvas from '../src/components/VisualizerCanvas';
 import ComplexityBox from '../src/components/ComplexityBox';
 import PseudocodePanel from '../src/components/PseudocodePanel';
 import VisualizerLayout from '../src/components/VisualizerLayout';
+import LabLearningShell from '../src/components/education/LabLearningShell';
+import ResultInterpreterBanner from '../src/components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../context/ThemeContext';
+import { normalizeQueryValue } from '../lib/navigation/deepLink';
 
 import { solveNQueens, nQueensComplexity } from '../src/algorithms/backtracking/nQueens';
 import { dispatchAudio, AudioEventTypes } from '../src/audio';
 
 export default function BacktrackingPage() {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
+  const requestedAlgo = router.isReady ? normalizeQueryValue(router.query.algo) : '';
+  const showUnavailableNotice = Boolean(requestedAlgo && requestedAlgo !== 'n_queens');
   const [boardSize, setBoardSize] = useState(4);
   const [simulation, setSimulation] = useState(() => solveNQueens(4));
   const [stepIdx, setStepIdx] = useState(0);
@@ -142,8 +149,21 @@ export default function BacktrackingPage() {
             complexityBadge="O(N!)"
             leftSidebar={renderLeftSidebar()}
             rightSidebar={renderRightSidebar()}
+            learningCompanion={
+              <LabLearningShell
+                labId="backtracking"
+                topicId="nqueens"
+              />
+            }
           >
             <div className="h-full flex flex-col space-y-4">
+              {showUnavailableNotice && (
+                <div className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700 text-xs font-mono text-amber-900 dark:text-amber-200">
+                  {requestedAlgo === 'sudoku'
+                    ? 'Sudoku Solver visualizer is not yet implemented — displaying N-Queens Solver.'
+                    : `Algorithm "${requestedAlgo}" is not available on this page — displaying N-Queens Solver.`}
+                </div>
+              )}
               <div className="flex-1">
                 <VisualizerCanvas
                   width={900}
@@ -204,6 +224,20 @@ export default function BacktrackingPage() {
                   </div>
                 </div>
               </div>
+
+              <ResultInterpreterBanner
+                compact
+                topicLabel="Recursion & Pruning Interpreter"
+                idleMessage="Click Step to observe queen placement checks, diagonal conflict pruning, and backtracking."
+                event={
+                  currentStep
+                    ? {
+                        opType: currentStep.type,
+                        message: currentStep.message,
+                      }
+                    : null
+                }
+              />
             </div>
           </VisualizerLayout>
         </main>

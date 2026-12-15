@@ -1,33 +1,33 @@
 export const mergeSort = async (array, callback, speed = 1) => {
   const arr = [...array];
-  let step = 0;
-  await mergeSortHelper(arr, 0, arr.length - 1, callback, speed, step);
+  const state = { step: 0 };
+  await mergeSortHelper(arr, 0, arr.length - 1, callback, speed, state);
   // Final callback to clear highlighting
-  if (callback) await callback([...arr], -1, -1, -1, step + 1, false);
+  state.step++;
+  if (callback) await callback([...arr], -1, -1, -1, state.step, false);
   return arr;
 };
 
-const mergeSortHelper = async (arr, left, right, callback, speed, step) => {
+const mergeSortHelper = async (arr, left, right, callback, speed, state) => {
   if (left < right) {
-    step++;
     const mid = Math.floor((left + right) / 2);
     
-    await mergeSortHelper(arr, left, mid, callback, speed, step);
-    await mergeSortHelper(arr, mid + 1, right, callback, speed, step);
+    await mergeSortHelper(arr, left, mid, callback, speed, state);
+    await mergeSortHelper(arr, mid + 1, right, callback, speed, state);
     
-    await merge(arr, left, mid, right, callback, speed, step);
+    await merge(arr, left, mid, right, callback, speed, state);
   }
 };
 
-const merge = async (arr, left, mid, right, callback, speed, step) => {
+const merge = async (arr, left, mid, right, callback, speed, state) => {
   const leftArray = arr.slice(left, mid + 1);
   const rightArray = arr.slice(mid + 1, right + 1);
   
   let i = 0, j = 0, k = left;
   
   while (i < leftArray.length && j < rightArray.length) {
-    step++;
-    if (callback) await callback([...arr], k, k, -1, step, false);
+    state.step++;
+    if (callback) await callback([...arr], left + i, mid + 1 + j, -1, state.step, false);
     
     if (leftArray[i] <= rightArray[j]) {
       arr[k] = leftArray[i];
@@ -37,28 +37,35 @@ const merge = async (arr, left, mid, right, callback, speed, step) => {
       j++;
     }
     
-    if (callback) await callback([...arr], k, k, -1, step + 1, true);
+    state.step++;
+    if (callback) await callback([...arr], k, -1, -1, state.step, true);
     k++;
     
-    await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    if (speed > 0) {
+      await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    }
   }
   
   while (i < leftArray.length) {
-    step++;
     arr[k] = leftArray[i];
-    if (callback) await callback([...arr], k, k, -1, step, false);
+    state.step++;
+    if (callback) await callback([...arr], k, -1, -1, state.step, true);
     i++;
     k++;
-    await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    if (speed > 0) {
+      await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    }
   }
   
   while (j < rightArray.length) {
-    step++;
     arr[k] = rightArray[j];
-    if (callback) await callback([...arr], k, k, -1, step, false);
+    state.step++;
+    if (callback) await callback([...arr], k, -1, -1, state.step, true);
     j++;
     k++;
-    await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    if (speed > 0) {
+      await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    }
   }
 };
 

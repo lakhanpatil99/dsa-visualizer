@@ -8,32 +8,36 @@ export const shellSort = async (array, callback, speed = 1) => {
       const temp = arr[i];
       let j = i;
 
-      step++;
-      if (callback) {
-        await callback([...arr], i, j - gap, -1, step, false);
-      }
-
-      while (j >= gap && arr[j - gap] > temp) {
-        arr[j] = arr[j - gap];
+      while (j >= gap) {
         step++;
         if (callback) {
-          await callback([...arr], j, j - gap, -1, step, true);
+          await callback([...arr], j, j - gap, -1, step, false);
         }
-        j -= gap;
-        if (speed > 0) {
-          await new Promise(resolve => setTimeout(resolve, 600 / speed));
+        if (arr[j - gap] > temp) {
+          arr[j] = arr[j - gap];
+          step++;
+          if (callback) {
+            await callback([...arr], j, j - gap, -1, step, true);
+          }
+          j -= gap;
+          if (speed > 0) {
+            await new Promise(resolve => setTimeout(resolve, 600 / speed));
+          }
+        } else {
+          break;
         }
       }
       arr[j] = temp;
       step++;
       if (callback) {
-        await callback([...arr], j, -1, -1, step, false);
+        await callback([...arr], j, -1, -1, step, true);
       }
     }
   }
 
+  step++;
   if (callback) {
-    await callback([...arr], -1, -1, -1, step + 1);
+    await callback([...arr], -1, -1, -1, step, false);
   }
   return arr;
 };

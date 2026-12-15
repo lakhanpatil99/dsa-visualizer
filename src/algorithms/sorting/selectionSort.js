@@ -14,8 +14,9 @@ export const selectionSort = async (array, callback, speed = 1) => {
 
       if (arr[j] < arr[minIdx]) {
         minIdx = j;
+        step++;
         if (callback) {
-          await callback([...arr], minIdx, j, -1, step, false);
+          await callback([...arr], -1, -1, minIdx, step, false);
         }
       }
 
@@ -33,8 +34,9 @@ export const selectionSort = async (array, callback, speed = 1) => {
     }
   }
 
+  step++;
   if (callback) {
-    await callback([...arr], -1, -1, -1, step + 1);
+    await callback([...arr], -1, -1, -1, step, false);
   }
   return arr;
 };

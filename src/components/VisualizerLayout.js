@@ -10,6 +10,7 @@ export default function VisualizerLayout({
   leftSidebar,
   rightSidebar,
   bottomControls,
+  learningCompanion = null,
   children
 }) {
   const { isDarkMode } = useContext(DarkModeContext);
@@ -158,6 +159,13 @@ export default function VisualizerLayout({
           </aside>
         )}
       </div>
+
+      {/* Optional Non-Invasive Learning Companion */}
+      {learningCompanion && (
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-6">
+          {learningCompanion}
+        </div>
+      )}
     </div>
   );
 }

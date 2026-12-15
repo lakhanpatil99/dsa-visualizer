@@ -80,11 +80,31 @@ export default function LearningPanel({ activeSectionId }) {
 
       {/* Optional Advanced Internals */}
       {showTechnical && (
-        <div className="p-4 rounded-xl bg-[#E4E9DD]/55 dark:bg-[#28382F]/60 border border-[#28533D]/25 text-xs sm:text-sm text-[#24231F] dark:text-[#EAE7DF] leading-relaxed animate-fadeIn motion-reduce:animate-none">
-          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#28533D] dark:text-[#88C49F] block mb-1">
-            Architecture Internals
-          </span>
-          {guide.technicalDetails}
+        <div className="p-4 rounded-xl bg-[#E4E9DD]/55 dark:bg-[#28382F]/60 border border-[#28533D]/25 text-xs sm:text-sm text-[#24231F] dark:text-[#EAE7DF] leading-relaxed animate-fadeIn motion-reduce:animate-none space-y-2.5">
+          <div>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#28533D] dark:text-[#88C49F] block mb-1">
+              Architecture Internals
+            </span>
+            {guide.technicalDetails}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-[#28533D]/15 text-[11px] font-mono">
+            <div className="p-2 rounded-lg bg-[#FFFDF8]/75 dark:bg-[#1C1B18]/75">
+              <strong className="text-[#EF592A] block">Zero-Copy (`sendfile`)</strong>
+              <span>OS streams page-cache bytes straight to NIC socket, skipping user-space copies.</span>
+            </div>
+            <div className="p-2 rounded-lg bg-[#FFFDF8]/75 dark:bg-[#1C1B18]/75">
+              <strong className="text-[#28533D] dark:text-[#88C49F] block">Sequential Disk I/O</strong>
+              <span>Append-only partition segments avoid slow random disk seeks &amp; pair with OS cache.</span>
+            </div>
+            <div className="p-2 rounded-lg bg-[#FFFDF8]/75 dark:bg-[#1C1B18]/75">
+              <strong className="text-[#EF592A] block">Retention vs Compaction</strong>
+              <span>Delete segments by `retention.ms`/`bytes` or retain latest value per key (`compact`).</span>
+            </div>
+            <div className="p-2 rounded-lg bg-[#FFFDF8]/75 dark:bg-[#1C1B18]/75">
+              <strong className="text-[#28533D] dark:text-[#88C49F] block">Browser Simulation</strong>
+              <span>Deterministic educational model; no live external Kafka broker or Zookeeper/KRaft runs.</span>
+            </div>
+          </div>
         </div>
       )}
 

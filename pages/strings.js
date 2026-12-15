@@ -1,5 +1,6 @@
 import React, { useState, useContext } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import ProtectedRoute from '../src/components/ProtectedRoute';
@@ -7,13 +8,19 @@ import VisualizerCanvas from '../src/components/VisualizerCanvas';
 import ComplexityBox from '../src/components/ComplexityBox';
 import PseudocodePanel from '../src/components/PseudocodePanel';
 import VisualizerLayout from '../src/components/VisualizerLayout';
+import LabLearningShell from '../src/components/education/LabLearningShell';
+import ResultInterpreterBanner from '../src/components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../context/ThemeContext';
+import { normalizeQueryValue } from '../lib/navigation/deepLink';
 
 import { kmpSearch, computePiTable, kmpComplexity } from '../src/algorithms/strings/kmp';
 import { dispatchAudio, AudioEventTypes } from '../src/audio';
 
 export default function StringsPage() {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
+  const requestedAlgo = router.isReady ? normalizeQueryValue(router.query.algo) : '';
+  const showUnavailableNotice = Boolean(requestedAlgo && requestedAlgo !== 'kmp');
   const [text, setText] = useState('ABABDABACDABABCABAB');
   const [pattern, setPattern] = useState('ABABCABAB');
   const [kmpResult, setKmpResult] = useState(() => kmpSearch('ABABDABACDABABCABAB', 'ABABCABAB'));
@@ -157,8 +164,21 @@ export default function StringsPage() {
             complexityBadge="O(n + m)"
             leftSidebar={renderLeftSidebar()}
             rightSidebar={renderRightSidebar()}
+            learningCompanion={
+              <LabLearningShell
+                labId="strings"
+                topicId="kmp"
+              />
+            }
           >
             <div className="h-full flex flex-col space-y-4">
+              {showUnavailableNotice && (
+                <div className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700 text-xs font-mono text-amber-900 dark:text-amber-200">
+                  {requestedAlgo === 'rabin_karp'
+                    ? 'Rabin-Karp Rolling Hash visualizer is not yet implemented — displaying Knuth-Morris-Pratt (KMP).'
+                    : `Algorithm "${requestedAlgo}" is not available on this page — displaying Knuth-Morris-Pratt (KMP).`}
+                </div>
+              )}
               <div className="flex-1">
                 <VisualizerCanvas
                   width={900}
@@ -246,6 +266,21 @@ export default function StringsPage() {
                   </div>
                 </div>
               </div>
+
+              <ResultInterpreterBanner
+                compact
+                topicLabel="KMP Pointer Trace"
+                idleMessage="Step through character alignments to watch the π fallback table avoid backtracking."
+                event={
+                  currentStep
+                    ? {
+                        opType: kmpResult.matches.includes(currentStep.textIdx) ? 'found' : 'probe',
+                        isMatch: kmpResult.matches.includes(currentStep.textIdx),
+                        message: currentStep.message,
+                      }
+                    : null
+                }
+              />
             </div>
           </VisualizerLayout>
         </main>

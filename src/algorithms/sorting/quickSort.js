@@ -1,43 +1,47 @@
 export const quickSort = async (array, callback, speed = 1) => {
   const arr = [...array];
-  let step = 0;
-  await quickSortHelper(arr, 0, arr.length - 1, callback, speed, step);
+  const state = { step: 0 };
+  await quickSortHelper(arr, 0, arr.length - 1, callback, speed, state);
   // Final callback to clear highlighting
-  if (callback) await callback([...arr], -1, -1, -1, step + 1, false);
+  state.step++;
+  if (callback) await callback([...arr], -1, -1, -1, state.step, false);
   return arr;
 };
 
-const quickSortHelper = async (arr, low, high, callback, speed, step) => {
+const quickSortHelper = async (arr, low, high, callback, speed, state) => {
   if (low < high) {
-    step++;
-    const pi = await partition(arr, low, high, callback, speed, step);
-    await quickSortHelper(arr, low, pi - 1, callback, speed, step);
-    await quickSortHelper(arr, pi + 1, high, callback, speed, step);
+    const pi = await partition(arr, low, high, callback, speed, state);
+    await quickSortHelper(arr, low, pi - 1, callback, speed, state);
+    await quickSortHelper(arr, pi + 1, high, callback, speed, state);
   }
 };
 
-const partition = async (arr, low, high, callback, speed, step) => {
+const partition = async (arr, low, high, callback, speed, state) => {
   const pivot = arr[high];
-  step++;
-  if (callback) await callback([...arr], -1, -1, high, step, false);
+  state.step++;
+  if (callback) await callback([...arr], -1, -1, high, state.step, false);
   
   let i = low - 1;
   
   for (let j = low; j < high; j++) {
-    step++;
-    if (callback) await callback([...arr], j, -1, high, step, false);
+    state.step++;
+    if (callback) await callback([...arr], j, high, high, state.step, false);
     
     if (arr[j] < pivot) {
       i++;
       [arr[i], arr[j]] = [arr[j], arr[i]];
-      if (callback) await callback([...arr], j, -1, high, step + 1, true);
+      state.step++;
+      if (callback) await callback([...arr], i, j, high, state.step, true);
     }
     
-    await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    if (speed > 0) {
+      await new Promise(resolve => setTimeout(resolve, 1000 / speed));
+    }
   }
   
   [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
-  if (callback) await callback([...arr], -1, -1, high, step + 1, true);
+  state.step++;
+  if (callback) await callback([...arr], i + 1, high, i + 1, state.step, true);
   
   return i + 1;
 };

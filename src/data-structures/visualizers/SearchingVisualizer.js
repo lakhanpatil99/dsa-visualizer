@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useContext } from 'react';
+import { useRouter } from 'next/router';
 import VisualizerCanvas from '../../components/VisualizerCanvas';
 import PseudocodePanel from '../../components/PseudocodePanel';
 import ComplexityBox from '../../components/ComplexityBox';
 import VisualizerLayout from '../../components/VisualizerLayout';
 import SaveProgressButton from '../../components/SaveProgressButton';
 import InlineFeedback from '../components/InlineFeedback';
+import LabLearningShell from '../../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../components/education/ResultInterpreterBanner';
 import { SearchingModel } from '../models/SearchingModel';
 import { DarkModeContext } from '../../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../../audio';
+import { resolveSearchingAlgoParam } from '../../../lib/navigation/deepLink';
 
 export default function SearchingVisualizer() {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
   const [model] = useState(() => new SearchingModel([8, 15, 23, 34, 42, 56, 67, 78, 89, 95]));
   const [array, setArray] = useState([]);
@@ -24,12 +29,31 @@ export default function SearchingVisualizer() {
     setArray(model.getArray());
   }, [model]);
 
+  useEffect(() => {
+    if (!router.isReady || !router.query.algo) return;
+    const resolved = resolveSearchingAlgoParam(router.query.algo, 'binary');
+    if (resolved !== algorithm) {
+      setAlgorithm(resolved);
+      setTrace([]);
+      setCurrentStepIdx(0);
+      setIsPlaying(false);
+    }
+  }, [router.isReady, router.query.algo, algorithm]);
+
   const handleAlgorithmChange = (algo) => {
-    setAlgorithm(algo);
+    const resolved = resolveSearchingAlgoParam(algo, 'binary');
+    setAlgorithm(resolved);
     setTrace([]);
     setCurrentStepIdx(0);
     setIsPlaying(false);
     dispatchAudio(AudioEventTypes.UI_TOGGLE);
+    if (router.isReady) {
+      router.push(
+        { pathname: router.pathname, query: { ...router.query, algo: resolved } },
+        undefined,
+        { shallow: true }
+      );
+    }
   };
 
   const handleStartSearch = () => {
@@ -319,9 +343,23 @@ export default function SearchingVisualizer() {
       title="Searching Algorithms Laboratory"
       subtitle="Examine asymptotic search speed, boundary convergence, jump steps, and interpolation probes"
       category="Memory Structures"
-      complexityBadge={`O(${algorithm === 'linear' ? 'n' : algorithm === 'jump' ? '√n' : 'log n'})`}
+      complexityBadge={
+        algorithm === 'linear'
+          ? 'O(n)'
+          : algorithm === 'jump'
+          ? 'O(√n)'
+          : algorithm === 'interpolation'
+          ? 'Avg O(log log n) · Worst O(n)'
+          : 'O(log n)'
+      }
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
+      learningCompanion={
+        <LabLearningShell
+          labId="searching"
+          topicId={algorithm}
+        />
+      }
     >
       <div className="h-full flex flex-col space-y-4">
         {feedback.message && (
@@ -412,6 +450,13 @@ export default function SearchingVisualizer() {
             </div>
           </VisualizerCanvas>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel={`${algorithm.toUpperCase()} Search Interpreter`}
+          idleMessage='Click "Compute Search Trace" to inspect how pointers narrow the search interval.'
+          event={currentStep}
+        />
       </div>
     </VisualizerLayout>
   );

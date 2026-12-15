@@ -8,17 +8,24 @@ export const heapSort = async (array, callback, speed = 1) => {
     const left = 2 * i + 1;
     const right = 2 * i + 2;
 
-    step++;
-    if (callback) {
-      await callback([...arr], i, left < size ? left : -1, largest, step, false);
+    if (left < size) {
+      step++;
+      if (callback) {
+        await callback([...arr], left, largest, i, step, false);
+      }
+      if (arr[left] > arr[largest]) {
+        largest = left;
+      }
     }
 
-    if (left < size && arr[left] > arr[largest]) {
-      largest = left;
-    }
-
-    if (right < size && arr[right] > arr[largest]) {
-      largest = right;
+    if (right < size) {
+      step++;
+      if (callback) {
+        await callback([...arr], right, largest, i, step, false);
+      }
+      if (arr[right] > arr[largest]) {
+        largest = right;
+      }
     }
 
     if (largest !== i) {
@@ -52,8 +59,9 @@ export const heapSort = async (array, callback, speed = 1) => {
     await heapify(i, 0);
   }
 
+  step++;
   if (callback) {
-    await callback([...arr], -1, -1, -1, step + 1);
+    await callback([...arr], -1, -1, -1, step, false);
   }
   return arr;
 };

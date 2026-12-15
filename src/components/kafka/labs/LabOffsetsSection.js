@@ -52,7 +52,7 @@ export default function LabOffsetsSection({ onEmitLog }) {
         offset: evt.offset,
         key: semantics,
         payload: evt.payload,
-        status: commitMode === 'auto' ? 'COMMITTED' : 'STORED',
+        status: (commitMode === 'auto' || semantics === 'at_most_once') ? 'COMMITTED' : 'STORED',
         timestamp: new Date().toISOString(),
         lifecycle: [
           {

@@ -7,6 +7,8 @@ import VisualizerCanvas from '../../src/components/VisualizerCanvas';
 import ComplexityBox from '../../src/components/ComplexityBox';
 import PseudocodePanel from '../../src/components/PseudocodePanel';
 import VisualizerLayout from '../../src/components/VisualizerLayout';
+import LabLearningShell from '../../src/components/education/LabLearningShell';
+import ResultInterpreterBanner from '../../src/components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../../context/ThemeContext';
 import { WeightedGraph } from '../../src/algorithms/graphs/dijkstra';
 import { aStarSearch, aStarComplexity } from '../../src/algorithms/graphs/astar';
@@ -255,6 +257,7 @@ h(n) = euclidean distance to goal`}
             complexityBadge="O((V + E) log V)"
             leftSidebar={renderLeftSidebar()}
             rightSidebar={renderRightSidebar()}
+            learningCompanion={<LabLearningShell labId="routelab" />}
           >
             <div className="h-full flex flex-col space-y-4">
               <div className="flex-1">
@@ -294,6 +297,21 @@ h(n) = euclidean distance to goal`}
                   </div>
                 </div>
               )}
+
+              <ResultInterpreterBanner
+                compact
+                topicLabel="Route Optimization Summary"
+                idleMessage="Pick Starting Hub and Destination Hub to compare Dijkstra and A* routes."
+                event={
+                  dijkstraResult
+                    ? {
+                        opType: 'complete',
+                        isCompleted: true,
+                        message: `Shortest corridor ${source} → ${destination}: ${dijkstraResult.distance} km across ${dijkstraResult.path.length} hubs (Dijkstra ${dijkstraResult.distance} km vs A* ${aStarResult?.distance ?? dijkstraResult.distance} km).`,
+                      }
+                    : null
+                }
+              />
             </div>
           </VisualizerLayout>
         </main>

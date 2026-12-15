@@ -1,5 +1,6 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import ProtectedRoute from '../src/components/ProtectedRoute';
@@ -7,7 +8,10 @@ import VisualizerCanvas from '../src/components/VisualizerCanvas';
 import ComplexityBox from '../src/components/ComplexityBox';
 import PseudocodePanel from '../src/components/PseudocodePanel';
 import VisualizerLayout from '../src/components/VisualizerLayout';
+import LabLearningShell from '../src/components/education/LabLearningShell';
+import ResultInterpreterBanner from '../src/components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../context/ThemeContext';
+import { resolveDpTabParam } from '../lib/navigation/deepLink';
 
 import { solve01Knapsack, knapsackComplexity } from '../src/algorithms/dynamicProgramming/knapsack';
 import { solveCoinChange, coinChangeComplexity } from '../src/algorithms/dynamicProgramming/coinChange';
@@ -15,8 +19,27 @@ import { solveLCS, lcsComplexity } from '../src/algorithms/dynamicProgramming/lc
 import { dispatchAudio, AudioEventTypes } from '../src/audio';
 
 export default function DynamicProgrammingPage() {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
   const [activeTab, setActiveTab] = useState('knapsack'); // 'knapsack' | 'coin' | 'lcs'
+
+  useEffect(() => {
+    if (!router.isReady || !router.query.algo) return;
+    const resolved = resolveDpTabParam(router.query.algo, 'knapsack');
+    setActiveTab((prev) => (prev === resolved ? prev : resolved));
+  }, [router.isReady, router.query.algo]);
+
+  const handleTabSelect = (nextTab) => {
+    const resolved = resolveDpTabParam(nextTab, 'knapsack');
+    setActiveTab(resolved);
+    if (router.isReady) {
+      router.push(
+        { pathname: router.pathname, query: { ...router.query, algo: resolved === 'coin' ? 'coin_change' : resolved } },
+        undefined,
+        { shallow: true }
+      );
+    }
+  };
 
   // Knapsack state
   const [capacity, setCapacity] = useState(7);
@@ -65,7 +88,7 @@ export default function DynamicProgrammingPage() {
         <div className="grid grid-cols-3 gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('knapsack')}
+            onClick={() => handleTabSelect('knapsack')}
             className={`px-2 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
               activeTab === 'knapsack'
                 ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -76,7 +99,7 @@ export default function DynamicProgrammingPage() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('coin')}
+            onClick={() => handleTabSelect('coin')}
             className={`px-2 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
               activeTab === 'coin'
                 ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -87,7 +110,7 @@ export default function DynamicProgrammingPage() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('lcs')}
+            onClick={() => handleTabSelect('lcs')}
             className={`px-2 py-2 rounded-xl text-xs font-mono font-bold transition-all ${
               activeTab === 'lcs'
                 ? 'bg-[#EF592A] text-[#FFFDF8]'
@@ -239,6 +262,12 @@ else:
             complexityBadge={activeTab === 'knapsack' ? 'O(N · W)' : activeTab === 'coin' ? 'O(N · A)' : 'O(M · N)'}
             leftSidebar={renderLeftSidebar()}
             rightSidebar={renderRightSidebar()}
+            learningCompanion={
+              <LabLearningShell
+                labId="dp"
+                topicId={activeTab}
+              />
+            }
           >
             <div className="h-full flex flex-col space-y-4">
               <div className="flex-1">
@@ -381,6 +410,21 @@ else:
                   </div>
                 )}
               </div>
+
+              <ResultInterpreterBanner
+                compact
+                topicLabel="DP Transition Summary"
+                event={{
+                  opType: 'complete',
+                  isCompleted: true,
+                  message:
+                    activeTab === 'knapsack'
+                      ? `Optimal 0/1 Knapsack value ${knapResult.maxValue} at capacity ${capacity} using ${knapResult.selectedItems.length} item(s).`
+                      : activeTab === 'coin'
+                      ? `Minimum coins to reach ${amount}: ${coinResult.minCoins}.`
+                      : `Longest Common Subsequence length ${lcsResult.length} (${lcsResult.sequence || 'Ø'}).`,
+                }}
+              />
             </div>
           </VisualizerLayout>
         </main>

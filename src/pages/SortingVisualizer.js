@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
+import { useRouter } from 'next/router';
 import Controls from '../components/Controls';
 import VisualizerCanvas from '../components/VisualizerCanvas';
 import PseudocodePanel from '../components/PseudocodePanel';
 import ComplexityBox from '../components/ComplexityBox';
 import VisualizerLayout from '../components/VisualizerLayout';
 import SaveProgressButton from '../components/SaveProgressButton';
+import LabLearningShell from '../components/education/LabLearningShell';
+import ResultInterpreterBanner from '../components/education/ResultInterpreterBanner';
 import { DarkModeContext } from '../../context/ThemeContext';
 import { dispatchAudio, AudioEventTypes } from '../audio';
+import { resolveSortingAlgoParam } from '../../lib/navigation/deepLink';
 
 import { bubbleSort, bubbleSortPseudocode, bubbleSortComplexity } from '../algorithms/sorting/bubbleSort';
 import { selectionSort, selectionSortPseudocode, selectionSortComplexity } from '../algorithms/sorting/selectionSort';
@@ -21,6 +25,7 @@ import { shellSort, shellSortPseudocode, shellSortComplexity } from '../algorith
 const DEFAULT_SORTING_ARRAY = [52, 28, 84, 38, 76, 16, 92, 44, 68, 20, 60, 32, 72, 12];
 
 const SortingVisualizer = () => {
+  const router = useRouter();
   const { isDarkMode } = useContext(DarkModeContext);
   const [array, setArray] = useState(DEFAULT_SORTING_ARRAY);
   const [originalArray, setOriginalArray] = useState(DEFAULT_SORTING_ARRAY);
@@ -106,6 +111,28 @@ const SortingVisualizer = () => {
   }, []);
 
   useEffect(() => {
+    if (!router.isReady || !router.query.algo) return;
+    const resolved = resolveSortingAlgoParam(router.query.algo, 'bubble');
+    if (resolved !== selectedAlgorithm) {
+      isRunningRef.current = false;
+      isPausedRef.current = false;
+      setSelectedAlgorithm(resolved);
+    }
+  }, [router.isReady, router.query.algo]);
+
+  const handleAlgorithmSelect = (nextAlgo) => {
+    const resolved = resolveSortingAlgoParam(nextAlgo, 'bubble');
+    setSelectedAlgorithm(resolved);
+    if (router.isReady) {
+      router.push(
+        { pathname: router.pathname, query: { ...router.query, algo: resolved } },
+        undefined,
+        { shallow: true }
+      );
+    }
+  };
+
+  useEffect(() => {
     handleReset();
   }, [selectedAlgorithm]);
 
@@ -150,11 +177,14 @@ const SortingVisualizer = () => {
     isRunningRef.current = true;
     isPausedRef.current = false;
     setIsCompleted(false);
+    setCurrentStep(0);
+    setTotalSteps(0);
     setComparisons(0);
     setSwaps(0);
 
     let localComparisons = 0;
     let localSwaps = 0;
+    let localStep = 0;
 
     const callback = async (arrSnapshot, currIdx, compIdx, pivIdx, step, isSwap) => {
       if (!isRunningRef.current) {
@@ -166,6 +196,7 @@ const SortingVisualizer = () => {
       setCurrentIndex(currIdx);
       setComparingIndex(compIdx);
       setPivotIndex(pivIdx);
+      localStep = step;
       setCurrentStep(step);
 
       if (isSwap) {
@@ -173,13 +204,13 @@ const SortingVisualizer = () => {
         setSwaps(localSwaps);
         const val = arrSnapshot[currIdx] || 50;
         dispatchAudio(AudioEventTypes.SORT_SWAP, { valueRatio: val / 100 });
-      } else if (pivIdx !== -1 && (pivIdx === currIdx || pivIdx === compIdx)) {
-        dispatchAudio(AudioEventTypes.SORT_PIVOT);
       } else if (currIdx !== -1 && compIdx !== -1) {
         localComparisons++;
         setComparisons(localComparisons);
         const val = arrSnapshot[currIdx] || 50;
         dispatchAudio(AudioEventTypes.SORT_COMPARE, { valueRatio: val / 100 });
+      } else if (pivIdx !== -1) {
+        dispatchAudio(AudioEventTypes.SORT_PIVOT);
       }
 
       // Cooperative pause loop: suspend animation frame until resumed or stopped
@@ -199,7 +230,7 @@ const SortingVisualizer = () => {
       if (isRunningRef.current) {
         setArray(sortedResult);
         setIsCompleted(true);
-        setTotalSteps(currentStep);
+        setTotalSteps(localStep);
         setCurrentIndex(-1);
         setComparingIndex(-1);
         setPivotIndex(-1);
@@ -258,7 +289,7 @@ const SortingVisualizer = () => {
         </span>
         <select
           value={selectedAlgorithm}
-          onChange={(e) => setSelectedAlgorithm(e.target.value)}
+          onChange={(e) => handleAlgorithmSelect(e.target.value)}
           disabled={isRunning}
           aria-label="Select sorting algorithm"
           className={`w-full p-2.5 rounded-xl border text-sm font-semibold transition-all outline-none focus:border-[#EF592A] ${
@@ -368,6 +399,12 @@ const SortingVisualizer = () => {
       leftSidebar={renderLeftSidebar()}
       rightSidebar={renderRightSidebar()}
       bottomControls={renderBottomControls()}
+      learningCompanion={
+        <LabLearningShell
+          labId="sorting"
+          topicId={selectedAlgorithm}
+        />
+      }
     >
       <div className="h-full flex flex-col space-y-4">
         {/* Main Canvas Area */}
@@ -464,6 +501,30 @@ const SortingVisualizer = () => {
             </span>
           </div>
         </div>
+
+        <ResultInterpreterBanner
+          compact
+          topicLabel={`${currentAlgorithm.name} Execution`}
+          idleMessage={`Press Play to trace how ${currentAlgorithm.name} compares and orders elements.`}
+          event={
+            isCompleted || isRunning || isPaused || currentStep > 0
+              ? {
+                  opType: isCompleted ? 'complete' : isRunning ? 'compare' : 'paused',
+                  comparisons,
+                  swaps,
+                  currentStep,
+                  isCompleted,
+                  isRunning,
+                  isPaused,
+                  message: isCompleted
+                    ? `${currentAlgorithm.name} completed sorting in ${comparisons} comparisons and ${swaps} swaps/writes.`
+                    : isPaused
+                    ? `Paused at step ${currentStep} (${comparisons} comparisons, ${swaps} swaps/writes).`
+                    : `${currentAlgorithm.name} is inspecting index ${currentIndex >= 0 ? currentIndex : 0}.`,
+                }
+              : null
+          }
+        />
       </div>
     </VisualizerLayout>
   );
