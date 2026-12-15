@@ -116,33 +116,37 @@ export default function AchievementBadgesSection({
   };
 
   return (
-    <section className="p-5 sm:p-6 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] space-y-4">
+    <section className="p-4 sm:p-6 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] shadow-2xs space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
+        <div className="space-y-0.5">
           <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#EF592A]">
-            Achievements & Milestones
+            Achievements &amp; Milestones
           </p>
-          <h2 className="text-base sm:text-lg font-black tracking-tight text-[#24231F] dark:text-[#FFFDF8]">
-            Unlocked Learner Badges ({unlockedCount}/{badges.length})
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-[#24231F] dark:text-[#FFFDF8]">
+              Unlocked Learner Badges ({unlockedCount}/{badges.length})
+            </h2>
+          </div>
         </div>
         <Link
           href="/certificates"
-          className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#28533D] dark:text-[#6EE7B7] hover:underline"
+          className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-xs font-mono font-bold text-[#28533D] dark:text-[#6EE7B7] hover:border-[#28533D] transition-colors"
         >
           View Official Certificates →
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
         {badges.map((badge) => {
           const palette = getBadgeColors(badge.tone, badge.unlocked);
           return (
             <div
               key={badge.id}
-              className={`rounded-xl border p-3.5 flex flex-col items-start justify-between gap-2.5 transition-all ${palette.card}`}
+              className={`h-full rounded-xl border p-3 sm:p-4 flex flex-col items-start justify-between gap-3 transition-all duration-200 ${
+                badge.unlocked ? 'hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none' : ''
+              } ${palette.card}`}
             >
-              <div className="w-full flex items-center justify-between gap-2">
+              <div className="w-full flex items-start justify-between gap-1.5">
                 <img
                   src={badge.iconSrc}
                   alt={badge.title}
@@ -150,17 +154,17 @@ export default function AchievementBadgesSection({
                   height="48"
                   loading="lazy"
                   style={badge.unlocked ? undefined : { filter: 'grayscale(1) opacity(.45)' }}
-                  className="w-12 h-12 shrink-0 object-contain"
+                  className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 object-contain drop-shadow-2xs"
                 />
-                <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-white/70 dark:bg-black/25 ${palette.tag}`}>
+                <span className={`shrink-0 whitespace-nowrap text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/80 dark:bg-black/30 border border-black/5 dark:border-white/10 ${palette.tag}`}>
                   {badge.unlocked ? 'Unlocked' : 'Locked'}
                 </span>
               </div>
-              <div className="min-w-0 w-full">
+              <div className="min-w-0 w-full space-y-0.5">
                 <p className="text-xs font-black tracking-tight truncate text-[#24231F] dark:text-[#FFFDF8]">
                   {badge.title}
                 </p>
-                <p className="text-[10px] font-mono text-[#69665F] dark:text-[#A09D95] truncate mt-0.5">
+                <p className="text-[10px] font-mono text-[#69665F] dark:text-[#A09D95] truncate">
                   {badge.subtitle}
                 </p>
               </div>
