@@ -197,6 +197,103 @@ test('Dashboard UI components implement circular cropper, 2.4s smooth upload scr
   assert.match(dashboardCode, /Reset Password/);
   assert.match(dashboardCode, /Upload Photo/);
   assert.match(dashboardCode, /Verified Email/);
+  assert.match(dashboardCode, /algomania_dash_cache_v1:/);
+  assert.match(dashboardCode, /initialUidFetchedRef/);
+  assert.doesNotMatch(dashboardCode, /Synchronizing learner identity/);
   assert.match(pageCode, /<ProtectedRoute>/);
   assert.match(profileApiCode, /requireEmailVerified: true/);
+});
+
+test('ProgressService deduplicates concurrent reads and invalidates cache after saveProgress', async () => {
+  const { default: ProgressService } = await import('../src/services/progressService.js');
+  const originalFetch = globalThis.fetch;
+  let getCalls = 0;
+
+  try {
+    globalThis.fetch = async (url, init) => {
+      if (!init || init.method === 'GET') {
+        getCalls += 1;
+        await new Promise((r) => setTimeout(r, 15));
+        return {
+          ok: true,
+          async json() {
+            return {
+              success: true,
+              progress: [
+                { algorithmType: 'sorting', algorithmName: 'Bubble Sort', completionStatus: 'completed', timeSpent: 12 },
+              ],
+            };
+          },
+        };
+      }
+      return {
+        ok: true,
+        async json() {
+          return { success: true, progressId: 'p1', progress: {} };
+        },
+      };
+    };
+
+    const svc = new ProgressService('mock-token');
+    const [summary, listRes] = await Promise.all([
+      svc.getProgressSummary(),
+      svc.fetchProgress(),
+    ]);
+
+    assert.equal(getCalls, 1, 'Expected concurrent getProgressSummary + fetchProgress to issue 1 GET call');
+    assert.equal(summary.completed, 1);
+    assert.equal(listRes.progress.length, 1);
+
+    // Second read within 5s reuses cached response cleanly
+    await svc.fetchProgress();
+    assert.equal(getCalls, 1);
+
+    // Saving progress clears cache so next read fetches fresh state
+    await svc.saveProgress({ algorithmType: 'sorting', algorithmName: 'Merge Sort', completionStatus: 'completed' });
+    await svc.fetchProgress();
+    assert.equal(getCalls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Navbar Sign Out button, Dashboard responsive breakpoints, and 6 SVG badge icons pass UI invariants', () => {
+  const navbarCode = fs.readFileSync(path.join(ROOT, 'src', 'components', 'Navbar.js'), 'utf8');
+  const badgesCode = fs.readFileSync(
+    path.join(ROOT, 'src', 'components', 'dashboard', 'AchievementBadgesSection.js'),
+    'utf8'
+  );
+  const dashboardCode = fs.readFileSync(
+    path.join(ROOT, 'src', 'components', 'ProgressDashboard.js'),
+    'utf8'
+  );
+  const pageCode = fs.readFileSync(path.join(ROOT, 'pages', 'dashboard.js'), 'utf8');
+
+  // Desktop & Mobile Navbar Sign Out presentation + responsive drawer safety
+  assert.match(navbarCode, /aria-label="Sign out of your AlgoMania account"/);
+  assert.match(navbarCode, /onClick=\{logout\}/);
+  assert.match(navbarCode, /min-h-\[44px\].*Sign Out/s);
+  assert.match(navbarCode, /grid-cols-2 xs:grid-cols-4/);
+  assert.match(navbarCode, /max-h-\[calc\(100dvh-4\.25rem\)\]/);
+
+  // All 6 new SVG badge files & locked grayscale styling intact
+  for (const file of [
+    '/badges/01-verified-identity.svg',
+    '/badges/02-lab-explorer.svg',
+    '/badges/03-bronze-flame.svg',
+    '/badges/04-silver-contender.svg',
+    '/badges/05-gold-master.svg',
+    '/badges/06-certified-scholar.svg',
+  ]) {
+    assert.ok(badgesCode.includes(file), `Missing badge asset reference: ${file}`);
+  }
+  assert.match(badgesCode, /width="48"/);
+  assert.match(badgesCode, /height="48"/);
+  assert.match(badgesCode, /grayscale\(1\) opacity\(\.45\)/);
+
+  // Responsive overflow, tabular numerals, and reduced-motion discipline on Dashboard
+  assert.match(pageCode, /overflow-x-clip/);
+  assert.match(dashboardCode, /tabular-nums/);
+  assert.match(dashboardCode, /motion-reduce:transform-none/);
+  assert.match(dashboardCode, /grid-cols-2 sm:grid-cols-4 lg:grid-cols-2/);
 });
