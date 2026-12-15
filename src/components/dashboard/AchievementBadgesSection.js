@@ -22,11 +22,7 @@ export default function AchievementBadgesSection({
       subtitle: emailVerified ? 'Email confirmed' : 'Verification pending',
       unlocked: Boolean(emailVerified),
       tone: 'forest',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-        </svg>
-      ),
+      iconSrc: '/badges/01-verified-identity.svg',
     },
     {
       id: 'explorer',
@@ -34,11 +30,7 @@ export default function AchievementBadgesSection({
       subtitle: totalTracked > 0 ? `${totalTracked} algo tracked` : 'Track 1 walkthrough',
       unlocked: totalTracked >= 1,
       tone: 'orange',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
-      ),
+      iconSrc: '/badges/02-lab-explorer.svg',
     },
     {
       id: 'bronze-flame',
@@ -46,11 +38,7 @@ export default function AchievementBadgesSection({
       subtitle: solvedTotal >= 20 ? `${solvedTotal} challenges solved` : `${solvedTotal}/20 solved`,
       unlocked: solvedTotal >= 20,
       tone: 'bronze',
-      icon: (
-        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12.9 2.2c.4 2.4-.5 4.2-1.8 5.8-1.1 1.3-1.6 2.5-1.2 4 .2.7.7 1.3 1.4 1.6-.4-1.5.2-2.9 1.4-4 1.6-1.5 2.7-3.4 2.7-5.8 2.9 2.1 4.6 5.4 4.6 8.8 0 5-3.8 9.2-8.8 9.4C6.1 22.2 2 18.2 2 13.1c0-3.7 2.1-7.1 5.4-9.1.4 2.2 1.6 3.5 2.9 4.5.2-2.2 1.1-4.3 2.6-6.3z" />
-        </svg>
-      ),
+      iconSrc: '/badges/03-bronze-flame.svg',
     },
     {
       id: 'silver-tier',
@@ -58,11 +46,7 @@ export default function AchievementBadgesSection({
       subtitle: solvedTotal >= 100 ? '100+ verified solves' : `${solvedTotal}/100 solved`,
       unlocked: solvedTotal >= 100,
       tone: 'silver',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.1} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 15l-3.5 2 .9-3.9L6 10.3l4-.3L12 6.3l2 3.7 4 .3-3.4 2.8.9 3.9L12 15z" />
-        </svg>
-      ),
+      iconSrc: '/badges/04-silver-contender.svg',
     },
     {
       id: 'gold-tier',
@@ -70,11 +54,7 @@ export default function AchievementBadgesSection({
       subtitle: solvedTotal >= 200 ? '200+ arena master' : `${solvedTotal}/200 solved`,
       unlocked: solvedTotal >= 200,
       tone: 'gold',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.1} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm2 3h10" />
-        </svg>
-      ),
+      iconSrc: '/badges/05-gold-master.svg',
     },
     {
       id: 'certified',
@@ -87,11 +67,7 @@ export default function AchievementBadgesSection({
             : 'Earn a certificate',
       unlocked: certificatesCount > 0 || completedPlusMastered >= 3,
       tone: 'forest',
-      icon: (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.1} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m0-6l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-        </svg>
-      ),
+      iconSrc: '/badges/06-certified-scholar.svg',
     },
   ];
 
@@ -167,9 +143,15 @@ export default function AchievementBadgesSection({
               className={`rounded-xl border p-3.5 flex flex-col items-start justify-between gap-2.5 transition-all ${palette.card}`}
             >
               <div className="w-full flex items-center justify-between gap-2">
-                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${palette.icon}`}>
-                  {badge.icon}
-                </div>
+                <img
+                  src={badge.iconSrc}
+                  alt={badge.title}
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  style={badge.unlocked ? undefined : { filter: 'grayscale(1) opacity(.45)' }}
+                  className="w-12 h-12 shrink-0 object-contain"
+                />
                 <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-white/70 dark:bg-black/25 ${palette.tag}`}>
                   {badge.unlocked ? 'Unlocked' : 'Locked'}
                 </span>
