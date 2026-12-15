@@ -78,16 +78,29 @@ describe('Phase E — Complete Regression & Production Readiness Verification', 
       }
     }
 
-    // Disclosed Phase B Navbar exception modified ONLY 3 curriculum badge labels cleanly
-    const navbarDiff = execFileSync('git', ['diff', '--', 'src/components/Navbar.js'], {
+    // Verify Navbar.js source preserves the 3 Phase B curriculum badge updates and omits unsupported claims,
+    // independent of whether those updates are staged, committed, or uncommitted.
+    const navbarSource = fs.readFileSync(path.join(ROOT, 'src/components/Navbar.js'), 'utf8');
+    assert.match(
+      navbarSource,
+      /label:\s*'Tree Structures',\s*href:\s*'\/trees',\s*badge:\s*'BST & Traversals'/
+    );
+    assert.match(
+      navbarSource,
+      /label:\s*'String Matching',\s*href:\s*'\/strings',\s*badge:\s*'KMP Pattern Search'/
+    );
+    assert.match(
+      navbarSource,
+      /label:\s*'Backtracking Lab',\s*href:\s*'\/backtracking',\s*badge:\s*'N-Queens Solver'/
+    );
+    assert.doesNotMatch(navbarSource, /\b(AVL|Rabin-Karp|Sudoku)\b/);
+
+    // Ensure Navbar.js has no unexpected uncommitted modifications in the working tree
+    const navbarDiff = execFileSync('git', ['diff', 'HEAD', '--', 'src/components/Navbar.js'], {
       cwd: ROOT,
       encoding: 'utf8',
     });
-    const addedLines = navbarDiff
-      .split(/\r?\n/)
-      .filter((line) => line.startsWith('+') && !line.startsWith('+++'));
-    assert.equal(addedLines.length, 3, 'Navbar.js diff must strictly contain only the 3 disclosed badge label updates');
-    assert.ok(addedLines.every((l) => l.includes('badge:')));
+    assert.equal(navbarDiff.trim(), '', 'Navbar.js must remain unmodified in the working tree');
   });
 
   test('Every route in AlgorithmRegistry and GLOBAL_SEARCH_ITEMS resolves to a concrete Next.js page', () => {

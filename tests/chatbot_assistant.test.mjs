@@ -223,9 +223,19 @@ test('Global layout mount, brand constants, and zero-external-API invariants hol
   assert.match(assistantCode, /Escape/);
   assert.match(assistantCode, /sessionStorage/);
 
-  // Ensure zero external AI calls or API keys anywhere in chatbot modules
-  for (const code of [assistantCode, matcherCode, chatWindowCode]) {
-    assert.doesNotMatch(code, /openai|anthropic|generativelanguage|fetch\(/i);
+  const assistantClientCode = fs.readFileSync(
+    path.join(ROOT, 'lib', 'chatbot', 'assistantClient.js'),
+    'utf8'
+  );
+
+  assert.match(assistantClientCode, /\/api\/assistant\/chat/);
+
+  // Ensure zero direct external AI provider URLs or secret env keys anywhere in client chatbot modules
+  for (const code of [assistantCode, matcherCode, chatWindowCode, assistantClientCode]) {
+    assert.doesNotMatch(
+      code,
+      /api\.groq\.com|api\.openai\.com|anthropic|generativelanguage|GROQ_API_KEY|NEXT_PUBLIC_GROQ/i
+    );
   }
 });
 

@@ -3,6 +3,9 @@ import { useRouter } from 'next/router';
 import ChatLauncher from './ChatLauncher';
 import ChatWindow from './ChatWindow';
 import { matchIntent } from '../../../lib/chatbot/intentMatcher';
+import { SUPPORT_MAILTO } from '../../../lib/chatbot/faqData';
+import { shouldUseGroq } from '../../../lib/assistant/routeDecision';
+import { requestAssistantAiReply } from '../../../lib/chatbot/assistantClient';
 
 const STORAGE_KEY = 'algomania_assistant_state_v1';
 
@@ -17,12 +20,20 @@ export default function AlgoManiaAssistant() {
   const router = useRouter();
   const launcherRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const inFlightRef = useRef(false);
+  const requestAbortRef = useRef(null);
+  const requestGenerationRef = useRef(0);
+  const messagesRef = useRef([]);
 
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpenedOnce, setHasOpenedOnce] = useState(false);
   const [messages, setMessages] = useState([]);
   const [lastIntentId, setLastIntentId] = useState(null);
   const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   const pathname = router?.pathname || '/';
   const isHiddenRoute = HIDDEN_ROUTE_PREFIXES.some((prefix) =>
@@ -65,11 +76,17 @@ export default function AlgoManiaAssistant() {
     }
   }, [messages, lastIntentId, hasOpenedOnce]);
 
-  // Cleanup any pending typing indicator timeout on unmount
+  // Cleanup any pending typing timeout or in-flight AI request on unmount
   useEffect(() => {
     return () => {
+      requestGenerationRef.current += 1;
+      inFlightRef.current = false;
       if (typingTimerRef.current) {
         window.clearTimeout(typingTimerRef.current);
+      }
+      if (requestAbortRef.current) {
+        requestAbortRef.current.abort();
+        requestAbortRef.current = null;
       }
     };
   }, []);
@@ -106,10 +123,17 @@ export default function AlgoManiaAssistant() {
   }, [isOpen, handleClose]);
 
   const handleResetToWelcome = useCallback(() => {
+    requestGenerationRef.current += 1;
+    inFlightRef.current = false;
     if (typingTimerRef.current) {
       window.clearTimeout(typingTimerRef.current);
       typingTimerRef.current = null;
     }
+    if (requestAbortRef.current) {
+      requestAbortRef.current.abort();
+      requestAbortRef.current = null;
+    }
+    messagesRef.current = [];
     setIsTyping(false);
     setMessages([]);
     setLastIntentId(null);
@@ -125,11 +149,24 @@ export default function AlgoManiaAssistant() {
   const handleSendMessage = useCallback(
     (rawText) => {
       const text = typeof rawText === 'string' ? rawText.trim() : '';
-      if (!text) return;
+      if (!text || inFlightRef.current) return;
 
       if (typingTimerRef.current) {
         window.clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
       }
+      if (requestAbortRef.current) {
+        requestAbortRef.current.abort();
+        requestAbortRef.current = null;
+      }
+
+      const generation = ++requestGenerationRef.current;
+      inFlightRef.current = true;
+
+      const priorHistory = messagesRef.current.slice(-6);
+      const lastAssistantMsg = [...priorHistory]
+        .reverse()
+        .find((m) => m?.sender === 'assistant');
 
       const userMsg = {
         id: makeId('user'),
@@ -137,6 +174,7 @@ export default function AlgoManiaAssistant() {
         text,
       };
 
+      messagesRef.current = [...messagesRef.current, userMsg];
       setMessages((prev) => [...prev, userMsg]);
       setIsTyping(true);
 
@@ -150,26 +188,78 @@ export default function AlgoManiaAssistant() {
         currentPath: pathname,
       });
 
-      const deliverReply = () => {
-        const botMsg = {
-          id: makeId('bot'),
-          sender: 'assistant',
-          text: reply.answer,
-          actions: reply.actions || [],
-          followUps: reply.followUps || [],
-          isFallback: Boolean(reply.isFallback),
-          intentId: reply.intentId,
-        };
-        setMessages((prev) => [...prev, botMsg]);
-        setLastIntentId(reply.intentId);
-        setIsTyping(false);
-      };
+      const decision = shouldUseGroq(text, reply, {
+        currentPath: pathname,
+        lastIntentId,
+        lastReplySource: lastAssistantMsg?.source || null,
+        history: priorHistory,
+      });
 
-      if (prefersReducedMotion) {
-        deliverReply();
-      } else {
-        typingTimerRef.current = window.setTimeout(deliverReply, 220);
+      if (!decision.useGroq) {
+        const deliverLocalReply = () => {
+          if (generation !== requestGenerationRef.current) return;
+          const botMsg = {
+            id: makeId('bot'),
+            sender: 'assistant',
+            text: reply.answer,
+            actions: reply.actions || [],
+            followUps: reply.followUps || [],
+            isFallback: Boolean(reply.isFallback),
+            intentId: reply.intentId,
+            source: 'local',
+          };
+          setMessages((prev) => [...prev, botMsg]);
+          setLastIntentId(reply.intentId);
+          setIsTyping(false);
+          inFlightRef.current = false;
+        };
+
+        if (prefersReducedMotion) {
+          deliverLocalReply();
+        } else {
+          typingTimerRef.current = window.setTimeout(deliverLocalReply, 220);
+        }
+        return;
       }
+
+      const controller = new AbortController();
+      requestAbortRef.current = controller;
+
+      requestAssistantAiReply({
+        message: text,
+        history: priorHistory,
+        currentPath: pathname,
+        signal: controller.signal,
+      })
+        .then((aiResult) => {
+          if (generation !== requestGenerationRef.current || aiResult.aborted) {
+            return;
+          }
+          requestAbortRef.current = null;
+          inFlightRef.current = false;
+
+          const botMsg = {
+            id: makeId('bot'),
+            sender: 'assistant',
+            text: aiResult.reply,
+            actions: aiResult.ok
+              ? []
+              : [{ label: 'Email Support', href: SUPPORT_MAILTO, external: true }],
+            followUps: [],
+            isFallback: !aiResult.ok,
+            intentId: aiResult.ok ? 'groq_ai' : 'groq_fallback',
+            source: aiResult.ok ? 'groq' : 'fallback',
+          };
+          setMessages((prev) => [...prev, botMsg]);
+          setLastIntentId(botMsg.intentId);
+          setIsTyping(false);
+        })
+        .catch(() => {
+          if (generation !== requestGenerationRef.current) return;
+          requestAbortRef.current = null;
+          inFlightRef.current = false;
+          setIsTyping(false);
+        });
     },
     [lastIntentId, pathname]
   );
