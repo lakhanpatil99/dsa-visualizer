@@ -797,7 +797,7 @@ export default function ChatWindow({
           </button>
         </div>
         <div className="mt-1.5 flex items-center justify-center gap-2 flex-wrap text-[10px] text-[#7E796F] dark:text-[#8E8B83]">
-          <span>Instant local website guide · No data leaves your browser</span>
+          <span>Website FAQs run locally · AI questions use Groq (server-side key)</span>
           {isTtsSupported && (
             <button
               type="button"
