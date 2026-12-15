@@ -54,9 +54,7 @@ describe('Phase E — Complete Regression & Production Readiness Verification', 
       'src/components/webinars/',
       'src/components/ProtectedRoute.js',
       'src/components/ProtectedFeature.js',
-      'src/components/ProgressDashboard.js',
       'src/components/SaveProgressButton.js',
-      'pages/dashboard.js',
       'pages/account.js',
       'pages/login.js',
       'pages/register.js',
@@ -67,6 +65,12 @@ describe('Phase E — Complete Regression & Production Readiness Verification', 
       'pages/system-design-notes.js',
       'pages/index.js',
     ];
+
+    // Dashboard route & component must preserve ProtectedRoute & ProtectedFeature security wrappers
+    const dashboardPageSrc = fs.readFileSync(path.join(ROOT, 'pages/dashboard.js'), 'utf8');
+    const progressDashboardSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProgressDashboard.js'), 'utf8');
+    assert.match(dashboardPageSrc, /<ProtectedRoute>/);
+    assert.match(progressDashboardSrc, /<ProtectedFeature>/);
 
     for (const file of modifiedFiles) {
       for (const prefix of forbiddenPrefixes) {
