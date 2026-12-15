@@ -177,10 +177,20 @@ test('Dashboard UI components implement circular cropper, 2.4s smooth upload scr
   assert.match(avatarModalCode, /Rotate 90°/);
   assert.match(avatarModalCode, /handlePointerDown/);
 
-  // Password reset connected cleanly to real auth handlers
+  // Password reset modal has ONLY one primary Send Reset Link action (no duplicate inline Change Now form)
   assert.match(passwordModalCode, /onForgotPassword/);
-  assert.match(passwordModalCode, /updateCurrentUserPassword/);
-  assert.match(passwordModalCode, /href="\/account"/);
+  assert.match(passwordModalCode, /Send Reset Link/);
+  assert.match(passwordModalCode, /aria-label="Close password reset dialog"/);
+  assert.doesNotMatch(passwordModalCode, /Change Now/);
+  assert.doesNotMatch(passwordModalCode, /updateCurrentUserPassword/);
+  assert.doesNotMatch(passwordModalCode, /Update Password Immediately/);
+
+  // Account Settings removes duplicate password form cleanly
+  const accountCode = fs.readFileSync(path.join(ROOT, 'pages', 'account.js'), 'utf8');
+  assert.doesNotMatch(accountCode, /Security Credentials/);
+  assert.doesNotMatch(accountCode, /Change Password/);
+  assert.match(accountCode, /<ProtectedRoute>/);
+  assert.match(accountCode, /Update Name/);
 
   // Badges use real counters only
   assert.match(badgesCode, /uniqueSolvedCount/);
@@ -196,7 +206,9 @@ test('Dashboard UI components implement circular cropper, 2.4s smooth upload scr
   assert.match(dashboardCode, /\/api\/webinars\/my-webinars/);
   assert.match(dashboardCode, /Reset Password/);
   assert.match(dashboardCode, /Upload Photo/);
-  assert.match(dashboardCode, /Verified Email/);
+  assert.match(dashboardCode, /title="Verified email"/);
+  assert.match(dashboardCode, /aria-label="Verified email"/);
+  assert.doesNotMatch(dashboardCode, /Email Auth|Google Auth/);
   assert.match(dashboardCode, /algomania_dash_cache_v1:/);
   assert.match(dashboardCode, /initialUidFetchedRef/);
   assert.doesNotMatch(dashboardCode, /Synchronizing learner identity/);

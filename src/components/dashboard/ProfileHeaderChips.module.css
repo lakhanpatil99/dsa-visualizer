@@ -1,0 +1,266 @@
+/* Scoped styles for Learning Dashboard profile header chips & actions (pf-*) */
+
+.pf-email-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pf-email-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pf-email-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-verified-tick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+}
+
+.pf-verified-tick::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(5, 150, 105, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  animation: pfVerifiedPulse 3s ease-out infinite;
+}
+
+@keyframes pfVerifiedPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  45% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.pf-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+  max-width: 100%;
+}
+
+.pf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  max-width: 100%;
+  background: linear-gradient(180deg, #ffffff 0%, #faf6ee 100%);
+  border: 1px solid rgba(31, 77, 58, 0.15);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.pf-chip:hover {
+  transform: translateY(-1px);
+  border-color: rgba(234, 88, 12, 0.42);
+  box-shadow: 0 4px 10px rgba(234, 88, 12, 0.12), 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.pf-badge-orange {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+  color: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pf-badge-green {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e7f1ec;
+  color: #1f4d3a;
+}
+
+.pf-chip-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2a24;
+  line-height: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-joined-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pf-joined-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #7a857f;
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pf-joined-date {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f2a24;
+  line-height: 1;
+}
+
+.pf-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1f2a24;
+  border: 1px solid rgba(31, 77, 58, 0.2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.pf-edit-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 160ms ease;
+}
+
+.pf-edit-btn:hover {
+  background: #1f4d3a;
+  color: #ffffff;
+  border-color: #1f4d3a;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(31, 77, 58, 0.25);
+}
+
+.pf-edit-btn:hover .pf-edit-icon {
+  transform: rotate(-12deg);
+}
+
+.pf-edit-btn:active {
+  transform: scale(0.97);
+}
+
+.pf-edit-btn:focus-visible {
+  outline: 2px solid #ea580c;
+  outline-offset: 2px;
+}
+
+:global(.dark) .pf-verified-tick {
+  border-color: rgba(36, 35, 31, 0.9);
+}
+
+:global(.dark) .pf-chip {
+  background: linear-gradient(180deg, #272521 0%, #1d1c19 100%);
+  border-color: rgba(255, 253, 248, 0.14);
+}
+
+:global(.dark) .pf-chip:hover {
+  border-color: rgba(251, 146, 60, 0.55);
+}
+
+:global(.dark) .pf-chip-text,
+:global(.dark) .pf-joined-date {
+  color: #f4f1ea;
+}
+
+:global(.dark) .pf-joined-label {
+  color: #a09d95;
+}
+
+:global(.dark) .pf-badge-green {
+  background: #28382f;
+  color: #6ee7b7;
+}
+
+:global(.dark) .pf-edit-btn {
+  background: #24231f;
+  color: #f4f1ea;
+  border-color: rgba(255, 253, 248, 0.2);
+}
+
+:global(.dark) .pf-edit-btn:hover {
+  background: #1f4d3a;
+  color: #ffffff;
+  border-color: #2e6b52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-verified-tick::after {
+    animation: none;
+    display: none;
+  }
+
+  .pf-chip,
+  .pf-edit-btn,
+  .pf-edit-icon {
+    transition: none;
+  }
+
+  .pf-chip:hover,
+  .pf-edit-btn:hover,
+  .pf-edit-btn:hover .pf-edit-icon,
+  .pf-edit-btn:active {
+    transform: none;
+  }
+}
