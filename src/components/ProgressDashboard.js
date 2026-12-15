@@ -7,6 +7,7 @@ import ProtectedFeature from './ProtectedFeature';
 import ProfileAvatarModal from './dashboard/ProfileAvatarModal';
 import PasswordResetModal from './dashboard/PasswordResetModal';
 import AchievementBadgesSection from './dashboard/AchievementBadgesSection';
+import styles from './dashboard/ProfileHeaderChips.module.css';
 
 const DASHBOARD_CACHE_PREFIX = 'algomania_dash_cache_v1:';
 const DASHBOARD_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
@@ -591,39 +592,94 @@ const ProgressDashboard = () => {
                         setNameDraft(resolvedDisplayName);
                         setIsEditingName(true);
                       }}
-                      className="inline-flex items-center gap-1 min-h-[30px] px-2.5 py-1 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] text-[10px] font-mono font-bold text-[#69665F] dark:text-[#A09D95] hover:border-[#28533D] hover:text-[#24231F] dark:hover:text-white transition-colors"
+                      className={styles['pf-edit-btn']}
                     >
-                      ✎ Edit Name
+                      <svg
+                        className={styles['pf-edit-icon']}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                      </svg>
+                      <span>Edit Name</span>
                     </button>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                  <span className="inline-flex items-center gap-1.5 text-[#24231F] dark:text-[#E5E0D4] font-semibold break-all">
-                    <svg className="w-3.5 h-3.5 text-[#EF592A] shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <div className={`${styles['pf-email-row']} text-xs font-mono`}>
+                  <span className={`${styles['pf-email-main']} text-[#24231F] dark:text-[#E5E0D4] font-semibold`}>
+                    <svg className="w-3.5 h-3.5 text-[#EF592A] shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                     </svg>
-                    {resolvedEmail || 'No email synced'}
+                    <span className={styles['pf-email-text']} title={resolvedEmail || undefined}>
+                      {resolvedEmail || 'No email synced'}
+                    </span>
                   </span>
                   {resolvedVerified && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#6EE7B7] whitespace-nowrap">
-                      ✓ Verified Email
+                    <span
+                      className={styles['pf-verified-tick']}
+                      title="Verified email"
+                      aria-label="Verified email"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 13l4 4L19 7" />
+                      </svg>
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                <div className={styles['pf-chips-row']}>
                   {resolvedUsername && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE]/70 dark:border-[#383630]">
-                      @{resolvedUsername}
+                    <span className={`${styles['pf-chip']} ${styles['pf-chip-username']}`}>
+                      <span className={styles['pf-badge-orange']} aria-hidden="true">
+                        @
+                      </span>
+                      <span className={styles['pf-chip-text']}>
+                        {resolvedUsername}
+                      </span>
                     </span>
                   )}
-                  <span className="px-2 py-0.5 rounded-md bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE]/70 dark:border-[#383630]">
-                    {String(resolvedProviderId).includes('google') ? 'Google Auth' : 'Email Auth'}
-                  </span>
                   {resolvedMemberSince && (
-                    <span className="px-2 py-0.5 rounded-md bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE]/70 dark:border-[#383630]">
-                      Joined {new Date(resolvedMemberSince).toLocaleDateString()}
+                    <span className={`${styles['pf-chip']} ${styles['pf-chip-joined']}`}>
+                      <span className={styles['pf-badge-green']} aria-hidden="true">
+                        <svg
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                          <line x1="16" y1="2" x2="16" y2="6" />
+                          <line x1="8" y1="2" x2="8" y2="6" />
+                          <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                      </span>
+                      <span className={styles['pf-joined-meta']}>
+                        <span className={styles['pf-joined-label']}>JOINED</span>
+                        <span className={styles['pf-joined-date']}>
+                          {new Date(resolvedMemberSince).toLocaleDateString()}
+                        </span>
+                      </span>
                     </span>
                   )}
                 </div>

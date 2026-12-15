@@ -206,7 +206,9 @@ test('Dashboard UI components implement circular cropper, 2.4s smooth upload scr
   assert.match(dashboardCode, /\/api\/webinars\/my-webinars/);
   assert.match(dashboardCode, /Reset Password/);
   assert.match(dashboardCode, /Upload Photo/);
-  assert.match(dashboardCode, /Verified Email/);
+  assert.match(dashboardCode, /title="Verified email"/);
+  assert.match(dashboardCode, /aria-label="Verified email"/);
+  assert.doesNotMatch(dashboardCode, /Email Auth|Google Auth/);
   assert.match(dashboardCode, /algomania_dash_cache_v1:/);
   assert.match(dashboardCode, /initialUidFetchedRef/);
   assert.doesNotMatch(dashboardCode, /Synchronizing learner identity/);
