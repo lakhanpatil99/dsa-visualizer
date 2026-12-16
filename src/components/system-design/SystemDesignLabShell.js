@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 
 import { useTheme } from '../../../context/ThemeContext';
 import { NODE_CATEGORIES, filterNodePalette, getNodeDefinition } from '../../../lib/system-design/nodePalette';
@@ -24,9 +25,10 @@ import {
   resetProblemDiagram,
   saveProblemDiagram,
 } from '../../../lib/system-design/storage';
-import { getStarterProblem } from '../../../lib/system-design/starterProblem';
+import { getAllProblems, getProblemById } from '../../../lib/system-design/problems';
 import { validateArchitecture } from '../../../lib/system-design/validatorEngine';
 import MobileBottomSheet from './MobileBottomSheet';
+import ProblemPickerDrawer from './ProblemPickerDrawer';
 
 const SystemDesignCanvas = dynamic(() => import('./SystemDesignCanvas'), {
   ssr: false,
@@ -39,15 +41,22 @@ const SystemDesignCanvas = dynamic(() => import('./SystemDesignCanvas'), {
 });
 
 export default function SystemDesignLabShell() {
+  const router = useRouter();
   const { isDarkMode: isDark } = useTheme();
-  const problem = useMemo(() => getStarterProblem('url-shortener'), []);
+  const allProblems = useMemo(() => getAllProblems(), []);
+
+  const [activeProblemId, setActiveProblemId] = useState('url-shortener');
+  const problem = useMemo(() => getProblemById(activeProblemId, 'hld'), [activeProblemId]);
 
   // Desktop left panel mode ('brief' | 'palette'), mobile view tab ('canvas' | 'brief' | 'results')
   const [leftTab, setLeftTab] = useState('palette');
   const [mobileTab, setMobileTab] = useState('canvas');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showAllPaletteNodes, setShowAllPaletteNodes] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [solvedMap, setSolvedMap] = useState({});
 
   // Canvas state & undo/redo history
   const [nodes, setNodes] = useState([]);
@@ -74,18 +83,63 @@ export default function SystemDesignLabShell() {
   nodesRef.current = nodes;
   edgesRef.current = edges;
 
-  // Hydrate diagram from localStorage safely
+  // Sync deep-link query ?track=&problem= on load and browser history changes
   useEffect(() => {
+    if (!router.isReady) return;
+    const resolved = getProblemById(router.query.problem, router.query.track || 'hld');
+    if (resolved && resolved.id !== activeProblemId) {
+      setActiveProblemId(resolved.id);
+    }
+  }, [router.isReady, router.query.problem, router.query.track, activeProblemId]);
+
+  const handleSelectProblem = useCallback(
+    (nextProb) => {
+      if (!nextProb) return;
+      setActiveProblemId(nextProb.id);
+      setValidationResult(null);
+      setRevealedHintsCount(0);
+      setWalkthroughPlaying(false);
+      setWalkthroughStepIdx(-1);
+      setConnectMode(false);
+      setConnectSourceId(null);
+      setConfirmAction(null);
+      setSelectedCategory('all');
+      setSearchQuery('');
+      router.replace(
+        {
+          pathname: '/labs/system-design',
+          query: { track: nextProb.track, problem: nextProb.id },
+        },
+        undefined,
+        { shallow: true }
+      );
+    },
+    [router]
+  );
+
+  // Hydrate diagram and solved status from localStorage safely
+  useEffect(() => {
+    setHydrated(false);
+    const workspace = loadWorkspaceState();
+    setSolvedMap(workspace.solved || {});
     const saved = loadProblemDiagram(problem.id);
     if (saved && Array.isArray(saved.nodes) && Array.isArray(saved.edges)) {
+      nodesRef.current = saved.nodes;
+      edgesRef.current = saved.edges;
       setNodes(saved.nodes);
       setEdges(saved.edges);
       setHistory(createHistoryState(saved.nodes, saved.edges));
     } else {
+      nodesRef.current = [];
+      edgesRef.current = [];
       setNodes([]);
       setEdges([]);
       setHistory(createHistoryState([], []));
     }
+    setValidationResult(null);
+    setRevealedHintsCount(0);
+    setWalkthroughPlaying(false);
+    setWalkthroughStepIdx(-1);
     setHydrated(true);
   }, [problem.id]);
 
@@ -315,6 +369,7 @@ export default function SystemDesignLabShell() {
     setWalkthroughStepIdx(result.passed && result.walkthroughSteps.length > 0 ? 0 : -1);
     if (result.passed) {
       markProblemSolved(problem.id, { score: result.score });
+      setSolvedMap((prev) => ({ ...prev, [problem.id]: { score: result.score } }));
     }
     setStatusNotice(result.passed ? 'Architecture check passed!' : 'Review feedback on the right');
     setMobileTab('results');
@@ -455,8 +510,18 @@ export default function SystemDesignLabShell() {
   }, [handleUndo, handleRedo, handleDuplicateSelected, handleDeleteSelected, selectedNodeIds.length, selectedEdgeIds.length]);
 
   const filteredNodes = useMemo(
-    () => filterNodePalette({ category: selectedCategory, query: searchQuery }),
-    [selectedCategory, searchQuery]
+    () =>
+      filterNodePalette({
+        category: selectedCategory,
+        query: searchQuery,
+        allowedNodeIds: showAllPaletteNodes ? null : problem.allowedNodes || null,
+      }),
+    [selectedCategory, searchQuery, showAllPaletteNodes, problem.allowedNodes]
+  );
+
+  const solvedCount = useMemo(
+    () => allProblems.filter((p) => Boolean(solvedMap[p.id])).length,
+    [allProblems, solvedMap]
   );
 
   return (
@@ -464,17 +529,26 @@ export default function SystemDesignLabShell() {
       {/* Studio Top Bar */}
       <div className="w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-3 sm:px-5 py-2.5">
         <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
-          {/* Problem identity */}
+          {/* Problem identity + picker trigger */}
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A]">
-              HLD Lab
-            </span>
-            <h1 className="text-sm sm:text-base font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
-              {problem.title}
-            </h1>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="min-h-[44px] inline-flex items-center gap-2 px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left max-w-full"
+            >
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A] shrink-0">
+                {problem.track.toUpperCase()}
+              </span>
+              <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate max-w-[200px] sm:max-w-xs md:max-w-md">
+                {problem.title}
+              </h1>
+              <span className="text-xs font-mono text-[#69665F] dark:text-[#A09D95] shrink-0">
+                ({solvedCount}/{allProblems.length}) ▾
+              </span>
+            </button>
             <Link
               href="/system-design-notes"
-              className="hidden sm:inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#69665F] dark:text-[#A09D95] hover:border-[#EF592A] hover:text-[#EF592A] transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 min-h-[44px] px-2.5 py-1 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#69665F] dark:text-[#A09D95] hover:border-[#EF592A] hover:text-[#EF592A] transition-colors"
             >
               Notes →
             </Link>
@@ -732,6 +806,40 @@ export default function SystemDesignLabShell() {
               </ul>
             </div>
 
+            {problem.topics?.length > 0 && (
+              <div>
+                <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
+                  Key Topics
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {problem.topics.map((topic) => (
+                    <span
+                      key={topic}
+                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#84E1B0]"
+                    >
+                      {topic}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {problem.tradeOffs?.length > 0 && (
+              <div>
+                <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
+                  Trade-Offs
+                </h3>
+                <ul className="space-y-1.5 text-xs text-[#69665F] dark:text-[#A09D95]">
+                  {problem.tradeOffs.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span className="text-[#28533D] dark:text-[#84E1B0] font-bold">⚖</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <Link
               href="/system-design-notes"
               className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#EAE7DF]"
@@ -747,6 +855,20 @@ export default function SystemDesignLabShell() {
             } flex-1 flex-col overflow-hidden`}
           >
             <div className="p-3 border-b border-[#DED9CE] dark:border-[#383630] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-bold text-[#69665F] dark:text-[#A09D95]">
+                  {showAllPaletteNodes ? 'All Palette Nodes' : 'Recommended for Problem'}
+                </span>
+                {problem.allowedNodes?.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPaletteNodes((v) => !v)}
+                    className="text-[11px] font-semibold text-[#EF592A] hover:underline"
+                  >
+                    {showAllPaletteNodes ? 'Show Scoped' : 'Show All (48)'}
+                  </button>
+                )}
+              </div>
               <input
                 type="search"
                 value={searchQuery}
@@ -1144,6 +1266,17 @@ export default function SystemDesignLabShell() {
         isOpen={mobileSheetOpen}
         onClose={() => setMobileSheetOpen(false)}
         onSelectNode={(nodeDef) => addNodeToCanvas(nodeDef)}
+        allowedNodeIds={showAllPaletteNodes ? null : problem.allowedNodes || null}
+      />
+
+      {/* Problem Picker Drawer */}
+      <ProblemPickerDrawer
+        isOpen={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        activeProblemId={problem.id}
+        activeTrack={problem.track}
+        solvedMap={solvedMap}
+        onSelectProblem={handleSelectProblem}
       />
     </div>
   );
