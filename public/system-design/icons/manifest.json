@@ -1,0 +1,218 @@
+[
+ {
+  "type": "web-client",
+  "category": "client",
+  "icon": "/system-design/icons/web-client.svg",
+  "color": "#64748b"
+ },
+ {
+  "type": "mobile-client",
+  "category": "client",
+  "icon": "/system-design/icons/mobile-client.svg",
+  "color": "#64748b"
+ },
+ {
+  "type": "dns",
+  "category": "net",
+  "icon": "/system-design/icons/dns.svg",
+  "color": "#3b82f6"
+ },
+ {
+  "type": "cdn",
+  "category": "net",
+  "icon": "/system-design/icons/cdn.svg",
+  "color": "#3b82f6"
+ },
+ {
+  "type": "load-balancer",
+  "category": "net",
+  "icon": "/system-design/icons/load-balancer.svg",
+  "color": "#3b82f6"
+ },
+ {
+  "type": "api-gateway",
+  "category": "net",
+  "icon": "/system-design/icons/api-gateway.svg",
+  "color": "#3b82f6"
+ },
+ {
+  "type": "rate-limiter",
+  "category": "net",
+  "icon": "/system-design/icons/rate-limiter.svg",
+  "color": "#3b82f6"
+ },
+ {
+  "type": "websocket-server",
+  "category": "net",
+  "icon": "/system-design/icons/websocket-server.svg",
+  "color": "#3b82f6"
+ },
+ {
+  "type": "service",
+  "category": "compute",
+  "icon": "/system-design/icons/service.svg",
+  "color": "#8b5cf6"
+ },
+ {
+  "type": "worker",
+  "category": "compute",
+  "icon": "/system-design/icons/worker.svg",
+  "color": "#8b5cf6"
+ },
+ {
+  "type": "serverless-function",
+  "category": "compute",
+  "icon": "/system-design/icons/serverless-function.svg",
+  "color": "#8b5cf6"
+ },
+ {
+  "type": "scheduler",
+  "category": "compute",
+  "icon": "/system-design/icons/scheduler.svg",
+  "color": "#8b5cf6"
+ },
+ {
+  "type": "id-generator",
+  "category": "compute",
+  "icon": "/system-design/icons/id-generator.svg",
+  "color": "#8b5cf6"
+ },
+ {
+  "type": "sql-db",
+  "category": "data",
+  "icon": "/system-design/icons/sql-db.svg",
+  "color": "#10b981"
+ },
+ {
+  "type": "nosql-db",
+  "category": "data",
+  "icon": "/system-design/icons/nosql-db.svg",
+  "color": "#10b981"
+ },
+ {
+  "type": "object-storage",
+  "category": "data",
+  "icon": "/system-design/icons/object-storage.svg",
+  "color": "#10b981"
+ },
+ {
+  "type": "search-index",
+  "category": "data",
+  "icon": "/system-design/icons/search-index.svg",
+  "color": "#10b981"
+ },
+ {
+  "type": "data-warehouse",
+  "category": "data",
+  "icon": "/system-design/icons/data-warehouse.svg",
+  "color": "#10b981"
+ },
+ {
+  "type": "in-memory-cache",
+  "category": "cache",
+  "icon": "/system-design/icons/in-memory-cache.svg",
+  "color": "#f43f5e"
+ },
+ {
+  "type": "distributed-lock",
+  "category": "cache",
+  "icon": "/system-design/icons/distributed-lock.svg",
+  "color": "#f43f5e"
+ },
+ {
+  "type": "message-queue",
+  "category": "messaging",
+  "icon": "/system-design/icons/message-queue.svg",
+  "color": "#f59e0b"
+ },
+ {
+  "type": "event-stream",
+  "category": "messaging",
+  "icon": "/system-design/icons/event-stream.svg",
+  "color": "#f59e0b"
+ },
+ {
+  "type": "pub-sub",
+  "category": "messaging",
+  "icon": "/system-design/icons/pub-sub.svg",
+  "color": "#f59e0b"
+ },
+ {
+  "type": "dead-letter-queue",
+  "category": "messaging",
+  "icon": "/system-design/icons/dead-letter-queue.svg",
+  "color": "#f59e0b"
+ },
+ {
+  "type": "webhook",
+  "category": "external",
+  "icon": "/system-design/icons/webhook.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "notification-service",
+  "category": "external",
+  "icon": "/system-design/icons/notification-service.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "email-provider",
+  "category": "external",
+  "icon": "/system-design/icons/email-provider.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "sms-provider",
+  "category": "external",
+  "icon": "/system-design/icons/sms-provider.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "push-provider",
+  "category": "external",
+  "icon": "/system-design/icons/push-provider.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "chat-app",
+  "category": "external",
+  "icon": "/system-design/icons/chat-app.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "payment-gateway",
+  "category": "external",
+  "icon": "/system-design/icons/payment-gateway.svg",
+  "color": "#ec4899"
+ },
+ {
+  "type": "auth-service",
+  "category": "ops",
+  "icon": "/system-design/icons/auth-service.svg",
+  "color": "#06b6d4"
+ },
+ {
+  "type": "service-discovery",
+  "category": "ops",
+  "icon": "/system-design/icons/service-discovery.svg",
+  "color": "#06b6d4"
+ },
+ {
+  "type": "monitoring",
+  "category": "ops",
+  "icon": "/system-design/icons/monitoring.svg",
+  "color": "#06b6d4"
+ },
+ {
+  "type": "logging",
+  "category": "ops",
+  "icon": "/system-design/icons/logging.svg",
+  "color": "#06b6d4"
+ },
+ {
+  "type": "analytics",
+  "category": "ops",
+  "icon": "/system-design/icons/analytics.svg",
+  "color": "#06b6d4"
+ }
+]
