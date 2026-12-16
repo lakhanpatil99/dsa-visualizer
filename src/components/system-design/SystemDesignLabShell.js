@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
 import { useTheme } from '../../../context/ThemeContext';
-import { NODE_CATEGORIES, filterNodePalette } from '../../../lib/system-design/nodePalette';
+import { NODE_CATEGORIES, filterNodePalette, getNodeDefinition } from '../../../lib/system-design/nodePalette';
 import {
   createEdgeConnection,
   createHistoryState,
@@ -19,11 +19,13 @@ import {
 import {
   loadProblemDiagram,
   loadWorkspaceState,
+  markProblemSolved,
   resetAllWorkspace,
   resetProblemDiagram,
   saveProblemDiagram,
 } from '../../../lib/system-design/storage';
 import { getStarterProblem } from '../../../lib/system-design/starterProblem';
+import { validateArchitecture } from '../../../lib/system-design/validatorEngine';
 import MobileBottomSheet from './MobileBottomSheet';
 
 const SystemDesignCanvas = dynamic(() => import('./SystemDesignCanvas'), {
@@ -54,12 +56,16 @@ export default function SystemDesignLabShell() {
   const [hydrated, setHydrated] = useState(false);
   const [saveStamp, setSaveStamp] = useState(null);
 
-  // Interaction state
+  // Interaction & validation state
   const [connectMode, setConnectMode] = useState(false);
   const [connectSourceId, setConnectSourceId] = useState(null);
-  const [confirmAction, setConfirmAction] = useState(null); // null | 'clear' | 'reset'
+  const [confirmAction, setConfirmAction] = useState(null); // null | 'clear' | 'reset' | 'solution'
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
+  const [validationResult, setValidationResult] = useState(null);
+  const [revealedHintsCount, setRevealedHintsCount] = useState(0);
+  const [walkthroughPlaying, setWalkthroughPlaying] = useState(false);
+  const [walkthroughStepIdx, setWalkthroughStepIdx] = useState(-1);
 
   const fitViewFnRef = useRef(null);
   const isUndoRedoRef = useRef(false);
@@ -97,6 +103,9 @@ export default function SystemDesignLabShell() {
     edgesRef.current = nextEdges;
     setNodes(nextNodes);
     setEdges(nextEdges);
+    setValidationResult(null);
+    setWalkthroughPlaying(false);
+    setWalkthroughStepIdx(-1);
     setHistory((prev) => pushHistorySnapshot(prev, nextNodes, nextEdges));
   }, []);
 
@@ -104,6 +113,9 @@ export default function SystemDesignLabShell() {
     nodesRef.current = updated;
     setNodes(updated);
     if (significantStructural && !isUndoRedoRef.current) {
+      setValidationResult(null);
+      setWalkthroughPlaying(false);
+      setWalkthroughStepIdx(-1);
       setHistory((h) => pushHistorySnapshot(h, updated, edgesRef.current));
     }
   }, []);
@@ -112,6 +124,9 @@ export default function SystemDesignLabShell() {
     edgesRef.current = updated;
     setEdges(updated);
     if (hasRemove && !isUndoRedoRef.current) {
+      setValidationResult(null);
+      setWalkthroughPlaying(false);
+      setWalkthroughStepIdx(-1);
       setHistory((h) => pushHistorySnapshot(h, nodesRef.current, updated));
     }
   }, []);
@@ -131,6 +146,9 @@ export default function SystemDesignLabShell() {
     const nextEdges = [...currEdges, nextEdge];
     edgesRef.current = nextEdges;
     setEdges(nextEdges);
+    setValidationResult(null);
+    setWalkthroughPlaying(false);
+    setWalkthroughStepIdx(-1);
     setHistory((h) => pushHistorySnapshot(h, nodesRef.current, nextEdges));
   }, []);
 
@@ -240,11 +258,112 @@ export default function SystemDesignLabShell() {
     setNodes([]);
     setEdges([]);
     setHistory(createHistoryState([], []));
+    setValidationResult(null);
+    setRevealedHintsCount(0);
+    setWalkthroughPlaying(false);
+    setWalkthroughStepIdx(-1);
     setConnectSourceId(null);
     setConfirmAction(null);
     setSaveStamp(null);
     setStatusNotice('Saved progress reset');
   }, [problem.id]);
+
+  const applyReferenceSolution = useCallback(() => {
+    const refNodes = (problem.referenceSolution?.nodes || []).map((rn) => {
+      const def = getNodeDefinition(rn.type) || {
+        id: rn.type,
+        label: rn.label || rn.type,
+        category: 'compute',
+        icon: '',
+        color: '#EF592A',
+        capabilities: [rn.type],
+      };
+      return createNodeInstance({
+        nodeDef: def,
+        position: rn.position,
+        id: rn.id,
+        customLabel: rn.label || null,
+        lldDetails: rn.lld || null,
+      });
+    });
+
+    const refEdges = (problem.referenceSolution?.edges || []).map((re, idx) =>
+      createEdgeConnection({
+        id: re.id || `ref-edge-${idx}-${re.source}->${re.target}`,
+        source: re.source,
+        target: re.target,
+        relation: re.relation || 'flow',
+        label: re.label || '',
+      })
+    );
+
+    commitGraphChange(refNodes, refEdges);
+    setConfirmAction(null);
+    setStatusNotice('Loaded reference architecture');
+    setTimeout(() => {
+      if (fitViewFnRef.current) fitViewFnRef.current();
+    }, 60);
+  }, [problem, commitGraphChange]);
+
+  const handleCheckAnswer = useCallback(() => {
+    const result = validateArchitecture(problem, {
+      nodes: nodesRef.current,
+      edges: edgesRef.current,
+    });
+    setValidationResult(result);
+    setWalkthroughPlaying(false);
+    setWalkthroughStepIdx(result.passed && result.walkthroughSteps.length > 0 ? 0 : -1);
+    if (result.passed) {
+      markProblemSolved(problem.id, { score: result.score });
+    }
+    setStatusNotice(result.passed ? 'Architecture check passed!' : 'Review feedback on the right');
+    setMobileTab('results');
+  }, [problem]);
+
+  const handleRevealNextHint = useCallback(() => {
+    const total = problem.hints?.length || 0;
+    if (total === 0) return;
+    setRevealedHintsCount((prev) => Math.min(total, prev + 1));
+    setMobileTab('results');
+  }, [problem]);
+
+  // Animate request walkthrough step-by-step when passed
+  useEffect(() => {
+    if (!walkthroughPlaying || !validationResult?.walkthroughSteps?.length) {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      setWalkthroughStepIdx((prev) => {
+        const next = prev + 1;
+        if (next >= validationResult.walkthroughSteps.length) {
+          setWalkthroughPlaying(false);
+          return 0;
+        }
+        return next;
+      });
+    }, 1150);
+    return () => clearInterval(timer);
+  }, [walkthroughPlaying, validationResult]);
+
+  const nodeValidationMap = useMemo(() => {
+    const map = {};
+    const rank = { error: 3, warning: 2, tip: 1 };
+    for (const item of validationResult?.feedback || []) {
+      const r = rank[item.severity] || 0;
+      for (const nId of item.highlightNodeIds || []) {
+        const currRank = map[nId] ? rank[map[nId]] || 0 : 0;
+        if (r > currRank) {
+          map[nId] = item.severity;
+        }
+      }
+    }
+    return map;
+  }, [validationResult]);
+
+  const activeWalkthroughStep =
+    walkthroughStepIdx >= 0 && validationResult?.walkthroughSteps?.[walkthroughStepIdx]
+      ? validationResult.walkthroughSteps[walkthroughStepIdx]
+      : null;
 
   const handleNodeTapInConnectMode = useCallback(
     (tappedId) => {
@@ -419,6 +538,34 @@ export default function SystemDesignLabShell() {
             </button>
             <button
               type="button"
+              onClick={handleCheckAnswer}
+              className="min-h-[44px] px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold shadow-xs hover:bg-[#d64b20] transition-colors"
+            >
+              Check Answer
+            </button>
+            <button
+              type="button"
+              onClick={handleRevealNextHint}
+              disabled={revealedHintsCount >= (problem.hints?.length || 0)}
+              className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#28533D] dark:text-[#84E1B0] disabled:opacity-45 hover:border-[#28533D] transition-colors"
+            >
+              Hint ({revealedHintsCount}/{problem.hints?.length || 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (nodes.length > 0) {
+                  setConfirmAction('solution');
+                } else {
+                  applyReferenceSolution();
+                }
+              }}
+              className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
+            >
+              Show Solution
+            </button>
+            <button
+              type="button"
               onClick={() => setShowShortcuts((v) => !v)}
               aria-expanded={showShortcuts}
               title="Keyboard shortcuts"
@@ -435,6 +582,8 @@ export default function SystemDesignLabShell() {
             <span className="text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
               {confirmAction === 'clear'
                 ? 'Clear all nodes and connections on this canvas?'
+                : confirmAction === 'solution'
+                ? 'Load reference solution onto canvas? (You can Undo anytime.)'
                 : 'Reset all saved System Design Lab diagrams and solved history?'}
             </span>
             <div className="flex items-center gap-2">
@@ -443,11 +592,17 @@ export default function SystemDesignLabShell() {
                 onClick={
                   confirmAction === 'clear'
                     ? handleConfirmClearCanvas
+                    : confirmAction === 'solution'
+                    ? applyReferenceSolution
                     : handleConfirmResetProgress
                 }
                 className="min-h-[44px] px-3.5 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold hover:bg-[#d64b20]"
               >
-                {confirmAction === 'clear' ? 'Confirm Clear' : 'Confirm Reset'}
+                {confirmAction === 'clear'
+                  ? 'Confirm Clear'
+                  : confirmAction === 'solution'
+                  ? 'Load Solution'
+                  : 'Confirm Reset'}
               </button>
               <button
                 type="button"
@@ -716,8 +871,38 @@ export default function SystemDesignLabShell() {
                 fitViewFnRef.current = fn;
               }}
               isDark={isDark}
+              nodeValidationMap={nodeValidationMap}
+              highlightedEdgeIds={validationResult?.highlightedEdgeIds || []}
+              activeWalkthroughNodeId={activeWalkthroughStep?.nodeId || null}
+              activeWalkthroughEdgeIds={
+                activeWalkthroughStep?.edgeId ? [activeWalkthroughStep.edgeId] : []
+              }
             />
           </div>
+
+          {/* Active Animated Walkthrough Step Caption Banner */}
+          {activeWalkthroughStep && (
+            <div className="hidden lg:flex items-center justify-between gap-3 px-4 py-2.5 border-t border-[#DED9CE] dark:border-[#383630] bg-[#E4E9DD] dark:bg-[#28382F] text-xs">
+              <div className="min-w-0">
+                <span className="font-mono font-bold text-[#28533D] dark:text-[#84E1B0] mr-2">
+                  Step {activeWalkthroughStep.stepNumber}/{validationResult?.walkthroughSteps?.length}:
+                </span>
+                <strong className="text-[#24231F] dark:text-[#FFFDF8] mr-1.5">
+                  {activeWalkthroughStep.title}
+                </strong>
+                <span className="text-[#24231F]/80 dark:text-[#EAE7DF]">
+                  — {activeWalkthroughStep.caption}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWalkthroughPlaying((p) => !p)}
+                className="min-h-[36px] px-3 rounded-lg bg-[#28533D] text-white font-bold shrink-0"
+              >
+                {walkthroughPlaying ? 'Pause' : 'Animate Flow'}
+              </button>
+            </div>
+          )}
 
           {/* Mobile Canvas Action Pill Bar — positioned left-3 right-20 so bottom-right chat launcher stays uncovered */}
           <div className="lg:hidden absolute bottom-3 left-3 right-20 z-20 flex items-center gap-2 pointer-events-auto">
@@ -830,14 +1015,126 @@ export default function SystemDesignLabShell() {
             </div>
           )}
 
-          {/* Validation Output Placeholder (Wired in Phase 3) */}
-          <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-4 space-y-2">
-            <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
-              Architecture Review
-            </div>
-            <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
-              Every node is saved automatically in your browser. Interactive rule checking, step-by-step hints, reference solutions, and animated request traces activate in Phase 3.
-            </p>
+          {/* Validation Results & Hints */}
+          <div className="space-y-3">
+            {validationResult ? (
+              <div className="space-y-2.5">
+                <div
+                  className={`rounded-xl p-3.5 border ${
+                    validationResult.passed
+                      ? 'bg-[#E4E9DD]/70 dark:bg-[#28382F]/60 border-[#28533D]/40'
+                      : 'bg-[#F6DDD0]/60 dark:bg-[#EF592A]/15 border-[#EF592A]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[11px] font-mono font-bold uppercase tracking-wider ${
+                        validationResult.passed
+                          ? 'text-[#28533D] dark:text-[#84E1B0]'
+                          : 'text-[#EF592A]'
+                      }`}
+                    >
+                      {validationResult.passed ? 'Passed' : 'Needs Fixes'} • Score {validationResult.score}%
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
+                    {validationResult.summary}
+                  </p>
+
+                  {validationResult.passed && validationResult.walkthroughSteps.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (walkthroughStepIdx < 0) setWalkthroughStepIdx(0);
+                          setWalkthroughPlaying((p) => !p);
+                        }}
+                        className="min-h-[44px] px-3.5 rounded-xl bg-[#28533D] text-[#FFFDF8] text-xs font-bold"
+                      >
+                        {walkthroughPlaying ? 'Pause Flow' : 'Animate Flow'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWalkthroughStepIdx((prev) =>
+                            (prev + 1) % validationResult.walkthroughSteps.length
+                          )
+                        }
+                        className="min-h-[44px] px-3 rounded-xl border border-[#28533D]/40 bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]"
+                      >
+                        Next Step
+                      </button>
+                    </div>
+                  )}
+
+                  {activeWalkthroughStep && (
+                    <div className="mt-2.5 lg:hidden p-2.5 rounded-lg bg-[#FFFDF8] dark:bg-[#24231F] border border-[#28533D]/30 text-xs">
+                      <div className="font-mono font-bold text-[#28533D] dark:text-[#84E1B0]">
+                        Step {activeWalkthroughStep.stepNumber}: {activeWalkthroughStep.title}
+                      </div>
+                      <p className="mt-0.5 text-[#69665F] dark:text-[#A09D95]">
+                        {activeWalkthroughStep.caption}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {validationResult.feedback.map((item, index) => {
+                  const badgeTone =
+                    item.severity === 'error'
+                      ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+                      : item.severity === 'warning'
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                      : 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300';
+
+                  return (
+                    <div
+                      key={`${item.ruleType}-${index}`}
+                      className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3 space-y-1.5 text-xs"
+                    >
+                      <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase ${badgeTone}`}>
+                        {item.severity}
+                      </span>
+                      <div>
+                        <span className="font-bold text-[#24231F] dark:text-[#FFFDF8]">What you did: </span>
+                        <span className="text-[#69665F] dark:text-[#A09D95]">{item.whatYouDid}</span>
+                      </div>
+                      <div>
+                        <span className="font-bold text-[#24231F] dark:text-[#FFFDF8]">Why it is a problem: </span>
+                        <span className="text-[#69665F] dark:text-[#A09D95]">{item.whyItIsAProblem}</span>
+                      </div>
+                      <div>
+                        <span className="font-bold text-[#28533D] dark:text-[#84E1B0]">Do this instead: </span>
+                        <span className="text-[#24231F] dark:text-[#EAE7DF]">{item.doThisInstead}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-4 space-y-2">
+                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
+                  Architecture Review
+                </div>
+                <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+                  Click <strong>Check Answer</strong> anytime to test your flow locally. Any valid design that satisfies the problem goals passes—even if you add extra helpful tools.
+                </p>
+              </div>
+            )}
+
+            {/* Revealed Hints */}
+            {revealedHintsCount > 0 && (
+              <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3.5 space-y-2">
+                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#EF592A]">
+                  Hints ({revealedHintsCount}/{problem.hints?.length || 0})
+                </div>
+                {(problem.hints || []).slice(0, revealedHintsCount).map((hint, idx) => (
+                  <p key={hint} className="text-xs text-[#24231F] dark:text-[#EAE7DF] leading-relaxed">
+                    <strong className="font-mono text-[#EF592A]">#{idx + 1}:</strong> {hint}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
       </div>

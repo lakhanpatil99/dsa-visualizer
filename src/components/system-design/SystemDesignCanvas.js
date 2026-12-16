@@ -34,6 +34,8 @@ function CanvasInner({
   onEdgeClickSelect,
   registerFitView,
   isDark,
+  nodeValidationMap = {},
+  activeWalkthroughNodeId = null,
   activeWalkthroughEdgeIds = [],
   highlightedEdgeIds = [],
 }) {
@@ -48,17 +50,42 @@ function CanvasInner({
     }
   }, [registerFitView, fitView]);
 
-  const decoratedNodes = useMemo(() => {
-    if (!connectMode) return nodes;
-    return nodes.map((n) => ({
-      ...n,
-      data: {
-        ...n.data,
-        isConnectSource: connectSourceId === n.id,
-        isConnectTargetCandidate: Boolean(connectSourceId && connectSourceId !== n.id),
-      },
-    }));
-  }, [nodes, connectMode, connectSourceId]);
+  const decoratedNodes = useMemo(
+    () =>
+      nodes.map((n) => {
+        const validationState = nodeValidationMap[n.id] || null;
+        const isWalkthroughActive = activeWalkthroughNodeId === n.id;
+        const isConnectSource = Boolean(connectMode && connectSourceId === n.id);
+        const isConnectTargetCandidate = Boolean(
+          connectMode && connectSourceId && connectSourceId !== n.id
+        );
+
+        if (
+          !validationState &&
+          !isWalkthroughActive &&
+          !isConnectSource &&
+          !isConnectTargetCandidate &&
+          !n.data?.validationState &&
+          !n.data?.isWalkthroughActive &&
+          !n.data?.isConnectSource &&
+          !n.data?.isConnectTargetCandidate
+        ) {
+          return n;
+        }
+
+        return {
+          ...n,
+          data: {
+            ...n.data,
+            validationState,
+            isWalkthroughActive,
+            isConnectSource,
+            isConnectTargetCandidate,
+          },
+        };
+      }),
+    [nodes, nodeValidationMap, activeWalkthroughNodeId, connectMode, connectSourceId]
+  );
 
   const activeEdgeSet = useMemo(
     () => new Set(activeWalkthroughEdgeIds),
