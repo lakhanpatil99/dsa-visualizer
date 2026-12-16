@@ -1,0 +1,144 @@
+/* Scoped styles for AlgoMania /auth/action Firebase Email Action experience */
+
+.am-auth-shell {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: #F8F5ED;
+  color: #24231F;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-x: clip;
+  isolation: isolate;
+}
+
+.am-auth-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(620px circle at 12% 14%, rgba(239, 89, 42, 0.10), transparent 62%),
+    radial-gradient(680px circle at 88% 82%, rgba(40, 83, 61, 0.10), transparent 64%),
+    linear-gradient(180deg, #F8F5ED 0%, #FBF9F4 100%);
+}
+
+.am-auth-grid {
+  position: absolute;
+  inset: 0;
+  background-size: 44px 44px;
+  background-image:
+    linear-gradient(to right, rgba(36, 35, 31, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(36, 35, 31, 0.045) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 92%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 35%, transparent 92%);
+}
+
+.am-auth-orb-orange {
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 340px;
+  height: 340px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(239, 89, 42, 0.14) 0%, rgba(239, 89, 42, 0) 70%);
+  animation: amFloatSlow 18s ease-in-out infinite alternate;
+}
+
+.am-auth-orb-green {
+  position: absolute;
+  bottom: -100px;
+  left: -70px;
+  width: 380px;
+  height: 380px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(40, 83, 61, 0.13) 0%, rgba(40, 83, 61, 0) 70%);
+  animation: amFloatSlowReverse 22s ease-in-out infinite alternate;
+}
+
+.am-auth-graph-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.48;
+}
+
+.am-auth-edge-flow {
+  stroke-dasharray: 6 6;
+  animation: amDashDrift 26s linear infinite;
+}
+
+.am-auth-card {
+  animation: amCardReveal 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.am-auth-pulse-ring {
+  animation: amSuccessPulse 2.8s ease-out infinite;
+}
+
+@keyframes amFloatSlow {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-24px, 20px, 0) scale(1.06);
+  }
+}
+
+@keyframes amFloatSlowReverse {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(26px, -18px, 0) scale(1.05);
+  }
+}
+
+@keyframes amDashDrift {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes amCardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes amSuccessPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-auth-orb-orange,
+  .am-auth-orb-green,
+  .am-auth-edge-flow,
+  .am-auth-card,
+  .am-auth-pulse-ring {
+    animation: none;
+    transform: none;
+  }
+}
