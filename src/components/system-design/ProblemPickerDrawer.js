@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getProblemsByTrack } from '../../../lib/system-design/problems';
 
 export default function ProblemPickerDrawer({
@@ -11,6 +11,12 @@ export default function ProblemPickerDrawer({
 }) {
   const [tabTrack, setTabTrack] = useState(activeTrack || 'hld');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (isOpen && activeTrack) {
+      setTabTrack(activeTrack);
+    }
+  }, [isOpen, activeTrack]);
 
   const hldList = useMemo(() => getProblemsByTrack('hld'), []);
   const lldList = useMemo(() => getProblemsByTrack('lld'), []);

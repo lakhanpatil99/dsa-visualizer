@@ -13,11 +13,14 @@ import {
 import '@xyflow/react/dist/style.css';
 
 import FlowArchitectureNode from './FlowArchitectureNode';
+import FlowLldEntityNode from './FlowLldEntityNode';
 import { getNodeDefinition } from '../../../lib/system-design/nodePalette';
+import { getLldBlockDefinition } from '../../../lib/system-design/lldPalette';
 import { snapPosition } from '../../../lib/system-design/canvasHistory';
 
 const NODE_TYPES = {
   sdArchitecture: FlowArchitectureNode,
+  lldEntity: FlowLldEntityNode,
 };
 
 function CanvasInner({
@@ -112,6 +115,20 @@ function CanvasInner({
           ...edge,
           type: edge.type || 'default',
           animated: isActive || edge.animated || false,
+          labelBgPadding: [6, 3],
+          labelBgBorderRadius: 6,
+          labelBgStyle: {
+            fill: isDark ? '#24231F' : '#FFFDF8',
+            fillOpacity: 0.94,
+            stroke: isDark ? '#383630' : '#DED9CE',
+            strokeWidth: 1,
+          },
+          labelStyle: {
+            fill: isDark ? '#EAE7DF' : '#24231F',
+            fontSize: 11,
+            fontWeight: 700,
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: strokeColor,
@@ -121,6 +138,10 @@ function CanvasInner({
           style: {
             stroke: strokeColor,
             strokeWidth: isActive ? 3 : isFlagged || edge.selected ? 2.5 : 2,
+            strokeDasharray:
+              edge.data?.relation === 'implements' || edge.data?.relation === 'uses'
+                ? '5 4'
+                : undefined,
           },
         };
       }),
@@ -137,7 +158,7 @@ function CanvasInner({
       event.preventDefault();
       const nodeId = event.dataTransfer.getData('application/algomania-sd-node');
       if (!nodeId) return;
-      const nodeDef = getNodeDefinition(nodeId);
+      const nodeDef = getLldBlockDefinition(nodeId) || getNodeDefinition(nodeId);
       if (!nodeDef) return;
 
       const rawPos = screenToFlowPosition({
