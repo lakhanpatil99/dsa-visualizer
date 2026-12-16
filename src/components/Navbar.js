@@ -7,6 +7,7 @@ import Logo from './Logo';
 import AudioControls from './AudioControls';
 import { useBubbleSound } from '../audio/useBubbleSound';
 import GlobalSearchModal from './search/GlobalSearchModal';
+import { isSystemDesignLabEnabled } from '../../lib/system-design/featureFlag';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -62,6 +63,9 @@ export default function Navbar() {
     { label: 'Backtracking Lab', href: '/backtracking', badge: 'N-Queens Solver' },
     { label: 'Kafka Distributed Systems Lab', href: '/labs/kafka', badge: 'Event Streaming' },
     { label: 'Message Broker & Queue Lab', href: '/labs/message-broker', badge: '12 Labs · Brokers' },
+    ...(isSystemDesignLabEnabled()
+      ? [{ label: 'System Design Lab', href: '/labs/system-design', badge: '23 HLD · 5 LLD' }]
+      : []),
   ];
 
   const isActive = (href) => router.pathname === href;

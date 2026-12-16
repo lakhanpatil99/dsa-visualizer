@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
-  GLOBAL_SEARCH_ITEMS,
+  getGlobalSearchItems,
   SEARCH_CATEGORIES,
   CATALOG_CATEGORIES,
   searchCatalog,
@@ -43,7 +43,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
       searchCatalog({
         query: debouncedQuery,
         category: selectedCategory,
-        items: GLOBAL_SEARCH_ITEMS,
+        items: getGlobalSearchItems(),
       }),
     [debouncedQuery, selectedCategory]
   );
