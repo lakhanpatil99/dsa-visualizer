@@ -29,10 +29,10 @@ describe('System Design Lab — Phase 7 Release, Feature Gating, Discovery & Ass
     assert.equal(resolveSystemDesignProblemParam('nonexistent', validIds, 'url-shortener'), 'url-shortener');
   });
 
-  test('Global Search and dynamic sitemap hide /labs/system-design when flag is off and expose it when true', () => {
+  test('Global Search and dynamic sitemap hide /labs/system-design when flag is false and expose it by default/true', () => {
     const prev = process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB;
     try {
-      delete process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB;
+      process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB = 'false';
       assert.equal(
         getGlobalSearchItems().some((i) => i.route === '/labs/system-design'),
         false
@@ -40,13 +40,13 @@ describe('System Design Lab — Phase 7 Release, Feature Gating, Discovery & Ass
       assert.equal(generateSitemapXml().includes('/labs/system-design'), false);
       assert.equal(fs.existsSync(path.join(ROOT, 'public/sitemap.xml')), false);
 
-      process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB = 'true';
-      const itemsOn = getGlobalSearchItems();
+      delete process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB;
+      const itemsDefault = getGlobalSearchItems();
       assert.equal(
-        itemsOn.some((i) => i.route === '/labs/system-design'),
+        itemsDefault.some((i) => i.route === '/labs/system-design'),
         true
       );
-      const searchHit = searchCatalog({ query: 'url shortener', items: itemsOn });
+      const searchHit = searchCatalog({ query: 'url shortener', items: itemsDefault });
       assert.ok(searchHit.results.some((r) => r.route === '/labs/system-design'));
       assert.equal(generateSitemapXml().includes('https://www.algomania.in/labs/system-design'), true);
     } finally {
