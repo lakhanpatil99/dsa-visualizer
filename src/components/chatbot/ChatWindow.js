@@ -743,7 +743,7 @@ export default function ChatWindow({
             onKeyDown={handleKeyDown}
             placeholder="Ask me anything about AlgoMania..."
             maxLength={MAX_VOICE_INPUT_CHARS}
-            className="flex-1 min-w-0 max-h-24 resize-none bg-transparent text-base sm:text-sm text-[#24231F] dark:text-[#FFFDF8] placeholder-[#8A857A] dark:placeholder-[#8A857A] outline-none leading-snug py-1"
+            className="flex-1 min-w-0 max-h-24 resize-none bg-transparent text-base sm:text-sm text-[#24231F] dark:text-[#FFFDF8] placeholder-[#8A857A] dark:placeholder-[#9A968C] outline-none leading-snug py-1"
           />
           <button
             type="button"
@@ -824,7 +824,7 @@ export default function ChatWindow({
             </svg>
           </button>
         </div>
-        <div className="mt-1.5 flex items-center justify-center gap-2 flex-wrap text-[10px] text-[#7E796F] dark:text-[#8E8B83]">
+        <div className="mt-1.5 flex items-center justify-center gap-2 flex-wrap text-[10px] text-[#7E796F] dark:text-[#A39F96]">
           <span>Website FAQs run locally · AI questions use Groq (server-side key)</span>
           {isTtsSupported && (
             <button

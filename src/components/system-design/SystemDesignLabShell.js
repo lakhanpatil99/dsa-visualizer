@@ -996,6 +996,7 @@ export default function SystemDesignLabShell() {
                     toggleDarkMode();
                     setMoreMenuOpen(false);
                   }}
+                  data-testid="lab-theme-toggle-btn"
                   className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]"
                 >
                   Switch to {isDark ? 'Light' : 'Dark'} Theme

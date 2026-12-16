@@ -1,15 +1,27 @@
 import { Html, Head, Main, NextScript } from "next/document";
 import { ALGOMANIA_INTRO_SCRIPT } from "../src/components/intro/algoManiaIntroSource.js";
+import {
+  SYSTEM_DESIGN_HEAD_THEME_SCRIPT,
+  isSystemDesignLabRoute,
+} from "../lib/theme/systemDesignTheme.js";
 
 export default function Document(props) {
   const page = props?.__NEXT_DATA__?.page || '';
-  const disableAds =
-    page === '/labs/system-design' || page.startsWith('/labs/system-design/');
+  const isSystemDesignLab = isSystemDesignLabRoute(page);
+  const disableAds = isSystemDesignLab;
 
   return (
     <Html lang="en">
       <Head>
         <meta charSet="utf-8" />
+        {isSystemDesignLab && (
+          <script
+            id="am-sysdesign-theme-boot"
+            dangerouslySetInnerHTML={{
+              __html: SYSTEM_DESIGN_HEAD_THEME_SCRIPT,
+            }}
+          />
+        )}
         {/* AlgoMania Animated Intro Sequence (Synchronous head gatekeeper prevents flash of unstyled content / homepage) */}
         <script
           id="am-intro-gatekeeper"

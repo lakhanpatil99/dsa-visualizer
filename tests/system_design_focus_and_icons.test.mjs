@@ -40,7 +40,7 @@ describe('System Design Lab Focus — Promos, AdSense, Top-Bar Assistant, and Ca
   test('gates Google AdSense out of /labs/system-design in _document.js and forces full-page load on links into the lab', () => {
     const docSrc = read('pages/_document.js');
     assert.match(docSrc, /__NEXT_DATA__\?\.page/);
-    assert.match(docSrc, /\/labs\/system-design/);
+    assert.match(docSrc, /isSystemDesignLabRoute/);
     assert.match(docSrc, /\{!disableAds &&/);
     assert.match(docSrc, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
 
