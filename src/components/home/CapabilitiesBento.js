@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { isSystemDesignLabEnabled } from '../../../lib/system-design/featureFlag';
 
 const LEARNING_STAGES = [
   {
@@ -173,6 +174,30 @@ export default function CapabilitiesBento() {
               </span>
             </Link>
           </div>
+
+          {isSystemDesignLabEnabled() && (
+            <Link
+              href="/labs/system-design"
+              className="block p-5 rounded-2xl bg-[#E4E9DD]/60 border border-[#28533D]/30 hover:border-[#EF592A] transition-all group"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#28533D]">
+                    Interactive Studio • 23 HLD &amp; 5 LLD Problems
+                  </span>
+                  <h4 className="text-base font-bold text-[#24231F] group-hover:text-[#EF592A] transition-colors">
+                    System Design Lab (Architecture Canvas)
+                  </h4>
+                  <p className="text-xs text-[#69665F] leading-relaxed">
+                    Drag API gateways, Redis caches, Kafka streams, and OOP entities—validate flows instantly with animated walkthroughs.
+                  </p>
+                </div>
+                <span className="shrink-0 inline-flex items-center px-4 py-2 rounded-xl bg-[#28533D] text-[#FFFDF8] text-xs font-mono font-bold">
+                  Open Studio →
+                </span>
+              </div>
+            </Link>
+          )}
         </div>
       </div>
     </section>

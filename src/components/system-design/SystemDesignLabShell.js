@@ -27,6 +27,10 @@ import {
   saveProblemDiagram,
 } from '../../../lib/system-design/storage';
 import { getAllProblems, getProblemById } from '../../../lib/system-design/problems';
+import {
+  resolveSystemDesignProblemParam,
+  resolveSystemDesignTrackParam,
+} from '../../../lib/navigation/deepLink';
 import { validateArchitecture } from '../../../lib/system-design/validatorEngine';
 import MobileBottomSheet from './MobileBottomSheet';
 import ProblemPickerDrawer from './ProblemPickerDrawer';
@@ -88,11 +92,19 @@ export default function SystemDesignLabShell() {
   // Sync deep-link query ?track=&problem= on load and browser history changes
   useEffect(() => {
     if (!router.isReady) return;
-    const resolved = getProblemById(router.query.problem, router.query.track || 'hld');
-    if (resolved && resolved.id !== activeProblemId) {
+    const validIds = allProblems.map((p) => p.id);
+    const resolvedTrack = resolveSystemDesignTrackParam(router.query.track, 'hld');
+    const trackDefault = resolvedTrack === 'lld' ? 'parking-lot' : 'url-shortener';
+    const resolvedProblemId = resolveSystemDesignProblemParam(
+      router.query.problem,
+      validIds,
+      trackDefault
+    );
+    const resolved = getProblemById(resolvedProblemId, resolvedTrack);
+    if (resolved) {
       setActiveProblemId(resolved.id);
     }
-  }, [router.isReady, router.query.problem, router.query.track, activeProblemId]);
+  }, [router.isReady, router.query.problem, router.query.track, allProblems]);
 
   const handleSelectProblem = useCallback(
     (nextProb) => {

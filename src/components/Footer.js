@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Logo from './Logo';
+import { isSystemDesignLabEnabled } from '../../lib/system-design/featureFlag';
 
 export default function Footer() {
   return (
@@ -119,6 +120,13 @@ export default function Footer() {
                   Message Broker &amp; Queue Lab
                 </Link>
               </li>
+              {isSystemDesignLabEnabled() && (
+                <li>
+                  <Link href="/labs/system-design" className="hover:text-[#EF592A] transition-colors">
+                    System Design Lab (HLD &amp; LLD)
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 

@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useBubbleSound } from '../../audio/useBubbleSound';
 import Logo from '../Logo';
 import GlobalSearchModal from '../search/GlobalSearchModal';
+import { isSystemDesignLabEnabled } from '../../../lib/system-design/featureFlag';
 
 export default function HomeHeader() {
   const { isAuthenticated } = useAuth();
@@ -68,6 +69,16 @@ export default function HomeHeader() {
           >
             <span>Broker Lab</span>
           </Link>
+
+          {isSystemDesignLabEnabled() && (
+            <Link
+              href="/labs/system-design"
+              onClick={bubbleDrop}
+              className="hidden xl:inline-flex items-center space-x-1 text-xs sm:text-sm font-semibold text-[#28533D] hover:text-[#EF592A] transition-colors whitespace-nowrap"
+            >
+              <span>System Design Lab</span>
+            </Link>
+          )}
 
           <Link
             href="/system-design-notes"
@@ -201,6 +212,15 @@ export default function HomeHeader() {
             >
               Message Broker Lab
             </Link>
+            {isSystemDesignLabEnabled() && (
+              <Link
+                href="/labs/system-design"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[42px] flex items-center justify-center px-3 py-2 rounded-xl bg-[#FFFDF8] border border-[#28533D]/30 text-xs font-semibold text-[#28533D]"
+              >
+                System Design Lab
+              </Link>
+            )}
             <Link
               href="/certificates/verify"
               onClick={() => setMobileMenuOpen(false)}
