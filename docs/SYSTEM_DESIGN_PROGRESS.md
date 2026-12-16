@@ -6,7 +6,7 @@
 
 ## Phase Checklist
 - [x] **Phase 1: Foundation** — Renamed icons folder to `public/system-design/icons/`, installed `simple-icons` (devDependency) + `@xyflow/react`, generated 11 brand SVGs in `public/system-design/icons/brands/`, built `lib/system-design/featureFlag.js`, `lib/system-design/nodePalette.js`, flagged `/labs/system-design` route + editorial shell. Verified (`443/443` tests pass, Next.js build clean).
-- [ ] **Phase 2: Canvas (n8n-like)** — Dynamic React Flow v12 workspace (`ssr: false`), searchable category palette, desktop drag/click add, mobile bottom-sheet + tap-to-connect, smooth edges, snap-to-grid, minimap, undo/redo, duplicate, delete, clear confirmation, shortcuts, 44px touch targets, 60-node memoized smoothness.
+- [x] **Phase 2: Canvas (n8n-like)** — Dynamic React Flow v12 workspace (`ssr: false`), searchable category palette, desktop drag/click add, mobile bottom-sheet + tap-to-connect, smooth arrow edges, snap-to-grid, minimap, undo/redo, duplicate, delete, inline clear/reset confirmations, keyboard shortcuts, 44px touch targets, memoized nodes & `onlyRenderVisibleElements`. Verified (`449/449` tests pass, clean build with zero warnings).
 - [ ] **Phase 3: Checking engine** — Deterministic `lib/system-design/validatorEngine.js` with required capabilities, required directed paths, forbidden direct connections, order rules, unconnected nodes, optional improvements, hint reveal, reference solution load, animated request packet walkthrough.
 - [ ] **Phase 4: First 5 HLD problems** — URL shortener, rate limiter, notification system, WhatsApp-like chat, file storage + tests & UX polish.
 - [ ] **Phase 5: Remaining 18 HLD problems** — One small module each (23 total HLD problems) + tests.

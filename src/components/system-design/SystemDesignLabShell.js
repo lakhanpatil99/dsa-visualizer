@@ -1,10 +1,339 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+
+import { useTheme } from '../../../context/ThemeContext';
 import { NODE_CATEGORIES, filterNodePalette } from '../../../lib/system-design/nodePalette';
+import {
+  createEdgeConnection,
+  createHistoryState,
+  createNodeInstance,
+  deleteSelectedItems,
+  duplicateSelectedNodes,
+  edgeAlreadyExists,
+  pushHistorySnapshot,
+  redoHistory,
+  snapPosition,
+  undoHistory,
+} from '../../../lib/system-design/canvasHistory';
+import {
+  loadProblemDiagram,
+  loadWorkspaceState,
+  resetAllWorkspace,
+  resetProblemDiagram,
+  saveProblemDiagram,
+} from '../../../lib/system-design/storage';
+import { getStarterProblem } from '../../../lib/system-design/starterProblem';
+import MobileBottomSheet from './MobileBottomSheet';
+
+const SystemDesignCanvas = dynamic(() => import('./SystemDesignCanvas'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAF8F3] dark:bg-[#1D1C19] text-sm text-[#69665F] dark:text-[#A09D95] gap-2">
+      <div className="w-7 h-7 rounded-full border-2 border-[#DED9CE] dark:border-[#383630] border-t-[#EF592A] animate-spin" />
+      <span>Loading Interactive Flow Canvas...</span>
+    </div>
+  ),
+});
 
 export default function SystemDesignLabShell() {
+  const { isDarkMode: isDark } = useTheme();
+  const problem = useMemo(() => getStarterProblem('url-shortener'), []);
+
+  // Desktop left panel mode ('brief' | 'palette'), mobile view tab ('canvas' | 'brief' | 'results')
+  const [leftTab, setLeftTab] = useState('palette');
+  const [mobileTab, setMobileTab] = useState('canvas');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+
+  // Canvas state & undo/redo history
+  const [nodes, setNodes] = useState([]);
+  const [edges, setEdges] = useState([]);
+  const [history, setHistory] = useState(() => createHistoryState([], []));
+  const [hydrated, setHydrated] = useState(false);
+  const [saveStamp, setSaveStamp] = useState(null);
+
+  // Interaction state
+  const [connectMode, setConnectMode] = useState(false);
+  const [connectSourceId, setConnectSourceId] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null); // null | 'clear' | 'reset'
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [statusNotice, setStatusNotice] = useState('');
+
+  const fitViewFnRef = useRef(null);
+  const isUndoRedoRef = useRef(false);
+  const nodesRef = useRef(nodes);
+  const edgesRef = useRef(edges);
+  nodesRef.current = nodes;
+  edgesRef.current = edges;
+
+  // Hydrate diagram from localStorage safely
+  useEffect(() => {
+    const saved = loadProblemDiagram(problem.id);
+    if (saved && Array.isArray(saved.nodes) && Array.isArray(saved.edges)) {
+      setNodes(saved.nodes);
+      setEdges(saved.edges);
+      setHistory(createHistoryState(saved.nodes, saved.edges));
+    } else {
+      setNodes([]);
+      setEdges([]);
+      setHistory(createHistoryState([], []));
+    }
+    setHydrated(true);
+  }, [problem.id]);
+
+  // Persist diagram to localStorage whenever nodes/edges settle after hydration
+  useEffect(() => {
+    if (!hydrated) return;
+    const ok = saveProblemDiagram(problem.id, { nodes, edges });
+    if (ok) {
+      setSaveStamp(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    }
+  }, [hydrated, problem.id, nodes, edges]);
+
+  const commitGraphChange = useCallback((nextNodes, nextEdges) => {
+    nodesRef.current = nextNodes;
+    edgesRef.current = nextEdges;
+    setNodes(nextNodes);
+    setEdges(nextEdges);
+    setHistory((prev) => pushHistorySnapshot(prev, nextNodes, nextEdges));
+  }, []);
+
+  const handleNodesChange = useCallback((updated, significantStructural) => {
+    nodesRef.current = updated;
+    setNodes(updated);
+    if (significantStructural && !isUndoRedoRef.current) {
+      setHistory((h) => pushHistorySnapshot(h, updated, edgesRef.current));
+    }
+  }, []);
+
+  const handleEdgesChange = useCallback((updated, hasRemove) => {
+    edgesRef.current = updated;
+    setEdges(updated);
+    if (hasRemove && !isUndoRedoRef.current) {
+      setHistory((h) => pushHistorySnapshot(h, nodesRef.current, updated));
+    }
+  }, []);
+
+  const handleConnect = useCallback((connection) => {
+    if (!connection?.source || !connection?.target || connection.source === connection.target) {
+      return;
+    }
+    const currEdges = edgesRef.current;
+    if (edgeAlreadyExists(currEdges, connection.source, connection.target)) {
+      return;
+    }
+    const nextEdge = createEdgeConnection({
+      source: connection.source,
+      target: connection.target,
+    });
+    const nextEdges = [...currEdges, nextEdge];
+    edgesRef.current = nextEdges;
+    setEdges(nextEdges);
+    setHistory((h) => pushHistorySnapshot(h, nodesRef.current, nextEdges));
+  }, []);
+
+  const addNodeToCanvas = useCallback(
+    (nodeDef, explicitPos = null) => {
+      const offsetIndex = nodes.length % 10;
+      const rowIndex = Math.floor(nodes.length / 10) % 5;
+      const defaultPos = snapPosition(
+        {
+          x: 100 + offsetIndex * 60,
+          y: 100 + rowIndex * 90 + (offsetIndex % 2) * 40,
+        },
+        20
+      );
+      const created = createNodeInstance({
+        nodeDef,
+        position: explicitPos || defaultPos,
+      });
+      const nextNodes = nodes.map((n) => (n.selected ? { ...n, selected: false } : n));
+      nextNodes.push({ ...created, selected: true });
+      commitGraphChange(nextNodes, edges);
+      setStatusNotice(`Added ${nodeDef.label}`);
+    },
+    [nodes, edges, commitGraphChange]
+  );
+
+  const selectedNodeIds = useMemo(
+    () => nodes.filter((n) => n.selected).map((n) => n.id),
+    [nodes]
+  );
+  const selectedEdgeIds = useMemo(
+    () => edges.filter((e) => e.selected).map((e) => e.id),
+    [edges]
+  );
+  const selectedNode = useMemo(
+    () => nodes.find((n) => n.selected) || null,
+    [nodes]
+  );
+
+  const handleUndo = useCallback(() => {
+    setHistory((prev) => {
+      if (!prev.past.length) return prev;
+      const undone = undoHistory(prev);
+      isUndoRedoRef.current = true;
+      setNodes(undone.present.nodes);
+      setEdges(undone.present.edges);
+      setTimeout(() => {
+        isUndoRedoRef.current = false;
+      }, 0);
+      setStatusNotice('Undid last change');
+      return undone;
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setHistory((prev) => {
+      if (!prev.future.length) return prev;
+      const redone = redoHistory(prev);
+      isUndoRedoRef.current = true;
+      setNodes(redone.present.nodes);
+      setEdges(redone.present.edges);
+      setTimeout(() => {
+        isUndoRedoRef.current = false;
+      }, 0);
+      setStatusNotice('Redid change');
+      return redone;
+    });
+  }, []);
+
+  const handleDuplicateSelected = useCallback(() => {
+    if (selectedNodeIds.length === 0) return;
+    const res = duplicateSelectedNodes({
+      nodes,
+      edges,
+      selectedNodeIds,
+    });
+    commitGraphChange(res.nodes, res.edges);
+    setStatusNotice(`Duplicated ${res.newSelectedIds.length} node(s)`);
+  }, [nodes, edges, selectedNodeIds, commitGraphChange]);
+
+  const handleDeleteSelected = useCallback(() => {
+    if (selectedNodeIds.length === 0 && selectedEdgeIds.length === 0) return;
+    const res = deleteSelectedItems({
+      nodes,
+      edges,
+      selectedNodeIds,
+      selectedEdgeIds,
+    });
+    commitGraphChange(res.nodes, res.edges);
+    if (connectSourceId && selectedNodeIds.includes(connectSourceId)) {
+      setConnectSourceId(null);
+    }
+    setStatusNotice('Removed selection');
+  }, [nodes, edges, selectedNodeIds, selectedEdgeIds, connectSourceId, commitGraphChange]);
+
+  const handleConfirmClearCanvas = useCallback(() => {
+    commitGraphChange([], []);
+    setConnectSourceId(null);
+    setConfirmAction(null);
+    setStatusNotice('Canvas cleared');
+  }, [commitGraphChange]);
+
+  const handleConfirmResetProgress = useCallback(() => {
+    resetProblemDiagram(problem.id);
+    resetAllWorkspace();
+    loadWorkspaceState();
+    setNodes([]);
+    setEdges([]);
+    setHistory(createHistoryState([], []));
+    setConnectSourceId(null);
+    setConfirmAction(null);
+    setSaveStamp(null);
+    setStatusNotice('Saved progress reset');
+  }, [problem.id]);
+
+  const handleNodeTapInConnectMode = useCallback(
+    (tappedId) => {
+      if (!connectMode) return;
+      if (!connectSourceId) {
+        setConnectSourceId(tappedId);
+        setStatusNotice('Source chosen — tap target node to connect');
+        return;
+      }
+      if (connectSourceId === tappedId) {
+        setConnectSourceId(null);
+        setStatusNotice('Connection canceled');
+        return;
+      }
+      if (!edgeAlreadyExists(edges, connectSourceId, tappedId)) {
+        const edge = createEdgeConnection({
+          source: connectSourceId,
+          target: tappedId,
+        });
+        commitGraphChange(nodes, [...edges, edge]);
+        setStatusNotice('Connected nodes');
+      } else {
+        setStatusNotice('Nodes already connected');
+      }
+      setConnectSourceId(null);
+    },
+    [connectMode, connectSourceId, edges, nodes, commitGraphChange]
+  );
+
+  const selectOnlyNode = useCallback((nodeId) => {
+    setNodes((prev) => prev.map((n) => ({ ...n, selected: n.id === nodeId })));
+  }, []);
+
+  const selectOnlyEdge = useCallback((edgeId) => {
+    setEdges((prev) => prev.map((e) => ({ ...e, selected: e.id === edgeId })));
+  }, []);
+
+  const updateSelectedNodeField = useCallback((field, value) => {
+    setNodes((prev) =>
+      prev.map((n) =>
+        n.selected
+          ? {
+              ...n,
+              data: {
+                ...n.data,
+                [field]: value,
+              },
+            }
+          : n
+      )
+    );
+  }, []);
+
+  // Keyboard shortcuts (ignored while typing inside input/textarea/select)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) {
+        return;
+      }
+      const mod = e.ctrlKey || e.metaKey;
+
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
+        e.preventDefault();
+        handleRedo();
+      } else if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        handleDuplicateSelected();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedNodeIds.length > 0 || selectedEdgeIds.length > 0) {
+          e.preventDefault();
+          handleDeleteSelected();
+        }
+      } else if (e.key === 'Escape') {
+        setConnectSourceId(null);
+        setConnectMode(false);
+        setShowShortcuts(false);
+        setConfirmAction(null);
+      } else if (e.key.toLowerCase() === 'f') {
+        if (fitViewFnRef.current) fitViewFnRef.current();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo, handleDuplicateSelected, handleDeleteSelected, selectedNodeIds.length, selectedEdgeIds.length]);
 
   const filteredNodes = useMemo(
     () => filterNodePalette({ category: selectedCategory, query: searchQuery }),
@@ -12,145 +341,513 @@ export default function SystemDesignLabShell() {
   );
 
   return (
-    <section className="w-full overflow-x-clip py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      {/* Header Bar */}
-      <div className="rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] p-5 sm:p-6 shadow-xs mb-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A]">
-                System Design Lab
-              </span>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#84E1B0]">
-                Interactive Architecture Studio
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#24231F] dark:text-[#FFFDF8]">
-              Build & Validate Real-World System Architectures
+    <div className="w-full overflow-x-clip flex flex-col">
+      {/* Studio Top Bar */}
+      <div className="w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-3 sm:px-5 py-2.5">
+        <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+          {/* Problem identity */}
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A]">
+              HLD Lab
+            </span>
+            <h1 className="text-sm sm:text-base font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
+              {problem.title}
             </h1>
-            <p className="mt-1.5 text-sm text-[#69665F] dark:text-[#A09D95] max-w-2xl">
-              Connect clients, gateways, caches, queues, and databases on an interactive flow canvas with instant plain-English feedback.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/system-design-notes"
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs sm:text-sm font-semibold text-[#24231F] dark:text-[#EAE7DF] hover:border-[#EF592A] transition-colors"
+              className="hidden sm:inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#69665F] dark:text-[#A09D95] hover:border-[#EF592A] hover:text-[#EF592A] transition-colors"
             >
-              <span>Further reading: System Design Notes</span>
-              <span aria-hidden="true">→</span>
+              Notes →
             </Link>
           </div>
+
+          {/* Canvas Actions (all >= 44px touch target) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={history.past.length === 0}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-40 hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={history.future.length === 0}
+              title="Redo (Ctrl+Y)"
+              aria-label="Redo"
+              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-40 hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
+            >
+              Redo
+            </button>
+            <button
+              type="button"
+              onClick={handleDuplicateSelected}
+              disabled={selectedNodeIds.length === 0}
+              title="Duplicate selected (Ctrl+D)"
+              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-40 hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
+            >
+              Duplicate
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteSelected}
+              disabled={selectedNodeIds.length === 0 && selectedEdgeIds.length === 0}
+              title="Delete selected (Del)"
+              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-red-600 dark:text-red-400 disabled:opacity-40 hover:border-red-500 transition-colors"
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={() => fitViewFnRef.current && fitViewFnRef.current()}
+              title="Fit view (F)"
+              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
+            >
+              Fit
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmAction('clear')}
+              disabled={nodes.length === 0 && edges.length === 0}
+              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#69665F] dark:text-[#A09D95] disabled:opacity-40 hover:border-red-500 hover:text-red-600 transition-colors"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowShortcuts((v) => !v)}
+              aria-expanded={showShortcuts}
+              title="Keyboard shortcuts"
+              className="hidden sm:inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95]"
+            >
+              ?
+            </button>
+          </div>
         </div>
+
+        {/* In-page Confirmation Strip (no native browser confirm) */}
+        {confirmAction && (
+          <div className="max-w-[1600px] mx-auto mt-2.5 p-2.5 rounded-xl bg-[#F6DDD0]/60 dark:bg-[#EF592A]/15 border border-[#EF592A]/40 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
+              {confirmAction === 'clear'
+                ? 'Clear all nodes and connections on this canvas?'
+                : 'Reset all saved System Design Lab diagrams and solved history?'}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={
+                  confirmAction === 'clear'
+                    ? handleConfirmClearCanvas
+                    : handleConfirmResetProgress
+                }
+                className="min-h-[44px] px-3.5 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold hover:bg-[#d64b20]"
+              >
+                {confirmAction === 'clear' ? 'Confirm Clear' : 'Confirm Reset'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="min-h-[44px] px-3.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showShortcuts && (
+          <div className="max-w-[1600px] mx-auto mt-2.5 p-3 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] text-xs text-[#69665F] dark:text-[#A09D95] flex flex-wrap gap-x-5 gap-y-1.5">
+            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Ctrl/Cmd+Z:</strong> Undo</span>
+            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Ctrl/Cmd+Y / Shift+Z:</strong> Redo</span>
+            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Ctrl/Cmd+D:</strong> Duplicate node</span>
+            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Del / Backspace:</strong> Delete selected</span>
+            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">F:</strong> Fit view</span>
+            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Esc:</strong> Cancel connect</span>
+          </div>
+        )}
       </div>
 
-      {/* Phase 1 Foundation Workspace Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Searchable Component Palette Preview */}
-        <aside className="lg:col-span-5 rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] p-4 sm:p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8]">
-              Architecture Nodes ({filteredNodes.length})
-            </h2>
-            <span className="text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
-              Generic + Vendor Tools
-            </span>
+      {/* Mobile Tab Switcher */}
+      <div className="lg:hidden grid grid-cols-3 border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]">
+        {[
+          { id: 'canvas', label: 'Canvas' },
+          { id: 'brief', label: 'Brief' },
+          { id: 'results', label: `Results (${nodes.length})` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMobileTab(tab.id)}
+            className={`min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
+              mobileTab === tab.id
+                ? 'border-[#EF592A] text-[#EF592A] bg-[#FFFDF8] dark:bg-[#24231F]'
+                : 'border-transparent text-[#69665F] dark:text-[#A09D95]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Full-Height 3-Column Studio */}
+      <div className="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[580px] lg:h-[calc(100vh-146px)]">
+        {/* LEFT PANE: Problem Brief + Searchable Node Palette */}
+        <aside
+          className={`${
+            mobileTab === 'brief' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-3 flex-col border-r border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] overflow-hidden`}
+        >
+          <div className="hidden lg:grid grid-cols-2 border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]">
+            <button
+              type="button"
+              onClick={() => setLeftTab('palette')}
+              className={`min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
+                leftTab === 'palette'
+                  ? 'border-[#EF592A] text-[#EF592A] bg-[#FFFDF8] dark:bg-[#24231F]'
+                  : 'border-transparent text-[#69665F] dark:text-[#A09D95]'
+              }`}
+            >
+              Nodes ({filteredNodes.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('brief')}
+              className={`min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
+                leftTab === 'brief'
+                  ? 'border-[#EF592A] text-[#EF592A] bg-[#FFFDF8] dark:bg-[#24231F]'
+                  : 'border-transparent text-[#69665F] dark:text-[#A09D95]'
+              }`}
+            >
+              Problem Brief
+            </button>
           </div>
 
-          <label className="block mb-3">
-            <span className="sr-only">Search system design nodes</span>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search Redis, Kafka, SQL, gateway..."
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-sm text-[#24231F] dark:text-[#FFFDF8] placeholder-[#69665F] dark:placeholder-[#A09D95] focus:outline-none focus:ring-2 focus:ring-[#EF592A]"
-            />
-          </label>
-
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {NODE_CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-medium transition-colors border ${
-                    active
-                      ? 'bg-[#EF592A] text-[#FFFDF8] border-[#EF592A]'
-                      : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] dark:text-[#A09D95] border-[#DED9CE] dark:border-[#383630] hover:border-[#24231F] dark:hover:border-[#EAE7DF]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2 max-h-[460px] overflow-y-auto pr-1">
-            {filteredNodes.map((node) => (
-              <div
-                key={node.id}
-                className="flex items-start gap-3 p-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]"
-              >
-                <img
-                  src={node.icon}
-                  alt={node.label}
-                  width="36"
-                  height="36"
-                  className="w-9 h-9 rounded-lg shrink-0"
-                  loading="lazy"
-                />
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#24231F] dark:text-[#FFFDF8] truncate">
-                    {node.label}
-                  </div>
-                  <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-snug">
-                    {node.description}
-                  </p>
-                </div>
+          {/* Brief View (always active on mobile 'brief' tab OR desktop 'brief' tab) */}
+          <div
+            className={`${
+              mobileTab === 'brief' || leftTab === 'brief' ? 'block' : 'hidden'
+            } flex-1 overflow-y-auto p-4 space-y-4`}
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
+                  {problem.difficulty}
+                </span>
+                <span className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                  {problem.track.toUpperCase()}
+                </span>
               </div>
-            ))}
-            {filteredNodes.length === 0 && (
-              <p className="text-sm text-[#69665F] dark:text-[#A09D95] py-6 text-center">
-                No matching nodes found for &ldquo;{searchQuery}&rdquo;.
+              <h2 className="text-base font-bold text-[#24231F] dark:text-[#FFFDF8]">
+                {problem.title}
+              </h2>
+              <p className="mt-1.5 text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+                {problem.summary}
               </p>
-            )}
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
+                Requirements
+              </h3>
+              <ul className="space-y-1.5 text-xs text-[#69665F] dark:text-[#A09D95]">
+                {problem.requirements.map((req) => (
+                  <li key={req} className="flex items-start gap-2">
+                    <span className="text-[#EF592A] font-bold">•</span>
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
+                Target Scale
+              </h3>
+              <ul className="space-y-1 text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
+                {problem.scale.map((item) => (
+                  <li key={item} className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630]">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <Link
+              href="/system-design-notes"
+              className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#EAE7DF]"
+            >
+              Further reading: System Design Notes →
+            </Link>
+          </div>
+
+          {/* Searchable Palette View (desktop leftTab === 'palette') */}
+          <div
+            className={`${
+              leftTab === 'palette' ? 'hidden lg:flex' : 'hidden'
+            } flex-1 flex-col overflow-hidden`}
+          >
+            <div className="p-3 border-b border-[#DED9CE] dark:border-[#383630] space-y-2">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search nodes (Redis, Kafka, SQL...)"
+                aria-label="Search architecture nodes"
+                className="w-full min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs text-[#24231F] dark:text-[#FFFDF8] placeholder-[#69665F] focus:outline-none focus:ring-2 focus:ring-[#EF592A]"
+              />
+
+              <div className="flex flex-wrap gap-1">
+                {NODE_CATEGORIES.map((cat) => {
+                  const active = selectedCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat.id)}
+                      className={`min-h-[34px] px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                        active
+                          ? 'bg-[#EF592A] text-[#FFFDF8] border-[#EF592A]'
+                          : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] dark:text-[#A09D95] border-[#DED9CE] dark:border-[#383630] hover:border-[#24231F]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
+              <p className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                Drag onto canvas or click to add:
+              </p>
+              {filteredNodes.map((node) => (
+                <button
+                  key={node.id}
+                  type="button"
+                  draggable
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData('application/algomania-sd-node', node.id);
+                    event.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onClick={() => addNodeToCanvas(node)}
+                  className="w-full min-h-[48px] text-left flex items-center gap-2.5 p-2 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] hover:shadow-xs transition-all cursor-grab active:cursor-grabbing"
+                >
+                  <img
+                    src={node.icon}
+                    alt=""
+                    width="32"
+                    height="32"
+                    draggable={false}
+                    className="w-8 h-8 rounded-lg shrink-0 pointer-events-none"
+                    loading="lazy"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
+                      {node.label}
+                    </div>
+                    <div className="text-[11px] text-[#69665F] dark:text-[#A09D95] truncate">
+                      {node.description}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </aside>
 
-        {/* Interactive Canvas Mount Container */}
-        <div className="lg:col-span-7 rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] p-6 sm:p-8 shadow-xs min-h-[420px] flex flex-col justify-between">
-          <div>
-            <span className="inline-block text-xs font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0] mb-2">
-              Workspace Ready
-            </span>
-            <h2 className="text-xl font-bold text-[#24231F] dark:text-[#FFFDF8] mb-2">
-              n8n-Style Flow Canvas (Phase 1 Foundation Active)
-            </h2>
-            <p className="text-sm text-[#69665F] dark:text-[#A09D95] leading-relaxed max-w-xl">
-              Asset icons, vendor capability mappings, dark-mode editorial shell, and environment feature gating are verified and ready for the interactive React Flow workspace.
-            </p>
+        {/* CENTER PANE: Dynamic React Flow Canvas */}
+        <div
+          className={`${
+            mobileTab === 'canvas' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-6 relative bg-[#FAF8F3] dark:bg-[#1A1916] min-h-[500px] lg:min-h-0 flex-col`}
+        >
+          {/* Subtle top status chip inside canvas */}
+          {(statusNotice || connectMode) && (
+            <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
+              {connectMode && (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm">
+                  {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
+                </span>
+              )}
+              {statusNotice && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-xs">
+                  {statusNotice}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Empty state guidance */}
+          {nodes.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+              <div className="max-w-xs text-center rounded-2xl bg-[#FFFDF8]/90 dark:bg-[#24231F]/90 border border-[#DED9CE] dark:border-[#383630] p-4 shadow-sm">
+                <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#EF592A] mb-1">
+                  Empty Architecture Canvas
+                </div>
+                <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+                  {typeof window !== 'undefined' && window.innerWidth < 1024
+                    ? 'Tap "+ Add Node" below to place components, then use "Connect" to draw arrows.'
+                    : 'Drag nodes from the left palette or click any node to place it here, then drag handle-to-handle to connect.'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex-1 w-full h-full min-h-[500px] lg:min-h-0">
+            <SystemDesignCanvas
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={handleNodesChange}
+              onEdgesChange={handleEdgesChange}
+              onConnectEdge={handleConnect}
+              onDropPaletteNode={addNodeToCanvas}
+              connectMode={connectMode}
+              connectSourceId={connectSourceId}
+              onNodeTapInConnectMode={handleNodeTapInConnectMode}
+              onNodeClickSelect={selectOnlyNode}
+              onEdgeClickSelect={selectOnlyEdge}
+              registerFitView={(fn) => {
+                fitViewFnRef.current = fn;
+              }}
+              isDark={isDark}
+            />
           </div>
 
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630]">
-              <div className="text-xs font-mono uppercase text-[#69665F] dark:text-[#A09D95]">Icons Ready</div>
-              <div className="mt-1 text-lg font-bold text-[#24231F] dark:text-[#FFFDF8]">48 Nodes</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630]">
-              <div className="text-xs font-mono uppercase text-[#69665F] dark:text-[#A09D95]">Storage</div>
-              <div className="mt-1 text-lg font-bold text-[#24231F] dark:text-[#FFFDF8]">Local Only</div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630]">
-              <div className="text-xs font-mono uppercase text-[#69665F] dark:text-[#A09D95]">Validation</div>
-              <div className="mt-1 text-lg font-bold text-[#24231F] dark:text-[#FFFDF8]">Deterministic</div>
-            </div>
+          {/* Mobile Canvas Action Pill Bar — positioned left-3 right-20 so bottom-right chat launcher stays uncovered */}
+          <div className="lg:hidden absolute bottom-3 left-3 right-20 z-20 flex items-center gap-2 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen(true)}
+              className="min-h-[44px] px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold shadow-md hover:bg-[#d64b20]"
+            >
+              + Add Node
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConnectMode((v) => !v);
+                setConnectSourceId(null);
+              }}
+              aria-pressed={connectMode}
+              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold shadow-md transition-colors ${
+                connectMode
+                  ? 'bg-[#28533D] text-[#FFFDF8] border-[#28533D]'
+                  : 'bg-[#FFFDF8] dark:bg-[#24231F] text-[#24231F] dark:text-[#FFFDF8] border-[#DED9CE] dark:border-[#383630]'
+              }`}
+            >
+              {connectMode ? 'Done Connecting' : 'Connect'}
+            </button>
           </div>
         </div>
+
+        {/* RIGHT PANE: Inspector, Local Persistence & Results */}
+        <aside
+          className={`${
+            mobileTab === 'results' ? 'flex' : 'hidden'
+          } lg:flex lg:col-span-3 flex-col border-l border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] overflow-y-auto p-4 pb-24 lg:pb-4 space-y-4`}
+        >
+          {/* Graph Stats */}
+          <div className="rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] p-3 flex items-center justify-between gap-2">
+            <div className="text-xs">
+              <div className="font-bold text-[#24231F] dark:text-[#FFFDF8]">
+                {nodes.length} nodes • {edges.length} connections
+              </div>
+              <div className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                {saveStamp ? `Saved locally ${saveStamp}` : 'Local workspace ready'}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmAction('reset')}
+              className="min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] hover:border-red-500 hover:text-red-500"
+            >
+              Reset All
+            </button>
+          </div>
+
+          {/* Selected Node Inspector */}
+          {selectedNode ? (
+            <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3.5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#EF592A]">
+                  Selected Node
+                </span>
+                <span className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                  {selectedNode.data?.nodeType}
+                </span>
+              </div>
+
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
+                  Display Label
+                </span>
+                <input
+                  type="text"
+                  value={selectedNode.data?.label || ''}
+                  onChange={(e) => updateSelectedNodeField('label', e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]"
+                />
+              </label>
+
+              <label className="block">
+                <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
+                  Note (optional)
+                </span>
+                <input
+                  type="text"
+                  value={selectedNode.data?.note || ''}
+                  onChange={(e) => updateSelectedNodeField('note', e.target.value)}
+                  placeholder="e.g. Base62 hash, TTL 10m"
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs text-[#24231F] dark:text-[#FFFDF8]"
+                />
+              </label>
+
+              <div>
+                <div className="text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
+                  Satisfies Capabilities
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(selectedNode.data?.capabilities || []).map((cap) => (
+                    <span
+                      key={cap}
+                      className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#84E1B0]"
+                    >
+                      {cap}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-[#DED9CE] dark:border-[#383630] p-4 text-xs text-[#69665F] dark:text-[#A09D95]">
+              Tap or click any node on the canvas to rename it, add a note, or inspect its capabilities.
+            </div>
+          )}
+
+          {/* Validation Output Placeholder (Wired in Phase 3) */}
+          <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-4 space-y-2">
+            <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
+              Architecture Review
+            </div>
+            <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+              Every node is saved automatically in your browser. Interactive rule checking, step-by-step hints, reference solutions, and animated request traces activate in Phase 3.
+            </p>
+          </div>
+        </aside>
       </div>
-    </section>
+
+      {/* Mobile Add-Node Bottom Sheet */}
+      <MobileBottomSheet
+        isOpen={mobileSheetOpen}
+        onClose={() => setMobileSheetOpen(false)}
+        onSelectNode={(nodeDef) => addNodeToCanvas(nodeDef)}
+      />
+    </div>
   );
 }
