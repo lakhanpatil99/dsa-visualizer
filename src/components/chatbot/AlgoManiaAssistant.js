@@ -9,8 +9,8 @@ import { requestAssistantAiReply } from '../../../lib/chatbot/assistantClient';
 
 const STORAGE_KEY = 'algomania_assistant_state_v1';
 
-// Exclude internal admin / auth-debug pages so the public guide stays focused
-const HIDDEN_ROUTE_PREFIXES = ['/admin', '/test-'];
+// Exclude internal admin / auth-debug pages and full-screen System Design Lab workspace
+const HIDDEN_ROUTE_PREFIXES = ['/admin', '/test-', '/labs/system-design'];
 
 function makeId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;

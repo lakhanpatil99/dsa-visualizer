@@ -11,8 +11,11 @@ function FlowLldEntityNodeInner({ id, data, selected }) {
   const isError = data?.validationState === 'error';
   const isWarning = data?.validationState === 'warning';
   const isTip = data?.validationState === 'tip';
+  const isPassed = data?.validationState === 'passed';
   const isActiveStep = data?.isWalkthroughActive === true;
   const isConnectSource = data?.isConnectSource === true;
+  const isConnectTargetHint =
+    data?.isConnectTargetCandidate === true || data?.isConnectingTarget === true;
 
   let ringClass = 'border-[#DED9CE] dark:border-[#383630]';
   if (isActiveStep) {
@@ -23,10 +26,14 @@ function FlowLldEntityNodeInner({ id, data, selected }) {
     ringClass = 'border-red-500 ring-2 ring-red-500/35';
   } else if (isWarning) {
     ringClass = 'border-amber-500 ring-2 ring-amber-500/30';
+  } else if (isPassed) {
+    ringClass = 'border-[#28533D] ring-2 ring-[#28533D]/25 dark:border-[#84E1B0]';
   } else if (isTip) {
     ringClass = 'border-sky-500 ring-2 ring-sky-500/25';
   } else if (selected) {
     ringClass = 'border-[#EF592A] ring-2 ring-[#EF592A]/30 shadow-md';
+  } else if (isConnectTargetHint) {
+    ringClass = 'border-[#28533D]/70 dark:border-[#84E1B0]/70 ring-2 ring-[#28533D]/20';
   }
 
   const badgeTone =
@@ -39,17 +46,21 @@ function FlowLldEntityNodeInner({ id, data, selected }) {
   return (
     <div
       data-node-id={id}
-      className={`relative w-[224px] rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border-2 shadow-sm overflow-hidden transition-[border-color,box-shadow] duration-150 ${ringClass}`}
+      className={`group relative w-[224px] rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border-2 shadow-sm transition-[border-color,box-shadow] duration-150 ${ringClass}`}
     >
       <Handle
         type="target"
         position={Position.Left}
         aria-label={`Connect into ${name}`}
-        className="!w-3.5 !h-3.5 !bg-[#FFFDF8] dark:!bg-[#1D1C19] !border-2 !border-[#28533D] dark:!border-[#84E1B0] !-left-2"
+        className={`!w-3.5 !h-3.5 !rounded-full !border-2 !-left-2 transition-transform hover:scale-125 ${
+          isConnectTargetHint
+            ? '!bg-[#28533D] !border-[#FFFDF8] scale-110 dark:!bg-[#84E1B0]'
+            : '!bg-[#FFFDF8] dark:!bg-[#1D1C19] !border-[#28533D] dark:!border-[#84E1B0]'
+        }`}
       />
 
       {/* Header */}
-      <div className="px-3 py-2 border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] flex items-center justify-between gap-2">
+      <div className="px-3 py-2 rounded-t-xl border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
           {name}
         </span>
@@ -104,8 +115,26 @@ function FlowLldEntityNodeInner({ id, data, selected }) {
         type="source"
         position={Position.Right}
         aria-label={`Connect from ${name}`}
-        className="!w-3.5 !h-3.5 !bg-[#EF592A] !border-2 !border-[#FFFDF8] dark:!border-[#24231F] !-right-2"
+        className="!w-3.5 !h-3.5 !rounded-full !bg-[#EF592A] !border-2 !border-[#FFFDF8] dark:!border-[#24231F] !-right-2 transition-transform hover:scale-125"
       />
+
+      {typeof data?.onQuickAddAfterNode === 'function' && (
+        <button
+          type="button"
+          data-testid={`quick-add-${id}`}
+          aria-label={`Add next entity after ${name}`}
+          title="Add connected entity"
+          onClick={(e) => {
+            e.stopPropagation();
+            data.onQuickAddAfterNode(id);
+          }}
+          className="nodrag nopan group/add absolute -right-[58px] top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center transition-opacity duration-150 opacity-95 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
+        >
+          <span className="w-[26px] h-[26px] rounded-full border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-[#69665F] dark:text-[#A09D95] group-hover/add:border-[#EF592A] group-hover/add:text-[#EF592A] shadow-xs flex items-center justify-center text-xs font-bold">
+            +
+          </span>
+        </button>
+      )}
     </div>
   );
 }

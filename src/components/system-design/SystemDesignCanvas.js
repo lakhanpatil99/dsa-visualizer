@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -6,14 +6,17 @@ import {
   Controls,
   MiniMap,
   MarkerType,
+  ConnectionLineType,
   applyEdgeChanges,
   applyNodeChanges,
+  useNodesInitialized,
   useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import FlowArchitectureNode from './FlowArchitectureNode';
 import FlowLldEntityNode from './FlowLldEntityNode';
+import SmartFlowEdge from './SmartFlowEdge';
 import { getNodeDefinition } from '../../../lib/system-design/nodePalette';
 import { getLldBlockDefinition } from '../../../lib/system-design/lldPalette';
 import { snapPosition } from '../../../lib/system-design/canvasHistory';
@@ -23,6 +26,19 @@ const NODE_TYPES = {
   lldEntity: FlowLldEntityNode,
 };
 
+const EDGE_TYPES = {
+  smartFlow: SmartFlowEdge,
+  default: SmartFlowEdge,
+};
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 function CanvasInner({
   nodes,
   edges,
@@ -30,51 +46,113 @@ function CanvasInner({
   onEdgesChange,
   onConnectEdge,
   onDropPaletteNode,
+  onDropConnectionOnEmpty,
+  onQuickAddAfterNode,
+  onInsertOnEdge,
+  onDeleteEdge,
   connectMode,
   connectSourceId,
   onNodeTapInConnectMode,
   onNodeClickSelect,
   onEdgeClickSelect,
+  onPaneClickClear,
   registerFitView,
+  fitViewTrigger = 0,
   isDark,
   nodeValidationMap = {},
+  validationPassed = null,
   activeWalkthroughNodeId = null,
   activeWalkthroughEdgeIds = [],
   highlightedEdgeIds = [],
 }) {
   const reactFlowWrapper = useRef(null);
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, getNodes } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+  const [connectingFromId, setConnectingFromId] = useState(null);
+  const pendingFitRef = useRef(false);
+
+  const runMeasuredFitView = useCallback(
+    (options = {}) => {
+      const reduced = prefersReducedMotion();
+      fitView({
+        padding: 0.2,
+        maxZoom: 1.2,
+        duration: reduced ? 0 : 220,
+        ...options,
+      });
+    },
+    [fitView]
+  );
 
   useEffect(() => {
     if (typeof registerFitView === 'function') {
       registerFitView(() => {
-        fitView({ padding: 0.2, duration: 280 });
+        pendingFitRef.current = true;
+        runMeasuredFitView();
       });
     }
-  }, [registerFitView, fitView]);
+  }, [registerFitView, runMeasuredFitView]);
+
+  // Queue fitView whenever caller bumps fitViewTrigger (Show Solution, Restore, Problem Switch)
+  useEffect(() => {
+    if (fitViewTrigger > 0) {
+      pendingFitRef.current = true;
+    }
+  }, [fitViewTrigger]);
+
+  // Wait until React Flow measures newly rendered nodes before running fitView (fixes empty canvas bug)
+  useEffect(() => {
+    if (!pendingFitRef.current || nodes.length === 0 || !nodesInitialized) return undefined;
+    const allMeasured = getNodes().every((n) => (n.measured?.width || 0) > 0);
+    if (!allMeasured) return undefined;
+
+    pendingFitRef.current = false;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        runMeasuredFitView({ padding: 0.2, maxZoom: 1.15 });
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [nodesInitialized, fitViewTrigger, nodes.length, getNodes, runMeasuredFitView]);
+
+  // Gently follow active walkthrough step node (and fit whole flow cleanly if exited back to null)
+  const prevWalkthroughIdRef = useRef(null);
+  useEffect(() => {
+    if (!nodesInitialized || nodes.length === 0) return;
+    if (activeWalkthroughNodeId) {
+      prevWalkthroughIdRef.current = activeWalkthroughNodeId;
+      const isPhone = typeof window !== 'undefined' && window.innerWidth < 640;
+      const reduced = prefersReducedMotion();
+      fitView({
+        nodes: [{ id: activeWalkthroughNodeId }],
+        padding: isPhone ? 0.65 : 1.0,
+        maxZoom: isPhone ? 1.25 : 1.12,
+        minZoom: 0.45,
+        duration: reduced ? 0 : 240,
+      });
+    } else if (prevWalkthroughIdRef.current) {
+      prevWalkthroughIdRef.current = null;
+      runMeasuredFitView({ padding: 0.2, maxZoom: 1.15 });
+    }
+  }, [activeWalkthroughNodeId, nodesInitialized, nodes.length, fitView, runMeasuredFitView]);
 
   const decoratedNodes = useMemo(
     () =>
       nodes.map((n) => {
-        const validationState = nodeValidationMap[n.id] || null;
+        const rawValidation = nodeValidationMap[n.id] || null;
+        const validationState =
+          rawValidation || (validationPassed === true ? 'passed' : null);
         const isWalkthroughActive = activeWalkthroughNodeId === n.id;
         const isConnectSource = Boolean(connectMode && connectSourceId === n.id);
         const isConnectTargetCandidate = Boolean(
           connectMode && connectSourceId && connectSourceId !== n.id
         );
-
-        if (
-          !validationState &&
-          !isWalkthroughActive &&
-          !isConnectSource &&
-          !isConnectTargetCandidate &&
-          !n.data?.validationState &&
-          !n.data?.isWalkthroughActive &&
-          !n.data?.isConnectSource &&
-          !n.data?.isConnectTargetCandidate
-        ) {
-          return n;
-        }
+        const isConnectingTarget = Boolean(connectingFromId && connectingFromId !== n.id);
 
         return {
           ...n,
@@ -84,10 +162,21 @@ function CanvasInner({
             isWalkthroughActive,
             isConnectSource,
             isConnectTargetCandidate,
+            isConnectingTarget,
+            onQuickAddAfterNode,
           },
         };
       }),
-    [nodes, nodeValidationMap, activeWalkthroughNodeId, connectMode, connectSourceId]
+    [
+      nodes,
+      nodeValidationMap,
+      validationPassed,
+      activeWalkthroughNodeId,
+      connectMode,
+      connectSourceId,
+      connectingFromId,
+      onQuickAddAfterNode,
+    ]
   );
 
   const activeEdgeSet = useMemo(
@@ -102,18 +191,24 @@ function CanvasInner({
         const isActive = activeEdgeSet.has(edge.id);
         const isFlagged = flaggedEdgeSet.has(edge.id);
         const strokeColor = isActive
-          ? '#28533D'
+          ? isDark
+            ? '#84E1B0'
+            : '#28533D'
           : isFlagged
           ? '#EF4444'
           : edge.selected
           ? '#EF592A'
+          : validationPassed === true
+          ? isDark
+            ? '#4ADE80'
+            : '#28533D'
           : isDark
           ? '#A09D95'
           : '#69665F';
 
         return {
           ...edge,
-          type: edge.type || 'default',
+          type: 'smartFlow',
           animated: isActive || edge.animated || false,
           labelBgPadding: [6, 3],
           labelBgBorderRadius: 6,
@@ -143,9 +238,14 @@ function CanvasInner({
                 ? '5 4'
                 : undefined,
           },
+          data: {
+            ...(edge.data || {}),
+            onInsertOnEdge,
+            onDeleteEdge,
+          },
         };
       }),
-    [edges, activeEdgeSet, flaggedEdgeSet, isDark]
+    [edges, activeEdgeSet, flaggedEdgeSet, isDark, validationPassed, onInsertOnEdge, onDeleteEdge]
   );
 
   const onDragOver = useCallback((event) => {
@@ -165,10 +265,39 @@ function CanvasInner({
         x: event.clientX,
         y: event.clientY,
       });
-      const snapped = snapPosition({ x: rawPos.x - 94, y: rawPos.y - 28 }, 20);
+      const snapped = snapPosition({ x: rawPos.x - 62, y: rawPos.y - 36 }, 20);
       onDropPaletteNode(nodeDef, snapped);
     },
     [screenToFlowPosition, onDropPaletteNode]
+  );
+
+  const handleConnectStart = useCallback((_event, params) => {
+    if (params?.nodeId) {
+      setConnectingFromId(params.nodeId);
+    }
+  }, []);
+
+  const handleConnectEnd = useCallback(
+    (event, connectionState) => {
+      setConnectingFromId(null);
+      if (
+        !connectionState?.isValid &&
+        connectionState?.fromNode?.id &&
+        connectionState?.fromHandle?.type === 'source' &&
+        typeof onDropConnectionOnEmpty === 'function'
+      ) {
+        const pt =
+          event?.changedTouches?.[0] ||
+          event?.touches?.[0] ||
+          event;
+        if (pt && typeof pt.clientX === 'number' && typeof pt.clientY === 'number') {
+          const flowPos = screenToFlowPosition({ x: pt.clientX, y: pt.clientY });
+          const snapped = snapPosition({ x: flowPos.x - 42, y: flowPos.y - 36 }, 20);
+          onDropConnectionOnEmpty(connectionState.fromNode.id, snapped);
+        }
+      }
+    },
+    [onDropConnectionOnEmpty, screenToFlowPosition]
   );
 
   const handleNodeClick = useCallback(
@@ -218,13 +347,24 @@ function CanvasInner({
         nodes={decoratedNodes}
         edges={decoratedEdges}
         nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
         onConnect={onConnectEdge}
+        onConnectStart={handleConnectStart}
+        onConnectEnd={handleConnectEnd}
         onDrop={onDrop}
         onDragOver={onDragOver}
         onNodeClick={handleNodeClick}
         onEdgeClick={handleEdgeClick}
+        onPaneClick={onPaneClickClear}
+        connectionRadius={36}
+        connectionLineType={ConnectionLineType.Bezier}
+        connectionLineStyle={{
+          stroke: '#EF592A',
+          strokeWidth: 2.5,
+          strokeDasharray: '6 4',
+        }}
         snapToGrid
         snapGrid={[20, 20]}
         panOnDrag
@@ -233,11 +373,11 @@ function CanvasInner({
         maxZoom={1.8}
         onlyRenderVisibleElements
         fitView
-        fitViewOptions={{ padding: 0.25 }}
+        fitViewOptions={{ padding: 0.2 }}
         colorMode={isDark ? 'dark' : 'light'}
         proOptions={{ hideAttribution: true }}
         defaultEdgeOptions={{
-          type: 'default',
+          type: 'smartFlow',
           markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
         }}
       >
@@ -247,14 +387,14 @@ function CanvasInner({
           color={isDark ? '#383630' : '#DED9CE'}
         />
 
-        {/* Controls pinned bottom-left so AlgoManiaAssistant/BackToTop bottom-right stay clear */}
+        {/* Zoom Controls pinned bottom-left */}
         <Controls
           position="bottom-left"
           showInteractive={false}
-          className="!m-3 !mb-16 lg:!mb-3 !rounded-xl !overflow-hidden !border !border-[#DED9CE] dark:!border-[#383630] !shadow-sm [&_button]:!min-w-[44px] [&_button]:!min-h-[44px] [&_button]:!bg-[#FFFDF8] dark:[&_button]:!bg-[#24231F] [&_button]:!text-[#24231F] dark:[&_button]:!text-[#FFFDF8] [&_button]:!border-[#DED9CE] dark:[&_button]:!border-[#383630]"
+          className="!m-3 !mb-16 lg:!mb-4 !rounded-xl !overflow-hidden !border !border-[#DED9CE] dark:!border-[#383630] !shadow-sm [&_button]:!min-w-[44px] [&_button]:!min-h-[44px] [&_button]:!bg-[#FFFDF8] dark:[&_button]:!bg-[#24231F] [&_button]:!text-[#24231F] dark:[&_button]:!text-[#FFFDF8] [&_button]:!border-[#DED9CE] dark:[&_button]:!border-[#383630]"
         />
 
-        {/* Desktop MiniMap placed top-right away from bottom-right corner launcher */}
+        {/* Desktop MiniMap sits cleanly beneath top-right floating '+' button */}
         <div className="hidden md:block">
           <MiniMap
             position="top-right"
@@ -262,7 +402,7 @@ function CanvasInner({
             zoomable
             nodeColor={(n) => n?.data?.color || '#EF592A'}
             maskColor={isDark ? 'rgba(28, 27, 24, 0.72)' : 'rgba(248, 245, 237, 0.72)'}
-            className="!m-3 !rounded-xl !border !border-[#DED9CE] dark:!border-[#383630] !bg-[#FFFDF8] dark:!bg-[#24231F] !shadow-sm"
+            className="!m-3 !mt-16 !rounded-xl !border !border-[#DED9CE] dark:!border-[#383630] !bg-[#FFFDF8] dark:!bg-[#24231F] !shadow-sm"
           />
         </div>
       </ReactFlow>

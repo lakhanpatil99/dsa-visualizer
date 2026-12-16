@@ -1,7 +1,5 @@
 import React from 'react';
 import Head from 'next/head';
-import Navbar from '../../src/components/Navbar';
-import Footer from '../../src/components/Footer';
 import Custom404 from '../404';
 import SystemDesignLabShell from '../../src/components/system-design/SystemDesignLabShell';
 import { isSystemDesignLabEnabled } from '../../lib/system-design/featureFlag';
@@ -19,7 +17,7 @@ export default function SystemDesignLabPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F5ED] dark:bg-[#1C1B18] text-[#24231F] dark:text-[#EAE7DF] transition-colors duration-200 overflow-x-clip">
+    <div className="h-[100dvh] max-h-[100dvh] w-full flex flex-col overflow-hidden overflow-x-clip bg-[#F8F5ED] dark:bg-[#1C1B18] text-[#24231F] dark:text-[#EAE7DF] transition-colors duration-200">
       <Head>
         <title>System Design Lab (23 HLD &amp; 5 LLD Interactive Studio) — AlgoMania</title>
         <meta
@@ -34,13 +32,9 @@ export default function SystemDesignLabPage() {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
-      <Navbar />
-
-      <main className="flex-1 w-full">
+      <main className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
         <SystemDesignLabShell />
       </main>
-
-      <Footer />
     </div>
   );
 }
