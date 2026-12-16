@@ -156,14 +156,15 @@ describe('AlgoMania Navigation & Smart Search System', () => {
       }
     });
 
-    it('HomeHeader includes System Design Notes, mobile drawer, and GlobalSearchModal', () => {
+    it('HomeHeader replaces Notes button with System Design Lab while preserving mobile drawer and GlobalSearchModal', () => {
       const homeHeader = fs.readFileSync(
         path.resolve('src/components/home/HomeHeader.js'),
         'utf-8'
       );
 
-      assert.ok(homeHeader.includes('href="/system-design-notes"'));
-      assert.ok(homeHeader.includes('PREMIUM · ₹15'));
+      assert.equal(homeHeader.includes('href="/system-design-notes"'), false);
+      assert.ok(homeHeader.includes('href="/labs/system-design"'));
+      assert.ok(homeHeader.includes('isSystemDesignLabEnabled'));
       assert.ok(homeHeader.includes('GlobalSearchModal'));
       assert.ok(homeHeader.includes('setMobileMenuOpen'));
       assert.ok(homeHeader.includes('href="/algorithms"'));

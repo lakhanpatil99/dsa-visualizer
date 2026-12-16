@@ -1010,7 +1010,9 @@ export default function SystemDesignLabShell() {
 
             <div className="flex-1 overflow-y-auto p-3 space-y-2">
               <p className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-                Drag onto canvas or click to add:
+                {problem.track === 'lld'
+                  ? 'Drag onto canvas or click to add. Arrows show relationship direction (A → B):'
+                  : 'Drag onto canvas or click to add. Arrows mean request/data direction (A → B):'}
               </p>
 
               {problem.track === 'lld' ? (
@@ -1116,21 +1118,24 @@ export default function SystemDesignLabShell() {
             mobileTab === 'canvas' ? 'flex' : 'hidden'
           } lg:flex lg:col-span-6 relative bg-[#FAF8F3] dark:bg-[#1A1916] min-h-[500px] lg:min-h-0 flex-col`}
         >
-          {/* Subtle top status chip inside canvas */}
-          {(statusNotice || connectMode) && (
-            <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
-              {connectMode && (
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm">
-                  {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
-                </span>
-              )}
-              {statusNotice && (
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-xs">
-                  {statusNotice}
-                </span>
-              )}
-            </div>
-          )}
+          {/* Subtle top direction & status chips inside canvas */}
+          <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/90 dark:bg-[#24231F]/90 border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] shadow-xs">
+              {problem.track === 'lld'
+                ? 'Arrows show dependency direction (Class → dependency / interface)'
+                : 'Arrows show request or data flow direction (Caller → Target)'}
+            </span>
+            {connectMode && (
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm">
+                {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
+              </span>
+            )}
+            {statusNotice && (
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-xs">
+                {statusNotice}
+              </span>
+            )}
+          </div>
 
           {/* Empty state guidance */}
           {nodes.length === 0 && (
@@ -1140,9 +1145,12 @@ export default function SystemDesignLabShell() {
                   Empty Architecture Canvas
                 </div>
                 <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
-                  {typeof window !== 'undefined' && window.innerWidth < 1024
-                    ? 'Tap "+ Add Node" below to place components, then use "Connect" to draw arrows.'
-                    : 'Drag nodes from the left palette or click any node to place it here, then drag handle-to-handle to connect.'}
+                  <span className="lg:hidden">
+                    Tap &quot;+ Add Node&quot; below to place components, then use &quot;Connect&quot; to draw arrows in the direction of request or data flow.
+                  </span>
+                  <span className="hidden lg:inline">
+                    Drag nodes from the left palette or click any node to place it here, then drag handle-to-handle to draw arrows showing request or data flow direction.
+                  </span>
                 </p>
               </div>
             </div>

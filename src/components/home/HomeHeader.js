@@ -74,22 +74,14 @@ export default function HomeHeader() {
             <Link
               href="/labs/system-design"
               onClick={bubbleDrop}
-              className="hidden xl:inline-flex items-center space-x-1 text-xs sm:text-sm font-semibold text-[#28533D] hover:text-[#EF592A] transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center space-x-1.5 rounded-lg border border-[#28533D]/25 bg-[#FFFDF8] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#24231F] hover:border-[#EF592A] transition-all hover:scale-[1.02] whitespace-nowrap"
             >
               <span>System Design Lab</span>
+              <span className="px-1.5 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
+                FREE LAB
+              </span>
             </Link>
           )}
-
-          <Link
-            href="/system-design-notes"
-            onClick={bubbleDrop}
-            className="hidden md:inline-flex items-center space-x-1.5 rounded-lg border border-[#28533D]/25 bg-[#FFFDF8] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#24231F] hover:border-[#EF592A] transition-all hover:scale-[1.02] whitespace-nowrap"
-          >
-            <span>System Design Notes</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
-              PREMIUM · ₹15
-            </span>
-          </Link>
 
           <Link
             href="/certificates/verify"
@@ -162,19 +154,21 @@ export default function HomeHeader() {
       {/* Responsive Mobile Menu Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-[#DED9CE] bg-[#F8F5ED] px-4 py-4 space-y-2.5">
-          <Link
-            href="/system-design-notes"
-            onClick={() => {
-              bubbleDrop();
-              setMobileMenuOpen(false);
-            }}
-            className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#E4E9DD]/70 border border-[#28533D]/25 text-xs font-bold text-[#24231F]"
-          >
-            <span>System Design Notes</span>
-            <span className="px-2 py-0.5 rounded bg-[#EF592A] text-[#FFFDF8] font-mono text-[10px] font-bold">
-              PREMIUM · ₹15
-            </span>
-          </Link>
+          {isSystemDesignLabEnabled() && (
+            <Link
+              href="/labs/system-design"
+              onClick={() => {
+                bubbleDrop();
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#E4E9DD]/70 border border-[#28533D]/25 text-xs font-bold text-[#24231F]"
+            >
+              <span>System Design Lab</span>
+              <span className="px-2 py-0.5 rounded bg-[#28533D] text-[#FFFDF8] font-mono text-[10px] font-bold">
+                FREE LAB
+              </span>
+            </Link>
+          )}
 
           <Link
             href="/cold-emails"
@@ -212,15 +206,6 @@ export default function HomeHeader() {
             >
               Message Broker Lab
             </Link>
-            {isSystemDesignLabEnabled() && (
-              <Link
-                href="/labs/system-design"
-                onClick={() => setMobileMenuOpen(false)}
-                className="min-h-[42px] flex items-center justify-center px-3 py-2 rounded-xl bg-[#FFFDF8] border border-[#28533D]/30 text-xs font-semibold text-[#28533D]"
-              >
-                System Design Lab
-              </Link>
-            )}
             <Link
               href="/certificates/verify"
               onClick={() => setMobileMenuOpen(false)}
