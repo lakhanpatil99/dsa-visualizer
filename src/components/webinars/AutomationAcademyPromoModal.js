@@ -52,6 +52,13 @@ export default function AutomationAcademyPromoModal() {
   const isReady = router?.isReady;
   const pathname = router?.pathname;
 
+  // Close any already-open promo modal immediately when entering an excluded route (e.g. /labs/system-design)
+  useEffect(() => {
+    if (pathname && isPromoRouteExcluded(pathname) && open) {
+      setOpen(false);
+    }
+  }, [pathname, open]);
+
   useEffect(() => {
     if (typeof window === 'undefined' || !isReady || !pathname || open) return undefined;
 

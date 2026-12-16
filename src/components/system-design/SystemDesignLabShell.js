@@ -70,6 +70,7 @@ export default function SystemDesignLabShell() {
   const [resultsOpen, setResultsOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [solvedMap, setSolvedMap] = useState({});
 
   // "What comes next?" adder context
@@ -764,6 +765,30 @@ export default function SystemDesignLabShell() {
     selectedEdgeIds.length,
   ]);
 
+  // Bidirectional mutual exclusion with global AlgoMania Assistant (reused from _app.js)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onAssistantState = (e) => {
+      const nextOpen = Boolean(e?.detail?.isOpen);
+      setAssistantOpen(nextOpen);
+      if (nextOpen) {
+        setAddPanelState(null);
+        setResultsOpen(false);
+        setPickerOpen(false);
+        setMoreMenuOpen(false);
+      }
+    };
+    window.addEventListener('algomania:assistant-state', onAssistantState);
+    return () => window.removeEventListener('algomania:assistant-state', onAssistantState);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (addPanelState || resultsOpen || pickerOpen) {
+      window.dispatchEvent(new CustomEvent('algomania:assistant-close'));
+    }
+  }, [addPanelState, resultsOpen, pickerOpen]);
+
   const solvedCount = useMemo(
     () => allProblems.filter((p) => Boolean(solvedMap[p.id])).length,
     [allProblems, solvedMap]
@@ -774,7 +799,7 @@ export default function SystemDesignLabShell() {
       {/* Slim 56px Studio Header Bar */}
       <header className="h-14 shrink-0 w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
         {/* Left: Back + Problem Picker */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <Link
             href="/algorithms"
             aria-label="Back to catalog"
@@ -788,12 +813,12 @@ export default function SystemDesignLabShell() {
             type="button"
             onClick={() => setPickerOpen(true)}
             data-testid="problem-picker-btn"
-            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left min-w-0"
+            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left min-w-0"
           >
             <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A] shrink-0">
               {problem.track.toUpperCase()}
             </span>
-            <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate max-w-[90px] sm:max-w-[200px] md:max-w-[280px]">
+            <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate max-w-[60px] xs:max-w-[95px] sm:max-w-[200px] md:max-w-[260px]">
               {problem.title}
             </h1>
             <span className="hidden sm:inline text-[11px] font-mono text-[#69665F] dark:text-[#A09D95] shrink-0">
@@ -802,13 +827,13 @@ export default function SystemDesignLabShell() {
           </button>
         </div>
 
-        {/* Right: Check Answer, Hint, Show Solution, More Menu */}
+        {/* Right: Check Answer, Hint, Show Solution, Assistant, More Menu */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleCheckAnswer}
             data-testid="check-answer-btn"
-            className="min-h-[44px] px-2.5 sm:px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold shadow-xs hover:bg-[#d64b20] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-2.5 sm:px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-[11px] sm:text-xs font-bold shadow-xs hover:bg-[#d64b20] transition-colors whitespace-nowrap"
           >
             Check Answer
           </button>
@@ -835,6 +860,43 @@ export default function SystemDesignLabShell() {
             className="hidden md:inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors whitespace-nowrap"
           >
             Show Solution
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('algomania:assistant-toggle'));
+              }
+            }}
+            aria-expanded={assistantOpen}
+            aria-label={assistantOpen ? 'Close AlgoMania Assistant' : 'Open AlgoMania Assistant'}
+            title="AlgoMania Assistant"
+            data-testid="top-bar-assistant-btn"
+            className={`min-w-[44px] min-h-[44px] px-2.5 md:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              assistantOpen
+                ? 'border-[#28533D] bg-[#28533D] text-[#FFFDF8]'
+                : 'border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#24231F] dark:text-[#FFFDF8] hover:border-[#28533D]'
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4 shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M12 8V4H8" />
+              <rect width="16" height="12" x="4" y="8" rx="2" />
+              <path d="M2 14h2" />
+              <path d="M20 14h2" />
+              <path d="M15 13v2" />
+              <path d="M9 13v2" />
+            </svg>
+            <span className="hidden md:inline">Assistant</span>
           </button>
 
           {/* More Menu */}

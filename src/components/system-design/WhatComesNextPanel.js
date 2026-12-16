@@ -15,6 +15,19 @@ const CATEGORY_SUBTITLES = Object.freeze({
   brands: 'Kafka, Redis, PostgreSQL, RabbitMQ, Docker, S3 & more',
 });
 
+const CATEGORY_ICON_MAP = Object.freeze({
+  all: '/system-design/icons/categories/all-nodes.svg',
+  client: '/system-design/icons/categories/clients.svg',
+  net: '/system-design/icons/categories/edge-network.svg',
+  compute: '/system-design/icons/categories/compute.svg',
+  data: '/system-design/icons/categories/storage-db.svg',
+  cache: '/system-design/icons/categories/cache-locks.svg',
+  messaging: '/system-design/icons/categories/messaging.svg',
+  external: '/system-design/icons/categories/external-apps.svg',
+  ops: '/system-design/icons/categories/auth-ops.svg',
+  brands: '/system-design/icons/categories/popular-tools.svg',
+});
+
 export default function WhatComesNextPanel({
   isOpen,
   onClose,
@@ -257,12 +270,14 @@ export default function WhatComesNextPanel({
                       : 'border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A]'
                   }`}
                 >
-                  <span
-                    className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-xs font-mono font-bold text-white"
-                    style={{ backgroundColor: cat.accent || '#EF592A' }}
-                  >
-                    {cat.label.slice(0, 2).toUpperCase()}
-                  </span>
+                  <img
+                    src={CATEGORY_ICON_MAP[cat.id] || CATEGORY_ICON_MAP.all}
+                    alt=""
+                    width="44"
+                    height="44"
+                    className="w-11 h-11 shrink-0 pointer-events-none"
+                    loading="lazy"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">

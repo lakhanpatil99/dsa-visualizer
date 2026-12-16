@@ -1,7 +1,11 @@
 import { Html, Head, Main, NextScript } from "next/document";
 import { ALGOMANIA_INTRO_SCRIPT } from "../src/components/intro/algoManiaIntroSource.js";
 
-export default function Document() {
+export default function Document(props) {
+  const page = props?.__NEXT_DATA__?.page || '';
+  const disableAds =
+    page === '/labs/system-design' || page.startsWith('/labs/system-design/');
+
   return (
     <Html lang="en">
       <Head>
@@ -21,11 +25,13 @@ export default function Document() {
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#EF592A" />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-860233070445192"
-          crossOrigin="anonymous"
-        ></script>
+        {!disableAds && (
+          <script
+            async
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-860233070445192"
+            crossOrigin="anonymous"
+          ></script>
+        )}
       </Head>
       <body className="antialiased">
         <Main />

@@ -71,7 +71,11 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
         if (chosen?.route) {
           e.preventDefault();
           onClose();
-          router.push(chosen.route);
+          if (chosen.route.startsWith('/labs/system-design')) {
+            window.location.assign(chosen.route);
+          } else {
+            router.push(chosen.route);
+          }
         }
       }
     };
@@ -200,8 +204,10 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
           {results.length > 0 ? (
             results.slice(0, 16).map((item, idx) => {
               const isSelected = idx === activeIndex;
+              const isFullReloadRoute = item.route?.startsWith('/labs/system-design');
+              const RowTag = isFullReloadRoute ? 'a' : Link;
               return (
-                <Link
+                <RowTag
                   key={item.id}
                   href={item.route}
                   onClick={onClose}
@@ -240,7 +246,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                       →
                     </span>
                   </div>
-                </Link>
+                </RowTag>
               );
             })
           ) : (

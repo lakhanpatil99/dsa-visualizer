@@ -71,7 +71,7 @@ export default function HomeHeader() {
           </Link>
 
           {isSystemDesignLabEnabled() && (
-            <Link
+            <a
               href="/labs/system-design"
               onClick={bubbleDrop}
               className="hidden md:inline-flex items-center space-x-1.5 rounded-lg border border-[#28533D]/25 bg-[#FFFDF8] px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#24231F] hover:border-[#EF592A] transition-all hover:scale-[1.02] whitespace-nowrap"
@@ -80,7 +80,7 @@ export default function HomeHeader() {
               <span className="px-1.5 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
                 FREE LAB
               </span>
-            </Link>
+            </a>
           )}
 
           <Link
@@ -155,7 +155,7 @@ export default function HomeHeader() {
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-[#DED9CE] bg-[#F8F5ED] px-4 py-4 space-y-2.5">
           {isSystemDesignLabEnabled() && (
-            <Link
+            <a
               href="/labs/system-design"
               onClick={() => {
                 bubbleDrop();
@@ -167,7 +167,7 @@ export default function HomeHeader() {
               <span className="px-2 py-0.5 rounded bg-[#28533D] text-[#FFFDF8] font-mono text-[10px] font-bold">
                 FREE LAB
               </span>
-            </Link>
+            </a>
           )}
 
           <Link

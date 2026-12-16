@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Head from 'next/head';
 import Custom404 from '../404';
 import SystemDesignLabShell from '../../src/components/system-design/SystemDesignLabShell';
@@ -12,6 +12,21 @@ export async function getServerSideProps() {
 }
 
 export default function SystemDesignLabPage() {
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    // Defensive guard (e.g. browser Back/Forward after visiting an ad-enabled page):
+    // reload once on the lab URL so _document.js serves a clean HTML shell without AdSense.
+    const hasAdsenseScript = Boolean(
+      document.querySelector('script[src*="pagead2.googlesyndication.com"], script[src*="adsbygoogle"]')
+    );
+    if (hasAdsenseScript && !window.sessionStorage.getItem('am-sd-ads-reloaded')) {
+      window.sessionStorage.setItem('am-sd-ads-reloaded', '1');
+      window.location.reload();
+      return;
+    }
+    window.sessionStorage.removeItem('am-sd-ads-reloaded');
+  }, []);
+
   if (!isSystemDesignLabEnabled()) {
     return <Custom404 />;
   }

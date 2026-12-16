@@ -101,21 +101,37 @@ export default function Navbar() {
                   <div className="px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#69665F] dark:text-[#8E8B83] border-b border-[#DED9CE] dark:border-[#383630] mb-1">
                     Algorithm Domains
                   </div>
-                  {curriculumCategories.map((item) => (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29] transition-colors group"
-                    >
-                      <span className="font-semibold group-hover:text-[#EF592A] transition-colors">
-                        {item.label}
-                      </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD]">
-                        {item.badge}
-                      </span>
-                    </Link>
-                  ))}
+                  {curriculumCategories.map((item) =>
+                    item.href.startsWith('/labs/system-design') ? (
+                      <a
+                        key={item.label}
+                        href={item.href}
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29] transition-colors group"
+                      >
+                        <span className="font-semibold group-hover:text-[#EF592A] transition-colors">
+                          {item.label}
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD]">
+                          {item.badge}
+                        </span>
+                      </a>
+                    ) : (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29] transition-colors group"
+                      >
+                        <span className="font-semibold group-hover:text-[#EF592A] transition-colors">
+                          {item.label}
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD]">
+                          {item.badge}
+                        </span>
+                      </Link>
+                    )
+                  )}
 
                   <div className="mt-1.5 pt-1.5 border-t border-[#DED9CE] dark:border-[#383630] space-y-1">
                     <Link
@@ -360,16 +376,27 @@ export default function Navbar() {
               Algorithm Laboratories
             </div>
             <div className="grid grid-cols-2 gap-1.5 px-2">
-              {curriculumCategories.map((c) => (
-                <Link
-                  key={c.label}
-                  href={c.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A]"
-                >
-                  {c.label}
-                </Link>
-              ))}
+              {curriculumCategories.map((c) =>
+                c.href.startsWith('/labs/system-design') ? (
+                  <a
+                    key={c.label}
+                    href={c.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A]"
+                  >
+                    {c.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={c.label}
+                    href={c.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] hover:border-[#EF592A]"
+                  >
+                    {c.label}
+                  </Link>
+                )
+              )}
             </div>
 
             {/* Premium System Design Notes Mobile Entry */}

@@ -99,6 +99,7 @@ function TypingDots() {
 
 export default function ChatWindow({
   isOpen,
+  isLabRoute = false,
   messages,
   isTyping,
   onSendMessage,
@@ -161,11 +162,17 @@ export default function ChatWindow({
 
       const vv = window.visualViewport;
       if (vv) {
+        const rawTop = Math.max(0, Math.round(vv.offsetTop));
+        const topOffset = isLabRoute ? Math.max(56, rawTop) : rawTop;
+        const viewBottom = Math.round(vv.offsetTop + vv.height);
+        const computedHeight = isLabRoute
+          ? Math.max(220, viewBottom - topOffset)
+          : Math.round(vv.height);
         setMobileViewportStyle({
-          top: `${Math.max(0, Math.round(vv.offsetTop))}px`,
-          left: `${Math.max(0, Math.round(vv.offsetLeft))}px`,
+          top: `${topOffset}px`,
+          left: `${Math.round(vv.offsetLeft)}px`,
           width: `${Math.round(vv.width)}px`,
-          height: `${Math.round(vv.height)}px`,
+          height: `${computedHeight}px`,
         });
       } else {
         setMobileViewportStyle(null);
@@ -190,7 +197,7 @@ export default function ChatWindow({
         vv.removeEventListener('scroll', syncViewport);
       }
     };
-  }, [isOpen]);
+  }, [isOpen, isLabRoute]);
 
   // Lock background page scroll while mobile full-screen assistant overlay is open
   useEffect(() => {
@@ -333,15 +340,16 @@ export default function ChatWindow({
     onRouteNavigate?.();
   };
 
-  return (
-    <section
-      role="dialog"
-      aria-label={ASSISTANT_NAME}
-      style={mobileViewportStyle || undefined}
-      className="fixed top-0 left-0 right-0 h-[100dvh] max-h-[100dvh] sm:inset-auto sm:bottom-5 sm:right-5 z-70 flex flex-col w-full sm:w-[min(400px,calc(100vw-2rem))] sm:h-[min(590px,calc(100dvh-2.5rem))] sm:max-h-[calc(100dvh-2.5rem)] bg-[#FFFDF8] dark:bg-[#1E1D19] text-[#24231F] dark:text-[#F5F2EA] sm:rounded-2xl border-0 sm:border border-[#DED9CE] dark:border-[#383630] shadow-[0_24px_60px_-15px_rgba(36,35,31,0.28)] overflow-hidden"
-    >
+  const innerContent = (
+    <>
       {/* Persistent Top Header — z-10 shrink-0 guarantees visibility over conversation and sticky site headers */}
       <header className="relative z-10 shrink-0 bg-[#28533D] text-[#FFFDF8] px-2.5 xs:px-3 sm:px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:pt-3 sm:pb-3 sm:pl-4 sm:pr-4 flex items-center justify-between gap-2 border-b border-white/15">
+        {isLabRoute && (
+          <span
+            aria-hidden="true"
+            className="sm:hidden absolute top-1.5 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-white/30 pointer-events-none"
+          />
+        )}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
           <div className="shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center chatbot-avatar-glow">
             <AssistantRobotIcon size={36} className="w-full h-full" />
@@ -518,6 +526,16 @@ export default function ChatWindow({
                         >
                           <span>{action.label}</span>
                           <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : action.href?.startsWith('/labs/system-design') ? (
+                        <a
+                          key={action.href + action.label}
+                          href={action.href}
+                          onClick={handleSafeRouteNavigate}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FFFDF8] dark:bg-[#24231F] text-[#28533D] dark:text-[#B8DEC6] border border-[#28533D]/30 dark:border-[#3C5848] hover:border-[#EF592A] hover:text-[#EF592A] transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A]"
+                        >
+                          <span>{action.label}</span>
+                          <span aria-hidden="true">→</span>
                         </a>
                       ) : (
                         <Link
@@ -820,6 +838,39 @@ export default function ChatWindow({
           )}
         </div>
       </form>
+    </>
+  );
+
+  if (isLabRoute) {
+    return (
+      <div
+        style={mobileViewportStyle || undefined}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) handleSafeMinimize();
+        }}
+        data-testid="lab-assistant-backdrop"
+        className="fixed top-14 left-0 right-0 bottom-0 sm:left-auto z-40 flex flex-col justify-end bg-[#1A1916]/45 sm:bg-transparent sm:pointer-events-none"
+      >
+        <section
+          role="dialog"
+          aria-label={ASSISTANT_NAME}
+          data-testid="lab-assistant-panel"
+          className="pointer-events-auto relative flex flex-col w-full max-h-[92%] sm:max-h-full sm:h-full sm:w-[min(400px,100vw)] bg-[#FFFDF8] dark:bg-[#1E1D19] text-[#24231F] dark:text-[#F5F2EA] rounded-t-3xl sm:rounded-none border-t sm:border-t-0 sm:border-l border-[#DED9CE] dark:border-[#383630] shadow-[0_-16px_40px_-10px_rgba(36,35,31,0.28)] sm:shadow-[-12px_0_32px_-12px_rgba(36,35,31,0.18)] overflow-hidden"
+        >
+          {innerContent}
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <section
+      role="dialog"
+      aria-label={ASSISTANT_NAME}
+      style={mobileViewportStyle || undefined}
+      className="fixed top-0 left-0 right-0 h-[100dvh] max-h-[100dvh] sm:inset-auto sm:bottom-5 sm:right-5 z-70 flex flex-col w-full sm:w-[min(400px,calc(100vw-2rem))] sm:h-[min(590px,calc(100dvh-2.5rem))] sm:max-h-[calc(100dvh-2.5rem)] bg-[#FFFDF8] dark:bg-[#1E1D19] text-[#24231F] dark:text-[#F5F2EA] sm:rounded-2xl border-0 sm:border border-[#DED9CE] dark:border-[#383630] shadow-[0_24px_60px_-15px_rgba(36,35,31,0.28)] overflow-hidden"
+    >
+      {innerContent}
     </section>
   );
 }
