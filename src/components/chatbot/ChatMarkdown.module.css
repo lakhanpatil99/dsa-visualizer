@@ -1,0 +1,265 @@
+/* Scoped Markdown styling for AlgoMania Assistant AI replies (am-chat-*) */
+
+.am-chat-root {
+  font-size: 14px;
+  line-height: 1.55;
+  color: inherit;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.am-chat-root > :first-child {
+  margin-top: 0;
+}
+
+.am-chat-root > :last-child {
+  margin-bottom: 0;
+}
+
+.am-chat-h {
+  font-size: 15.5px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #1f4d3a;
+  margin: 12px 0 6px;
+}
+
+.am-chat-h-sub {
+  font-size: 14.5px;
+  line-height: 1.38;
+  font-weight: 700;
+  color: #1f4d3a;
+  margin: 12px 0 6px;
+}
+
+.am-chat-p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0 0 8px;
+}
+
+.am-chat-ul,
+.am-chat-ol {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.am-chat-ul {
+  list-style-type: disc;
+}
+
+.am-chat-ol {
+  list-style-type: decimal;
+}
+
+.am-chat-li {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.am-chat-strong {
+  font-weight: 700;
+  color: inherit;
+}
+
+.am-chat-em {
+  font-style: italic;
+}
+
+.am-chat-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12.5px;
+  background: #faf7ef;
+  border: 1px solid rgba(31, 77, 58, 0.14);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.am-chat-blockquote {
+  margin: 8px 0;
+  padding: 4px 10px;
+  border-left: 3px solid #1f4d3a;
+  background: rgba(31, 77, 58, 0.05);
+  border-radius: 0 6px 6px 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.am-chat-hr {
+  border: 0;
+  border-top: 1px solid rgba(31, 77, 58, 0.15);
+  margin: 10px 0;
+}
+
+.am-chat-code-card {
+  margin: 8px 0;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #171a18;
+  color: #f5f2ea;
+  border: 1px solid rgba(31, 77, 58, 0.3);
+}
+
+.am-chat-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background: #202421;
+  border-bottom: 1px solid rgba(255, 253, 248, 0.08);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 11px;
+  color: #b8c2bc;
+}
+
+.am-chat-code-lang {
+  text-transform: lowercase;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.am-chat-copy-btn {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 253, 248, 0.2);
+  background: rgba(255, 253, 248, 0.08);
+  color: #fffdf8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.am-chat-copy-btn:hover {
+  background: #1f4d3a;
+  border-color: #34d399;
+}
+
+.am-chat-copy-btn:focus-visible {
+  outline: 2px solid #ef592a;
+  outline-offset: 1px;
+}
+
+.am-chat-pre {
+  margin: 0;
+  padding: 10px 12px;
+  max-width: 100%;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #f5f2ea;
+  white-space: pre;
+}
+
+.am-chat-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 8px 0;
+  border-radius: 8px;
+  border: 1px solid rgba(31, 77, 58, 0.18);
+  background: #fffdf8;
+}
+
+.am-chat-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.am-chat-th,
+.am-chat-td {
+  padding: 6px 9px;
+  border-bottom: 1px solid rgba(31, 77, 58, 0.12);
+  vertical-align: top;
+}
+
+.am-chat-th {
+  font-weight: 700;
+  color: #1f4d3a;
+  background: #e7f1ec;
+  white-space: nowrap;
+}
+
+.am-chat-tr:last-child .am-chat-td {
+  border-bottom: 0;
+}
+
+.am-chat-link {
+  color: #1f4d3a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.am-chat-link:hover {
+  color: #ef592a;
+}
+
+.am-chat-link:focus-visible {
+  outline: 2px solid #ef592a;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+:global(.dark) .am-chat-h,
+:global(.dark) .am-chat-h-sub {
+  color: #a9d1b9;
+}
+
+:global(.dark) .am-chat-inline-code {
+  background: #1d1c19;
+  border-color: rgba(255, 253, 248, 0.16);
+  color: #f5f2ea;
+}
+
+:global(.dark) .am-chat-blockquote {
+  border-left-color: #6ee7b7;
+  background: rgba(110, 231, 183, 0.08);
+}
+
+:global(.dark) .am-chat-hr {
+  border-top-color: rgba(255, 253, 248, 0.14);
+}
+
+:global(.dark) .am-chat-table-wrap {
+  background: #1d1c19;
+  border-color: #383630;
+}
+
+:global(.dark) .am-chat-th {
+  background: #28382f;
+  color: #a9d1b9;
+}
+
+:global(.dark) .am-chat-th,
+:global(.dark) .am-chat-td {
+  border-bottom-color: #383630;
+}
+
+:global(.dark) .am-chat-link {
+  color: #86efac;
+}
+
+:global(.dark) .am-chat-link:hover {
+  color: #fb923c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-chat-copy-btn {
+    transition: none;
+  }
+}

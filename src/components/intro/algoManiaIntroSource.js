@@ -15,6 +15,10 @@ export const ALGOMANIA_INTRO_SCRIPT = `(function () {
   } catch (e) {}
 
   try {
+    if (typeof window !== 'undefined' && window.location && window.location.pathname && window.location.pathname.indexOf('/auth/') === 0) return;
+  } catch (e) {}
+
+  try {
     if (!forceIntro && CFG.oncePerSession && sessionStorage.getItem('am-intro')) return;
   } catch (e) {}
 

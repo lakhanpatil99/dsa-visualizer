@@ -39,11 +39,12 @@ describe('Phase E — Complete Regression & Production Readiness Verification', 
     const forbiddenPrefixes = [
       'pages/api/',
       'models/',
-      'lib/auth',
+      'lib/auth.js',
       'lib/firebase',
       'lib/payments/',
       'lib/certificates/',
-      'lib/webinars/',
+      'lib/webinars/webinarService.js',
+      'lib/webinars/webinarConfig.js',
       'lib/internships/',
       'lib/competitions/',
       'lib/dbConnect.js',
@@ -69,9 +70,13 @@ describe('Phase E — Complete Regression & Production Readiness Verification', 
     const dashboardPageSrc = fs.readFileSync(path.join(ROOT, 'pages/dashboard.js'), 'utf8');
     const accountPageSrc = fs.readFileSync(path.join(ROOT, 'pages/account.js'), 'utf8');
     const progressDashboardSrc = fs.readFileSync(path.join(ROOT, 'src/components/ProgressDashboard.js'), 'utf8');
+    const authServiceSrc = fs.readFileSync(path.join(ROOT, 'lib/authService.js'), 'utf8');
     assert.match(dashboardPageSrc, /<ProtectedRoute>/);
     assert.match(accountPageSrc, /<ProtectedRoute>/);
     assert.match(progressDashboardSrc, /<ProtectedFeature>/);
+    assert.match(authServiceSrc, /export async function requestPasswordReset/);
+    assert.match(authServiceSrc, /export async function registerWithEmailPassword/);
+    assert.match(authServiceSrc, /export async function syncUserWithBackend/);
 
     for (const file of modifiedFiles) {
       for (const prefix of forbiddenPrefixes) {

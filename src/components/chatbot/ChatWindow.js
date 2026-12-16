@@ -13,6 +13,7 @@ import useVoiceInput from './useVoiceInput';
 import { MAX_VOICE_INPUT_CHARS } from './voiceInputUtils';
 import useVoiceOutput from './useVoiceOutput';
 import { SPEECH_RATE_OPTIONS } from './voiceOutputUtils';
+import MarkdownMessage from './MarkdownMessage';
 
 function SpeakerControlButton({ isSupported, isSpeaking, onClick }) {
   if (!isSupported) return null;
@@ -485,10 +486,19 @@ export default function ChatWindow({
                 <AssistantRobotIcon size={28} className="w-full h-full" />
               </div>
               <div className="min-w-0 max-w-[84%] space-y-2">
-                <div className="flex items-end gap-1.5">
-                  <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA] whitespace-pre-line break-words">
-                    {msg.text}
-                  </div>
+                <div className="flex items-end gap-1.5 min-w-0">
+                  {msg.source === 'groq' ? (
+                    <div className="min-w-0 max-w-full px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-[#24231F] dark:text-[#F5F2EA] break-words">
+                      <MarkdownMessage
+                        content={msg.text}
+                        onInternalNavigate={handleSafeRouteNavigate}
+                      />
+                    </div>
+                  ) : (
+                    <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA] whitespace-pre-line break-words">
+                      {msg.text}
+                    </div>
+                  )}
                   <SpeakerControlButton
                     isSupported={isTtsSupported}
                     isSpeaking={speakingMessageId === msg.id}
