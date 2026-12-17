@@ -330,7 +330,7 @@ export default function WhatComesNextPanel({
                       : 'border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A]'
                   }`}
                 >
-                  {isLld || !node.icon ? (
+                  {!node.icon ? (
                     <span
                       className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-xs font-mono font-bold text-white"
                       style={{ backgroundColor: node.color || '#EF592A' }}
@@ -341,9 +341,9 @@ export default function WhatComesNextPanel({
                     <img
                       src={node.icon}
                       alt=""
-                      width="36"
-                      height="36"
-                      className="w-9 h-9 rounded-xl shrink-0 pointer-events-none"
+                      width={isLld ? '44' : '36'}
+                      height={isLld ? '44' : '36'}
+                      className={`${isLld ? 'w-11 h-11' : 'w-9 h-9 rounded-xl'} shrink-0 pointer-events-none`}
                       loading="lazy"
                     />
                   )}

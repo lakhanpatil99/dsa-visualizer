@@ -7,6 +7,7 @@ import {
   shouldShowAcademyPromo,
 } from '../lib/webinars/promoPopupPolicy.js';
 import { NODE_CATEGORIES } from '../lib/system-design/nodePalette.js';
+import { LLD_PALETTE } from '../lib/system-design/lldPalette.js';
 
 const ROOT = process.cwd();
 const read = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
@@ -121,5 +122,24 @@ describe('System Design Lab Focus — Promos, AdSense, Top-Bar Assistant, and Ca
     assert.match(panelSrc, /height="44"/);
     assert.match(panelSrc, /alt=""/);
     assert.equal(panelSrc.includes('cat.label.slice(0, 2).toUpperCase()'), false);
+  });
+
+  test('replaces 2-letter LLD Class/Interface/Enum badges with 44px SVGs from public/system-design/icons/lld/', () => {
+    const expectedLldFiles = {
+      'lld-class': 'class.svg',
+      'lld-interface': 'interface.svg',
+      'lld-enum': 'enum.svg',
+    };
+
+    for (const block of LLD_PALETTE) {
+      const file = expectedLldFiles[block.id];
+      assert.ok(file, `LLD block ${block.id} must have a mapped SVG file`);
+      assert.equal(block.icon, `/system-design/icons/lld/${file}`);
+      const fullPath = path.join(ROOT, 'public/system-design/icons/lld', file);
+      assert.equal(fs.existsSync(fullPath), true, `Missing LLD SVG file: ${fullPath}`);
+    }
+
+    const panelSrc = read('src/components/system-design/WhatComesNextPanel.js');
+    assert.equal(panelSrc.includes('isLld || !node.icon'), false);
   });
 });
