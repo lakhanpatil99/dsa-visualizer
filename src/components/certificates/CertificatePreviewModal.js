@@ -597,7 +597,7 @@ export default function CertificatePreviewModal({
                     decoding="sync"
                   />
                   <img
-                    src="/AlgoMania Interactive Algorithm Lab Logo.png"
+                    src="/brand/algomania-logo.png"
                     alt="AlgoMania Wordmark"
                     className="h-11 w-auto object-contain"
                   />

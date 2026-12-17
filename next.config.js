@@ -8,6 +8,8 @@ const nextConfig = {
   experimental: {
     outputFileTracingIncludes: {
       '/api/system-design-notes/download': ['./private-assets/**/*'],
+      '/api/certificates/download/[id]': ['./public/brand/algomania-logo.png'],
+      '/api/webinars/certificate/claim': ['./public/brand/algomania-logo.png'],
     },
   },
   reactStrictMode: true
