@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '../src/contexts/AuthContext';
 import EmailVerificationGuard from '../src/components/EmailVerificationGuard';
 import Logo from '../src/components/Logo';
+import { sanitizeReturnUrl } from '../lib/auth/routeAccess';
 
 export default function VerifyEmail() {
   const [cooldown, setCooldown] = useState(0);
@@ -52,7 +53,7 @@ export default function VerifyEmail() {
         const res = await refreshUser();
         if (res && res.verified) {
           triggerOnboardingEmail();
-          router.replace('/');
+          router.replace(sanitizeReturnUrl(router.query.returnUrl, '/'));
         }
       }
     }, 5000);
@@ -74,7 +75,7 @@ export default function VerifyEmail() {
         });
         triggerOnboardingEmail();
         setTimeout(() => {
-          router.replace('/');
+          router.replace(sanitizeReturnUrl(router.query.returnUrl, '/'));
         }, 1200);
       } else {
         setNotification({
