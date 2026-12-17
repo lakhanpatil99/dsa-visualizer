@@ -6,6 +6,7 @@ import { AudioProvider } from '../src/audio/AudioProvider';
 import AlgoManiaAssistant from '../src/components/chatbot/AlgoManiaAssistant';
 import BackToTopButton from '../src/components/common/BackToTopButton';
 import AutomationAcademyPromoModal from '../src/components/webinars/AutomationAcademyPromoModal';
+import SiteAuthGuard from '../src/components/SiteAuthGuard';
 
 export default function MyApp({ Component, pageProps }) {
   const router = useRouter();
@@ -14,7 +15,9 @@ export default function MyApp({ Component, pageProps }) {
     <AuthProvider>
       <ThemeProvider pathname={router?.pathname}>
         <AudioProvider>
-          <Component {...pageProps} />
+          <SiteAuthGuard>
+            <Component {...pageProps} />
+          </SiteAuthGuard>
           <BackToTopButton />
           <AutomationAcademyPromoModal />
           <AlgoManiaAssistant />
