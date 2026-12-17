@@ -215,6 +215,10 @@
   border-radius: 2px;
 }
 
+:global(.dark) .am-chat-code-card {
+  border-color: rgba(169, 209, 185, 0.22);
+}
+
 :global(.dark) .am-chat-h,
 :global(.dark) .am-chat-h-sub {
   color: #a9d1b9;

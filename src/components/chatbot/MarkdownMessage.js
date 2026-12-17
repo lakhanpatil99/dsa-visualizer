@@ -38,6 +38,18 @@ function renderInlineTokens(tokens, keyPrefix, onInternalNavigate) {
       case 'link': {
         const labelNodes = renderInlineTokens(token.children, key, onInternalNavigate);
         if (!token.isExternal) {
+          if (token.href?.startsWith('/labs/system-design')) {
+            return (
+              <a
+                key={key}
+                href={token.href}
+                onClick={() => onInternalNavigate?.()}
+                className={styles['am-chat-link']}
+              >
+                {labelNodes}
+              </a>
+            );
+          }
           return (
             <Link
               key={key}

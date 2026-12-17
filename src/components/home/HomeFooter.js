@@ -149,9 +149,9 @@ export default function HomeFooter() {
               </li>
               {isSystemDesignLabEnabled() && (
                 <li>
-                  <Link href="/labs/system-design" className="hover:text-[#EF592A] transition-colors">
+                  <a href="/labs/system-design" className="hover:text-[#EF592A] transition-colors">
                     System Design Lab (HLD &amp; LLD)
-                  </Link>
+                  </a>
                 </li>
               )}
               <li>

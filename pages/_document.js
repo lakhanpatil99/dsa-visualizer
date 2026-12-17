@@ -1,11 +1,27 @@
 import { Html, Head, Main, NextScript } from "next/document";
 import { ALGOMANIA_INTRO_SCRIPT } from "../src/components/intro/algoManiaIntroSource.js";
+import {
+  SYSTEM_DESIGN_HEAD_THEME_SCRIPT,
+  isSystemDesignLabRoute,
+} from "../lib/theme/systemDesignTheme.js";
 
-export default function Document() {
+export default function Document(props) {
+  const page = props?.__NEXT_DATA__?.page || '';
+  const isSystemDesignLab = isSystemDesignLabRoute(page);
+  const disableAds = isSystemDesignLab;
+
   return (
     <Html lang="en">
       <Head>
         <meta charSet="utf-8" />
+        {isSystemDesignLab && (
+          <script
+            id="am-sysdesign-theme-boot"
+            dangerouslySetInnerHTML={{
+              __html: SYSTEM_DESIGN_HEAD_THEME_SCRIPT,
+            }}
+          />
+        )}
         {/* AlgoMania Animated Intro Sequence (Synchronous head gatekeeper prevents flash of unstyled content / homepage) */}
         <script
           id="am-intro-gatekeeper"
@@ -21,11 +37,13 @@ export default function Document() {
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#EF592A" />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-860233070445192"
-          crossOrigin="anonymous"
-        ></script>
+        {!disableAds && (
+          <script
+            async
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-860233070445192"
+            crossOrigin="anonymous"
+          ></script>
+        )}
       </Head>
       <body className="antialiased">
         <Main />

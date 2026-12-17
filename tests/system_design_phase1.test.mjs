@@ -100,11 +100,11 @@ describe('System Design Lab — Phase 1 Foundation', () => {
     assert.equal(brandOnly.length, 12);
   });
 
-  test('Feature flag returns false unless NEXT_PUBLIC_SYSTEM_DESIGN_LAB === "true"', () => {
+  test('Feature flag is enabled by default and returns false when NEXT_PUBLIC_SYSTEM_DESIGN_LAB === "false"', () => {
     const prev = process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB;
     try {
       delete process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB;
-      assert.equal(isSystemDesignLabEnabled(), false);
+      assert.equal(isSystemDesignLabEnabled(), true);
 
       process.env.NEXT_PUBLIC_SYSTEM_DESIGN_LAB = 'false';
       assert.equal(isSystemDesignLabEnabled(), false);

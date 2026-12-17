@@ -298,21 +298,31 @@ export default function AlgorithmsCatalogPage() {
 
                 {/* Launch Visualizer / Resource Link */}
                 <div className="pt-5 mt-5 border-t border-[#DED9CE]/60 dark:border-[#383630]/60">
-                  <Link
-                    href={algo.route}
-                    className="w-full min-h-[42px] flex items-center justify-center space-x-2 py-2.5 rounded-xl font-mono text-xs font-bold bg-[#24231F] dark:bg-[#FFFDF8] text-[#FFFDF8] dark:text-[#24231F] hover:bg-[#EF592A] dark:hover:bg-[#EF592A] dark:hover:text-[#FFFDF8] transition-all shadow-xs"
-                  >
-                    <span>
-                      {algo.id === 'kafka_distributed_lab'
-                        ? 'Open Lab'
-                        : algo.id === 'system_design_notes'
-                        ? 'Open System Design Notes'
-                        : algo.id === 'complexity_compare'
-                        ? 'Open Compare Lab'
-                        : 'Launch Visualizer'}
-                    </span>
-                    <span>→</span>
-                  </Link>
+                  {algo.route?.startsWith('/labs/system-design') ? (
+                    <a
+                      href={algo.route}
+                      className="w-full min-h-[42px] flex items-center justify-center space-x-2 py-2.5 rounded-xl font-mono text-xs font-bold bg-[#24231F] dark:bg-[#FFFDF8] text-[#FFFDF8] dark:text-[#24231F] hover:bg-[#EF592A] dark:hover:bg-[#EF592A] dark:hover:text-[#FFFDF8] transition-all shadow-xs"
+                    >
+                      <span>Launch Studio</span>
+                      <span>→</span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={algo.route}
+                      className="w-full min-h-[42px] flex items-center justify-center space-x-2 py-2.5 rounded-xl font-mono text-xs font-bold bg-[#24231F] dark:bg-[#FFFDF8] text-[#FFFDF8] dark:text-[#24231F] hover:bg-[#EF592A] dark:hover:bg-[#EF592A] dark:hover:text-[#FFFDF8] transition-all shadow-xs"
+                    >
+                      <span>
+                        {algo.id === 'kafka_distributed_lab'
+                          ? 'Open Lab'
+                          : algo.id === 'system_design_notes'
+                          ? 'Open System Design Notes'
+                          : algo.id === 'complexity_compare'
+                          ? 'Open Compare Lab'
+                          : 'Launch Visualizer'}
+                      </span>
+                      <span>→</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

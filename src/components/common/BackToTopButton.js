@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import {
   BACK_TO_TOP_SCROLL_THRESHOLD,
   shouldShowBackToTop,
 } from '../../../lib/webinars/promoPopupPolicy';
 
 export default function BackToTopButton() {
+  const router = useRouter();
+  const pathname = router?.pathname || '';
+  const isHiddenRoute = pathname.startsWith('/labs/system-design');
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -20,6 +24,8 @@ export default function BackToTopButton() {
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
+
+  if (isHiddenRoute) return null;
 
   const scrollToTop = () => {
     if (typeof window === 'undefined') return;

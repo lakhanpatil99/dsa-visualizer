@@ -18,9 +18,9 @@ export default function Logo({
   asLink = true,
   href = '/',
   className = '',
-  surfaceOnDark = true
+  surfaceOnDark = false
 }) {
-  // Dimensions calibrated to preserve the exact 3:1 aspect ratio of the 2172x724 master asset
+  // Dimensions calibrated to preserve the exact 3:1 aspect ratio of the brand logo asset
   let sizeClasses = 'w-[145px] sm:w-[195px]';
 
   switch (variant) {
@@ -48,9 +48,9 @@ export default function Logo({
       sizeClasses = 'w-[145px] sm:w-[195px] max-h-[50px] sm:max-h-[66px]';
   }
 
-  // Dark background surface wrapper to guarantee razor-sharp contrast for dark-green letters
+  // Dark background surface wrapper only when container actually switches to dark mode
   const surfaceClasses = surfaceOnDark
-    ? 'dark:bg-[#FFFDF8] dark:px-2 dark:py-0.5 sm:dark:px-2.5 sm:dark:py-1 dark:rounded-xl dark:shadow-xs transition-colors'
+    ? 'dark:bg-[#F8F5ED] dark:px-2 dark:py-0.5 sm:dark:px-2.5 sm:dark:py-1 dark:rounded-xl dark:shadow-xs transition-colors'
     : '';
 
   const imageElement = variant === 'icon' ? (
@@ -67,8 +67,8 @@ export default function Logo({
       <img
         src="/brand/algomania-logo.png"
         alt="AlgoMania — Interactive Algorithm Lab"
-        width={2172}
-        height={724}
+        width={960}
+        height={320}
         style={{ width: 'auto', height: 'auto', objectFit: 'contain' }}
         className={`object-contain select-none ${sizeClasses} ${className}`}
         loading="eager"

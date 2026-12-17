@@ -9,8 +9,9 @@ import { requestAssistantAiReply } from '../../../lib/chatbot/assistantClient';
 
 const STORAGE_KEY = 'algomania_assistant_state_v1';
 
-// Exclude internal admin / auth-debug pages so the public guide stays focused
+// Exclude internal admin and auth-debug pages from rendering assistant
 const HIDDEN_ROUTE_PREFIXES = ['/admin', '/test-'];
+const LAB_ROUTE_PREFIX = '/labs/system-design';
 
 function makeId(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -36,6 +37,8 @@ export default function AlgoManiaAssistant() {
   }, [messages]);
 
   const pathname = router?.pathname || '/';
+  const isLabRoute =
+    pathname === LAB_ROUTE_PREFIX || pathname.startsWith(`${LAB_ROUTE_PREFIX}/`);
   const isHiddenRoute = HIDDEN_ROUTE_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix)
   );
@@ -96,19 +99,61 @@ export default function AlgoManiaAssistant() {
     setHasOpenedOnce(true);
   }, []);
 
+  const restoreTriggerFocus = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      if (isLabRoute) {
+        document.querySelector('[data-testid="top-bar-assistant-btn"]')?.focus?.();
+      } else {
+        launcherRef.current?.focus();
+      }
+    });
+  }, [isLabRoute]);
+
   const handleMinimize = useCallback(() => {
     setIsOpen(false);
-    window.requestAnimationFrame(() => {
-      launcherRef.current?.focus();
-    });
-  }, []);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
-    window.requestAnimationFrame(() => {
-      launcherRef.current?.focus();
-    });
-  }, []);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
+
+  // Reset open drawer when entering System Design Lab and sync external top-bar toggle events
+  useEffect(() => {
+    if (isLabRoute) {
+      setIsOpen(false);
+    }
+  }, [isLabRoute]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onToggle = () => {
+      setIsOpen((prev) => {
+        const next = !prev;
+        if (next) setHasOpenedOnce(true);
+        return next;
+      });
+    };
+    const onForceOpen = () => handleOpen();
+    const onForceClose = () => setIsOpen(false);
+
+    window.addEventListener('algomania:assistant-toggle', onToggle);
+    window.addEventListener('algomania:assistant-open', onForceOpen);
+    window.addEventListener('algomania:assistant-close', onForceClose);
+    return () => {
+      window.removeEventListener('algomania:assistant-toggle', onToggle);
+      window.removeEventListener('algomania:assistant-open', onForceOpen);
+      window.removeEventListener('algomania:assistant-close', onForceClose);
+    };
+  }, [handleOpen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new CustomEvent('algomania:assistant-state', { detail: { isOpen } })
+    );
+  }, [isOpen]);
 
   // Escape closes assistant cleanly
   useEffect(() => {
@@ -268,7 +313,7 @@ export default function AlgoManiaAssistant() {
 
   return (
     <>
-      {!isOpen && (
+      {!isHiddenRoute && !isLabRoute && !isOpen && (
         <ChatLauncher
           isOpen={isOpen}
           hasUnreadHint={!hasOpenedOnce}
@@ -279,6 +324,7 @@ export default function AlgoManiaAssistant() {
 
       <ChatWindow
         isOpen={isOpen}
+        isLabRoute={isLabRoute}
         messages={messages}
         isTyping={isTyping}
         onSendMessage={handleSendMessage}

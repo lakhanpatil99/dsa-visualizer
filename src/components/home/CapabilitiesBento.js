@@ -176,7 +176,7 @@ export default function CapabilitiesBento() {
           </div>
 
           {isSystemDesignLabEnabled() && (
-            <Link
+            <a
               href="/labs/system-design"
               className="block p-5 rounded-2xl bg-[#E4E9DD]/60 border border-[#28533D]/30 hover:border-[#EF592A] transition-all group"
             >
@@ -196,7 +196,7 @@ export default function CapabilitiesBento() {
                   Open Studio →
                 </span>
               </div>
-            </Link>
+            </a>
           )}
         </div>
       </div>

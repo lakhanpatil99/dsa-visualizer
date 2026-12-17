@@ -1,4 +1,5 @@
 import '../styles/globals.css';
+import { useRouter } from 'next/router';
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { AudioProvider } from '../src/audio/AudioProvider';
@@ -8,9 +9,11 @@ import AutomationAcademyPromoModal from '../src/components/webinars/AutomationAc
 import SiteAuthGuard from '../src/components/SiteAuthGuard';
 
 export default function MyApp({ Component, pageProps }) {
+  const router = useRouter();
+
   return (
     <AuthProvider>
-      <ThemeProvider>
+      <ThemeProvider pathname={router?.pathname}>
         <AudioProvider>
           <SiteAuthGuard>
             <Component {...pageProps} />

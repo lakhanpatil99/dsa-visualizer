@@ -3,9 +3,11 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
+
+
 import { useTheme } from '../../../context/ThemeContext';
-import { NODE_CATEGORIES, filterNodePalette, getNodeDefinition } from '../../../lib/system-design/nodePalette';
-import { LLD_EDGE_RELATIONS, LLD_PALETTE } from '../../../lib/system-design/lldPalette';
+import { getNodeDefinition } from '../../../lib/system-design/nodePalette';
+import { LLD_EDGE_RELATIONS } from '../../../lib/system-design/lldPalette';
 import {
   createEdgeConnection,
   createHistoryState,
@@ -13,11 +15,16 @@ import {
   deleteSelectedItems,
   duplicateSelectedNodes,
   edgeAlreadyExists,
+  insertNodeOnEdge,
   pushHistorySnapshot,
   redoHistory,
   snapPosition,
   undoHistory,
 } from '../../../lib/system-design/canvasHistory';
+import {
+  findNonOverlappingPosition,
+  layoutGraphLeftToRight,
+} from '../../../lib/system-design/autoLayout';
 import {
   loadProblemDiagram,
   loadWorkspaceState,
@@ -31,9 +38,14 @@ import {
   resolveSystemDesignProblemParam,
   resolveSystemDesignTrackParam,
 } from '../../../lib/navigation/deepLink';
-import { validateArchitecture } from '../../../lib/system-design/validatorEngine';
+import {
+  buildWalkthroughSteps,
+  validateArchitecture,
+} from '../../../lib/system-design/validatorEngine';
 import MobileBottomSheet from './MobileBottomSheet';
 import ProblemPickerDrawer from './ProblemPickerDrawer';
+import ProblemBriefCard from './ProblemBriefCard';
+import ResultsDrawer from './ResultsDrawer';
 
 const SystemDesignCanvas = dynamic(() => import('./SystemDesignCanvas'), {
   ssr: false,
@@ -47,21 +59,23 @@ const SystemDesignCanvas = dynamic(() => import('./SystemDesignCanvas'), {
 
 export default function SystemDesignLabShell() {
   const router = useRouter();
-  const { isDarkMode: isDark } = useTheme();
+  const { isDarkMode: isDark, toggleDarkMode } = useTheme();
   const allProblems = useMemo(() => getAllProblems(), []);
 
   const [activeProblemId, setActiveProblemId] = useState('url-shortener');
   const problem = useMemo(() => getProblemById(activeProblemId, 'hld'), [activeProblemId]);
 
-  // Desktop left panel mode ('brief' | 'palette'), mobile view tab ('canvas' | 'brief' | 'results')
-  const [leftTab, setLeftTab] = useState('palette');
-  const [mobileTab, setMobileTab] = useState('canvas');
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showAllPaletteNodes, setShowAllPaletteNodes] = useState(false);
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  // Drawers & overlays
+  const [briefOpen, setBriefOpen] = useState(false);
+  const [resultsOpen, setResultsOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [solvedMap, setSolvedMap] = useState({});
+
+  // "What comes next?" adder context
+  const [addPanelState, setAddPanelState] = useState(null);
+  // null | { mode: 'free'|'afterNode'|'dropConnect'|'insertEdge', sourceNodeId?, edgeId?, dropPos? }
 
   // Canvas state & undo/redo history
   const [nodes, setNodes] = useState([]);
@@ -69,6 +83,10 @@ export default function SystemDesignLabShell() {
   const [history, setHistory] = useState(() => createHistoryState([], []));
   const [hydrated, setHydrated] = useState(false);
   const [saveStamp, setSaveStamp] = useState(null);
+  const [fitViewTrigger, setFitViewTrigger] = useState(0);
+
+  // Student backup before Show Solution so "Restore my design" works cleanly
+  const [studentBackup, setStudentBackup] = useState(null); // { nodes, edges } | null
 
   // Interaction & validation state
   const [connectMode, setConnectMode] = useState(false);
@@ -79,6 +97,9 @@ export default function SystemDesignLabShell() {
   const [statusNotice, setStatusNotice] = useState('');
   const [validationResult, setValidationResult] = useState(null);
   const [revealedHintsCount, setRevealedHintsCount] = useState(0);
+
+  // Walkthrough playback (for passed checks & Show Solution)
+  const [walkthroughSteps, setWalkthroughSteps] = useState([]);
   const [walkthroughPlaying, setWalkthroughPlaying] = useState(false);
   const [walkthroughStepIdx, setWalkthroughStepIdx] = useState(-1);
 
@@ -89,7 +110,7 @@ export default function SystemDesignLabShell() {
   nodesRef.current = nodes;
   edgesRef.current = edges;
 
-  // Sync deep-link query ?track=&problem= on load and browser history changes
+  // Sync deep-link query ?track=&problem=
   useEffect(() => {
     if (!router.isReady) return;
     const validIds = allProblems.map((p) => p.id);
@@ -112,13 +133,15 @@ export default function SystemDesignLabShell() {
       setActiveProblemId(nextProb.id);
       setValidationResult(null);
       setRevealedHintsCount(0);
+      setWalkthroughSteps([]);
       setWalkthroughPlaying(false);
       setWalkthroughStepIdx(-1);
+      setStudentBackup(null);
       setConnectMode(false);
       setConnectSourceId(null);
       setConfirmAction(null);
-      setSelectedCategory('all');
-      setSearchQuery('');
+      setResultsOpen(false);
+      setAddPanelState(null);
       router.replace(
         {
           pathname: '/labs/system-design',
@@ -131,7 +154,7 @@ export default function SystemDesignLabShell() {
     [router]
   );
 
-  // Hydrate diagram and solved status from localStorage safely
+  // Hydrate diagram and solved status from localStorage
   useEffect(() => {
     setHydrated(false);
     const workspace = loadWorkspaceState();
@@ -143,6 +166,9 @@ export default function SystemDesignLabShell() {
       setNodes(saved.nodes);
       setEdges(saved.edges);
       setHistory(createHistoryState(saved.nodes, saved.edges));
+      if (saved.nodes.length > 0) {
+        setFitViewTrigger((c) => c + 1);
+      }
     } else {
       nodesRef.current = [];
       edgesRef.current = [];
@@ -152,12 +178,14 @@ export default function SystemDesignLabShell() {
     }
     setValidationResult(null);
     setRevealedHintsCount(0);
+    setWalkthroughSteps([]);
     setWalkthroughPlaying(false);
     setWalkthroughStepIdx(-1);
+    setStudentBackup(null);
     setHydrated(true);
   }, [problem.id]);
 
-  // Persist diagram to localStorage whenever nodes/edges settle after hydration
+  // Persist diagram to localStorage
   useEffect(() => {
     if (!hydrated) return;
     const ok = saveProblemDiagram(problem.id, { nodes, edges });
@@ -227,37 +255,123 @@ export default function SystemDesignLabShell() {
     [problem.track, activeLldRelation]
   );
 
-  const addNodeToCanvas = useCallback(
+  const buildNewNodeInstance = useCallback(
     (nodeDef, explicitPos = null, customEntityName = null) => {
-      const offsetIndex = nodes.length % 10;
-      const rowIndex = Math.floor(nodes.length / 10) % 5;
-      const defaultPos = snapPosition(
-        {
-          x: 100 + offsetIndex * 60,
-          y: 100 + rowIndex * 90 + (offsetIndex % 2) * 40,
-        },
-        20
-      );
+      const currNodes = nodesRef.current;
+      const isLld = Boolean(nodeDef.defaultLld);
+      const safePos =
+        explicitPos ||
+        findNonOverlappingPosition({
+          existingNodes: currNodes,
+          anchorPos: { x: 140, y: 180 },
+          isLld,
+        });
       const lldDetails = nodeDef.defaultLld
         ? {
-            ...nodeDef.defaultLld,
-            name: customEntityName || nodeDef.defaultLld.name,
-            attributes: [...(nodeDef.defaultLld.attributes || [])],
-            methods: [...(nodeDef.defaultLld.methods || [])],
-          }
+          ...nodeDef.defaultLld,
+          name: customEntityName || nodeDef.defaultLld.name,
+          attributes: [...(nodeDef.defaultLld.attributes || [])],
+          methods: [...(nodeDef.defaultLld.methods || [])],
+        }
         : null;
-      const created = createNodeInstance({
+      return createNodeInstance({
         nodeDef,
-        position: explicitPos || defaultPos,
+        position: safePos,
         customLabel: customEntityName || null,
         lldDetails,
       });
-      const nextNodes = nodes.map((n) => (n.selected ? { ...n, selected: false } : n));
+    },
+    []
+  );
+
+  const addNodeToCanvas = useCallback(
+    (nodeDef, explicitPos = null, customEntityName = null) => {
+      const created = buildNewNodeInstance(nodeDef, explicitPos, customEntityName);
+      const currNodes = nodesRef.current;
+      const currEdges = edgesRef.current;
+      const nextNodes = currNodes.map((n) => (n.selected ? { ...n, selected: false } : n));
       nextNodes.push({ ...created, selected: true });
-      commitGraphChange(nextNodes, edges);
+      commitGraphChange(nextNodes, currEdges);
       setStatusNotice(`Added ${customEntityName || nodeDef.label}`);
     },
-    [nodes, edges, commitGraphChange]
+    [buildNewNodeInstance, commitGraphChange]
+  );
+
+  // Handles node selection from "What comes next?" for all 4 trigger modes
+  const handleSelectNodeFromPanel = useCallback(
+    (nodeDef, customEntityName = null) => {
+      const state = addPanelState || { mode: 'free' };
+      const currNodes = nodesRef.current;
+      const currEdges = edgesRef.current;
+      const isLld = problem.track === 'lld';
+      const rel = isLld ? activeLldRelation : 'flow';
+
+      if (state.mode === 'insertEdge' && state.edgeId) {
+        const targetEdge = currEdges.find((e) => e.id === state.edgeId);
+        const srcNode = currNodes.find((n) => n.id === targetEdge?.source);
+        const dstNode = currNodes.find((n) => n.id === targetEdge?.target);
+        const midAnchor =
+          srcNode && dstNode
+            ? {
+              x: ((srcNode.position?.x || 0) + (dstNode.position?.x || 0)) / 2,
+              y: ((srcNode.position?.y || 0) + (dstNode.position?.y || 0)) / 2,
+            }
+            : { x: 260, y: 180 };
+        const created = buildNewNodeInstance(nodeDef, snapPosition(midAnchor, 20), customEntityName);
+        const inserted = insertNodeOnEdge({
+          nodes: currNodes,
+          edges: currEdges,
+          edgeId: state.edgeId,
+          newNode: created,
+          relation: rel,
+          label: isLld ? rel : '',
+        });
+        if (inserted.inserted) {
+          commitGraphChange(inserted.nodes, inserted.edges);
+          setFitViewTrigger((c) => c + 1);
+          setStatusNotice(`Inserted ${customEntityName || nodeDef.label} on edge`);
+          return;
+        }
+      }
+
+      if ((state.mode === 'afterNode' || state.mode === 'dropConnect') && state.sourceNodeId) {
+        const srcNode = currNodes.find((n) => n.id === state.sourceNodeId);
+        const stepX = isLld ? 300 : 240;
+        const anchorPos = state.dropPos
+          ? state.dropPos
+          : srcNode
+            ? { x: (srcNode.position?.x || 100) + stepX, y: srcNode.position?.y || 160 }
+            : { x: 280, y: 160 };
+        const placedPos = findNonOverlappingPosition({
+          existingNodes: currNodes,
+          anchorPos,
+          isLld,
+        });
+        const created = buildNewNodeInstance(nodeDef, placedPos, customEntityName);
+        const nextNodes = currNodes.map((n) => (n.selected ? { ...n, selected: false } : n));
+        nextNodes.push({ ...created, selected: true });
+        const edge = createEdgeConnection({
+          source: state.sourceNodeId,
+          target: created.id,
+          relation: rel,
+          label: isLld ? rel : '',
+        });
+        const nextEdges = edge ? [...currEdges, edge] : currEdges;
+        commitGraphChange(nextNodes, nextEdges);
+        setStatusNotice(`Added & connected ${customEntityName || nodeDef.label}`);
+        return;
+      }
+
+      addNodeToCanvas(nodeDef, null, customEntityName);
+    },
+    [
+      addPanelState,
+      problem.track,
+      activeLldRelation,
+      buildNewNodeInstance,
+      commitGraphChange,
+      addNodeToCanvas,
+    ]
   );
 
   const selectedNodeIds = useMemo(
@@ -282,6 +396,8 @@ export default function SystemDesignLabShell() {
       if (!prev.past.length) return prev;
       const undone = undoHistory(prev);
       isUndoRedoRef.current = true;
+      nodesRef.current = undone.present.nodes;
+      edgesRef.current = undone.present.edges;
       setNodes(undone.present.nodes);
       setEdges(undone.present.edges);
       setTimeout(() => {
@@ -297,6 +413,8 @@ export default function SystemDesignLabShell() {
       if (!prev.future.length) return prev;
       const redone = redoHistory(prev);
       isUndoRedoRef.current = true;
+      nodesRef.current = redone.present.nodes;
+      edgesRef.current = redone.present.edges;
       setNodes(redone.present.nodes);
       setEdges(redone.present.edges);
       setTimeout(() => {
@@ -310,19 +428,19 @@ export default function SystemDesignLabShell() {
   const handleDuplicateSelected = useCallback(() => {
     if (selectedNodeIds.length === 0) return;
     const res = duplicateSelectedNodes({
-      nodes,
-      edges,
+      nodes: nodesRef.current,
+      edges: edgesRef.current,
       selectedNodeIds,
     });
     commitGraphChange(res.nodes, res.edges);
     setStatusNotice(`Duplicated ${res.newSelectedIds.length} node(s)`);
-  }, [nodes, edges, selectedNodeIds, commitGraphChange]);
+  }, [selectedNodeIds, commitGraphChange]);
 
   const handleDeleteSelected = useCallback(() => {
     if (selectedNodeIds.length === 0 && selectedEdgeIds.length === 0) return;
     const res = deleteSelectedItems({
-      nodes,
-      edges,
+      nodes: nodesRef.current,
+      edges: edgesRef.current,
       selectedNodeIds,
       selectedEdgeIds,
     });
@@ -331,12 +449,22 @@ export default function SystemDesignLabShell() {
       setConnectSourceId(null);
     }
     setStatusNotice('Removed selection');
-  }, [nodes, edges, selectedNodeIds, selectedEdgeIds, connectSourceId, commitGraphChange]);
+  }, [selectedNodeIds, selectedEdgeIds, connectSourceId, commitGraphChange]);
+
+  const handleDeleteEdgeById = useCallback(
+    (edgeId) => {
+      const nextEdges = edgesRef.current.filter((e) => e.id !== edgeId);
+      commitGraphChange(nodesRef.current, nextEdges);
+      setStatusNotice('Deleted connection');
+    },
+    [commitGraphChange]
+  );
 
   const handleConfirmClearCanvas = useCallback(() => {
     commitGraphChange([], []);
     setConnectSourceId(null);
     setConfirmAction(null);
+    setWalkthroughSteps([]);
     setStatusNotice('Canvas cleared');
   }, [commitGraphChange]);
 
@@ -349,16 +477,29 @@ export default function SystemDesignLabShell() {
     setHistory(createHistoryState([], []));
     setValidationResult(null);
     setRevealedHintsCount(0);
+    setWalkthroughSteps([]);
     setWalkthroughPlaying(false);
     setWalkthroughStepIdx(-1);
+    setStudentBackup(null);
     setConnectSourceId(null);
     setConfirmAction(null);
     setSaveStamp(null);
     setStatusNotice('Saved progress reset');
   }, [problem.id]);
 
+  // Show Solution: backs up student work, computes non-overlapping layered left-to-right positions,
+  // bumps fitViewTrigger so Canvas waits for node measurement, and loads guided walkthrough steps!
   const applyReferenceSolution = useCallback(() => {
-    const refNodes = (problem.referenceSolution?.nodes || []).map((rn) => {
+    const currNodes = nodesRef.current;
+    const currEdges = edgesRef.current;
+    if (currNodes.length > 0 && !studentBackup) {
+      setStudentBackup({
+        nodes: currNodes.map((n) => ({ ...n, position: { ...n.position } })),
+        edges: currEdges.map((e) => ({ ...e })),
+      });
+    }
+
+    const rawNodes = (problem.referenceSolution?.nodes || []).map((rn) => {
       const def = getNodeDefinition(rn.type) || {
         id: rn.type,
         label: rn.label || rn.type,
@@ -386,13 +527,26 @@ export default function SystemDesignLabShell() {
       })
     );
 
-    commitGraphChange(refNodes, refEdges);
+    const laidOutNodes = layoutGraphLeftToRight(rawNodes, refEdges, problem.track === 'lld');
+    commitGraphChange(laidOutNodes, refEdges);
+    const steps = buildWalkthroughSteps(problem, laidOutNodes, refEdges);
+    setWalkthroughSteps(steps);
+    setWalkthroughStepIdx(-1);
+    setWalkthroughPlaying(false);
     setConfirmAction(null);
+    setResultsOpen(false);
+    setFitViewTrigger((c) => c + 1);
     setStatusNotice('Loaded reference architecture');
-    setTimeout(() => {
-      if (fitViewFnRef.current) fitViewFnRef.current();
-    }, 60);
-  }, [problem, commitGraphChange]);
+  }, [problem, studentBackup, commitGraphChange]);
+
+  const handleRestoreStudentDesign = useCallback(() => {
+    if (!studentBackup) return;
+    commitGraphChange(studentBackup.nodes, studentBackup.edges);
+    setStudentBackup(null);
+    setWalkthroughSteps([]);
+    setFitViewTrigger((c) => c + 1);
+    setStatusNotice('Restored your design');
+  }, [studentBackup, commitGraphChange]);
 
   const handleCheckAnswer = useCallback(() => {
     const result = validateArchitecture(problem, {
@@ -400,40 +554,41 @@ export default function SystemDesignLabShell() {
       edges: edgesRef.current,
     });
     setValidationResult(result);
+    setWalkthroughSteps(result.walkthroughSteps || []);
     setWalkthroughPlaying(false);
-    setWalkthroughStepIdx(result.passed && result.walkthroughSteps.length > 0 ? 0 : -1);
+    setWalkthroughStepIdx(-1);
     if (result.passed) {
       markProblemSolved(problem.id, { score: result.score });
       setSolvedMap((prev) => ({ ...prev, [problem.id]: { score: result.score } }));
     }
-    setStatusNotice(result.passed ? 'Architecture check passed!' : 'Review feedback on the right');
-    setMobileTab('results');
+    setStatusNotice(result.passed ? 'Architecture check passed!' : 'Review feedback drawer');
+    setResultsOpen(true);
   }, [problem]);
 
   const handleRevealNextHint = useCallback(() => {
     const total = problem.hints?.length || 0;
     if (total === 0) return;
     setRevealedHintsCount((prev) => Math.min(total, prev + 1));
-    setMobileTab('results');
+    setResultsOpen(true);
   }, [problem]);
 
-  // Animate request walkthrough step-by-step when passed
+  // Walkthrough playback timer
   useEffect(() => {
-    if (!walkthroughPlaying || !validationResult?.walkthroughSteps?.length) {
+    if (!walkthroughPlaying || walkthroughSteps.length === 0) {
       return undefined;
     }
     const timer = setInterval(() => {
       setWalkthroughStepIdx((prev) => {
         const next = prev + 1;
-        if (next >= validationResult.walkthroughSteps.length) {
+        if (next >= walkthroughSteps.length) {
           setWalkthroughPlaying(false);
-          return 0;
+          return -1; // triggers fit whole flow cleanly
         }
         return next;
       });
-    }, 1150);
+    }, 1500);
     return () => clearInterval(timer);
-  }, [walkthroughPlaying, validationResult]);
+  }, [walkthroughPlaying, walkthroughSteps.length]);
 
   const nodeValidationMap = useMemo(() => {
     const map = {};
@@ -451,8 +606,8 @@ export default function SystemDesignLabShell() {
   }, [validationResult]);
 
   const activeWalkthroughStep =
-    walkthroughStepIdx >= 0 && validationResult?.walkthroughSteps?.[walkthroughStepIdx]
-      ? validationResult.walkthroughSteps[walkthroughStepIdx]
+    walkthroughStepIdx >= 0 && walkthroughSteps[walkthroughStepIdx]
+      ? walkthroughSteps[walkthroughStepIdx]
       : null;
 
   const handleNodeTapInConnectMode = useCallback(
@@ -460,7 +615,7 @@ export default function SystemDesignLabShell() {
       if (!connectMode) return;
       if (!connectSourceId) {
         setConnectSourceId(tappedId);
-        setStatusNotice('Source chosen — tap target node to connect');
+        setStatusNotice('Source chosen — tap target node');
         return;
       }
       if (connectSourceId === tappedId) {
@@ -470,21 +625,21 @@ export default function SystemDesignLabShell() {
       }
       const isLld = problem.track === 'lld';
       const rel = isLld ? activeLldRelation : 'flow';
-      if (!edgeAlreadyExists(edges, connectSourceId, tappedId, isLld ? rel : null)) {
+      if (!edgeAlreadyExists(edgesRef.current, connectSourceId, tappedId, isLld ? rel : null)) {
         const edge = createEdgeConnection({
           source: connectSourceId,
           target: tappedId,
           relation: rel,
           label: isLld ? rel : '',
         });
-        commitGraphChange(nodes, [...edges, edge]);
+        commitGraphChange(nodesRef.current, [...edgesRef.current, edge]);
         setStatusNotice('Connected nodes');
       } else {
         setStatusNotice('Nodes already connected');
       }
       setConnectSourceId(null);
     },
-    [connectMode, connectSourceId, edges, nodes, commitGraphChange, problem.track, activeLldRelation]
+    [connectMode, connectSourceId, commitGraphChange, problem.track, activeLldRelation]
   );
 
   const selectOnlyNode = useCallback((nodeId) => {
@@ -497,17 +652,23 @@ export default function SystemDesignLabShell() {
     setNodes((prev) => prev.map((n) => (n.selected ? { ...n, selected: false } : n)));
   }, []);
 
+  const clearSelection = useCallback(() => {
+    setNodes((prev) => (prev.some((n) => n.selected) ? prev.map((n) => ({ ...n, selected: false })) : prev));
+    setEdges((prev) => (prev.some((e) => e.selected) ? prev.map((e) => ({ ...e, selected: false })) : prev));
+    setMoreMenuOpen(false);
+  }, []);
+
   const updateSelectedNodeField = useCallback((field, value) => {
     setNodes((prev) =>
       prev.map((n) =>
         n.selected
           ? {
-              ...n,
-              data: {
-                ...n.data,
-                [field]: value,
-              },
-            }
+            ...n,
+            data: {
+              ...n.data,
+              [field]: value,
+            },
+          }
           : n
       )
     );
@@ -540,19 +701,19 @@ export default function SystemDesignLabShell() {
       prev.map((e) =>
         e.selected
           ? {
-              ...e,
-              label: relation,
-              data: {
-                ...(e.data || {}),
-                relation,
-              },
-            }
+            ...e,
+            label: relation,
+            data: {
+              ...(e.data || {}),
+              relation,
+            },
+          }
           : e
       )
     );
   }, []);
 
-  // Keyboard shortcuts (ignored while typing inside input/textarea/select)
+  // Keyboard shortcuts (`N` opens What comes next?, Ctrl+Z, Ctrl+D, Del, F, Esc)
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = e.target?.tagName?.toLowerCase();
@@ -575,29 +736,58 @@ export default function SystemDesignLabShell() {
           e.preventDefault();
           handleDeleteSelected();
         }
+      } else if (!mod && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setResultsOpen(false);
+        setMoreMenuOpen(false);
+        setAddPanelState({ mode: 'free' });
       } else if (e.key === 'Escape') {
         setConnectSourceId(null);
         setConnectMode(false);
         setShowShortcuts(false);
         setConfirmAction(null);
-      } else if (e.key.toLowerCase() === 'f') {
+        setMoreMenuOpen(false);
+        setResultsOpen(false);
+        setAddPanelState(null);
+      } else if (!mod && e.key.toLowerCase() === 'f') {
         if (fitViewFnRef.current) fitViewFnRef.current();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleUndo, handleRedo, handleDuplicateSelected, handleDeleteSelected, selectedNodeIds.length, selectedEdgeIds.length]);
+  }, [
+    handleUndo,
+    handleRedo,
+    handleDuplicateSelected,
+    handleDeleteSelected,
+    selectedNodeIds.length,
+    selectedEdgeIds.length,
+  ]);
 
-  const filteredNodes = useMemo(
-    () =>
-      filterNodePalette({
-        category: selectedCategory,
-        query: searchQuery,
-        allowedNodeIds: showAllPaletteNodes ? null : problem.allowedNodes || null,
-      }),
-    [selectedCategory, searchQuery, showAllPaletteNodes, problem.allowedNodes]
-  );
+  // Bidirectional mutual exclusion with global AlgoMania Assistant (reused from _app.js)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onAssistantState = (e) => {
+      const nextOpen = Boolean(e?.detail?.isOpen);
+      setAssistantOpen(nextOpen);
+      if (nextOpen) {
+        setAddPanelState(null);
+        setResultsOpen(false);
+        setPickerOpen(false);
+        setMoreMenuOpen(false);
+      }
+    };
+    window.addEventListener('algomania:assistant-state', onAssistantState);
+    return () => window.removeEventListener('algomania:assistant-state', onAssistantState);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (addPanelState || resultsOpen || pickerOpen) {
+      window.dispatchEvent(new CustomEvent('algomania:assistant-close'));
+    }
+  }, [addPanelState, resultsOpen, pickerOpen]);
 
   const solvedCount = useMemo(
     () => allProblems.filter((p) => Boolean(solvedMap[p.id])).length,
@@ -605,401 +795,542 @@ export default function SystemDesignLabShell() {
   );
 
   return (
-    <div className="w-full overflow-x-clip flex flex-col">
-      {/* Studio Top Bar */}
-      <div className="w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-3 sm:px-5 py-2.5">
-        <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
-          {/* Problem identity + picker trigger */}
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left max-w-full"
-            >
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A] shrink-0">
-                {problem.track.toUpperCase()}
-              </span>
-              <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate max-w-[200px] sm:max-w-xs md:max-w-md">
-                {problem.title}
-              </h1>
-              <span className="text-xs font-mono text-[#69665F] dark:text-[#A09D95] shrink-0">
-                ({solvedCount}/{allProblems.length}) ▾
-              </span>
-            </button>
-            <Link
-              href="/system-design-notes"
-              className="hidden sm:inline-flex items-center gap-1 min-h-[44px] px-2.5 py-1 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#69665F] dark:text-[#A09D95] hover:border-[#EF592A] hover:text-[#EF592A] transition-colors"
-            >
-              Notes →
-            </Link>
-          </div>
+    <div className="w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden overflow-x-clip">
+      {/* Slim 56px Studio Header Bar */}
+      <header className="h-14 shrink-0 w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
+        {/* Left: Back + Problem Picker */}
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+          <Link
+            href="/algorithms"
+            aria-label="Back to catalog"
+            title="Back to AlgoMania Catalog"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors shrink-0"
+          >
+            ←
+          </Link>
 
-          {/* Canvas Actions (all >= 44px touch target) */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            data-testid="problem-picker-btn"
+            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left min-w-0"
+          >
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A] shrink-0">
+              {problem.track.toUpperCase()}
+            </span>
+            <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate max-w-[60px] xs:max-w-[95px] sm:max-w-[200px] md:max-w-[260px]">
+              {problem.title}
+            </h1>
+            <span className="hidden sm:inline text-[11px] font-mono text-[#69665F] dark:text-[#A09D95] shrink-0">
+              ({solvedCount}/{allProblems.length}) ▾
+            </span>
+          </button>
+        </div>
+
+        {/* Right: Check Answer, Hint, Show Solution, Assistant, More Menu */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleCheckAnswer}
+            data-testid="check-answer-btn"
+            className="min-h-[44px] px-2.5 sm:px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-[11px] sm:text-xs font-bold shadow-xs hover:bg-[#d64b20] transition-colors whitespace-nowrap"
+          >
+            Check Answer
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRevealNextHint}
+            disabled={revealedHintsCount >= (problem.hints?.length || 0)}
+            className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#28533D] dark:text-[#84E1B0] disabled:opacity-45 hover:border-[#28533D] transition-colors whitespace-nowrap"
+          >
+            Hint ({revealedHintsCount}/{problem.hints?.length || 0})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (nodes.length > 0) {
+                setConfirmAction('solution');
+              } else {
+                applyReferenceSolution();
+              }
+            }}
+            data-testid="show-solution-btn"
+            className="hidden md:inline-flex items-center justify-center min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors whitespace-nowrap"
+          >
+            Show Solution
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('algomania:assistant-toggle'));
+              }
+            }}
+            aria-expanded={assistantOpen}
+            aria-label={assistantOpen ? 'Close AlgoMania Assistant' : 'Open AlgoMania Assistant'}
+            title="AlgoMania Assistant"
+            data-testid="top-bar-assistant-btn"
+            className={`min-w-[44px] min-h-[44px] px-2.5 md:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              assistantOpen
+                ? 'border-[#28533D] bg-[#28533D] text-[#FFFDF8]'
+                : 'border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#24231F] dark:text-[#FFFDF8] hover:border-[#28533D]'
+            }`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4 shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M12 8V4H8" />
+              <rect width="16" height="12" x="4" y="8" rx="2" />
+              <path d="M2 14h2" />
+              <path d="M20 14h2" />
+              <path d="M15 13v2" />
+              <path d="M9 13v2" />
+            </svg>
+            <span className="hidden md:inline">Assistant</span>
+          </button>
+
+          {/* More Menu */}
+          <div className="relative">
             <button
               type="button"
-              onClick={handleUndo}
-              disabled={history.past.length === 0}
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo"
-              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-40 hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              aria-expanded={moreMenuOpen}
+              aria-label="More options"
+              data-testid="more-menu-btn"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
             >
-              Undo
+              ⋯
             </button>
-            <button
-              type="button"
-              onClick={handleRedo}
-              disabled={history.future.length === 0}
-              title="Redo (Ctrl+Y)"
-              aria-label="Redo"
-              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-40 hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
-            >
-              Redo
-            </button>
-            <button
-              type="button"
-              onClick={handleDuplicateSelected}
-              disabled={selectedNodeIds.length === 0}
-              title="Duplicate selected (Ctrl+D)"
-              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-40 hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
-            >
-              Duplicate
-            </button>
-            <button
-              type="button"
-              onClick={handleDeleteSelected}
-              disabled={selectedNodeIds.length === 0 && selectedEdgeIds.length === 0}
-              title="Delete selected (Del)"
-              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-red-600 dark:text-red-400 disabled:opacity-40 hover:border-red-500 transition-colors"
-            >
-              Delete
-            </button>
-            <button
-              type="button"
-              onClick={() => fitViewFnRef.current && fitViewFnRef.current()}
-              title="Fit view (F)"
-              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#24231F] dark:hover:border-[#EAE7DF] transition-colors"
-            >
-              Fit
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmAction('clear')}
-              disabled={nodes.length === 0 && edges.length === 0}
-              className="min-h-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#69665F] dark:text-[#A09D95] disabled:opacity-40 hover:border-red-500 hover:text-red-600 transition-colors"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={handleCheckAnswer}
-              className="min-h-[44px] px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold shadow-xs hover:bg-[#d64b20] transition-colors"
-            >
-              Check Answer
-            </button>
-            <button
-              type="button"
-              onClick={handleRevealNextHint}
-              disabled={revealedHintsCount >= (problem.hints?.length || 0)}
-              className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#28533D] dark:text-[#84E1B0] disabled:opacity-45 hover:border-[#28533D] transition-colors"
-            >
-              Hint ({revealedHintsCount}/{problem.hints?.length || 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (nodes.length > 0) {
-                  setConfirmAction('solution');
-                } else {
-                  applyReferenceSolution();
-                }
-              }}
-              className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
-            >
-              Show Solution
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowShortcuts((v) => !v)}
-              aria-expanded={showShortcuts}
-              title="Keyboard shortcuts"
-              className="hidden sm:inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95]"
-            >
-              ?
-            </button>
+
+            {moreMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-1.5 w-60 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] shadow-2xl p-2 space-y-1 z-50 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleRevealNextHint();
+                    setMoreMenuOpen(false);
+                  }}
+                  disabled={revealedHintsCount >= (problem.hints?.length || 0)}
+                  className="sm:hidden w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#28533D] dark:text-[#84E1B0] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] disabled:opacity-45"
+                >
+                  Hint ({revealedHintsCount}/{problem.hints?.length || 0})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    if (nodes.length > 0) setConfirmAction('solution');
+                    else applyReferenceSolution();
+                  }}
+                  className="md:hidden w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]"
+                >
+                  Show Solution
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConnectMode((v) => !v);
+                    setConnectSourceId(null);
+                    setMoreMenuOpen(false);
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] flex items-center justify-between"
+                >
+                  <span>Tap-to-Connect Mode</span>
+                  <span className="font-mono text-[10px] text-[#EF592A]">
+                    {connectMode ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDuplicateSelected();
+                    setMoreMenuOpen(false);
+                  }}
+                  disabled={selectedNodeIds.length === 0}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] disabled:opacity-40"
+                >
+                  Duplicate Selected (Ctrl+D)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDeleteSelected();
+                    setMoreMenuOpen(false);
+                  }}
+                  disabled={selectedNodeIds.length === 0 && selectedEdgeIds.length === 0}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-red-600 dark:text-red-400 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] disabled:opacity-40"
+                >
+                  Delete Selected (Del)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (fitViewFnRef.current) fitViewFnRef.current();
+                    setMoreMenuOpen(false);
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]"
+                >
+                  Fit Flow to Screen (F)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleDarkMode();
+                    setMoreMenuOpen(false);
+                  }}
+                  data-testid="lab-theme-toggle-btn"
+                  className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]"
+                >
+                  Switch to {isDark ? 'Light' : 'Dark'} Theme
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowShortcuts((v) => !v);
+                    setMoreMenuOpen(false);
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]"
+                >
+                  Keyboard Shortcuts (?)
+                </button>
+
+                <Link
+                  href="/system-design-notes"
+                  className="w-full min-h-[44px] px-3 rounded-xl font-semibold text-[#28533D] dark:text-[#84E1B0] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] flex items-center justify-between"
+                >
+                  <span>System Design Notes</span>
+                  <span>→</span>
+                </Link>
+
+                <div className="border-t border-[#DED9CE] dark:border-[#383630] my-1 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmAction('clear');
+                      setMoreMenuOpen(false);
+                    }}
+                    disabled={nodes.length === 0 && edges.length === 0}
+                    className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-[#69665F] dark:text-[#A09D95] hover:text-red-600 disabled:opacity-40"
+                  >
+                    Clear Canvas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmAction('reset');
+                      setMoreMenuOpen(false);
+                    }}
+                    className="w-full min-h-[44px] px-3 rounded-xl text-left font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                  >
+                    Reset Saved Progress
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Confirmation or Restore Student Design Banner */}
+      {(confirmAction || studentBackup) && (
+        <div className="shrink-0 w-full px-3 sm:px-5 py-2 border-b border-[#EF592A]/35 bg-[#F6DDD0]/60 dark:bg-[#EF592A]/15 flex flex-wrap items-center justify-between gap-2 text-xs z-20">
+          {confirmAction ? (
+            <>
+              <span className="font-semibold text-[#24231F] dark:text-[#FFFDF8]">
+                {confirmAction === 'clear'
+                  ? 'Clear all nodes and connections on this canvas?'
+                  : confirmAction === 'solution'
+                    ? 'Replace your current diagram with the reference solution? (You can restore yours anytime.)'
+                    : 'Reset all saved System Design Lab diagrams and solved history?'}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmAction(null)}
+                  className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={
+                    confirmAction === 'clear'
+                      ? handleConfirmClearCanvas
+                      : confirmAction === 'solution'
+                        ? applyReferenceSolution
+                        : handleConfirmResetProgress
+                  }
+                  className="min-h-[44px] px-3.5 rounded-xl bg-[#EF592A] text-white font-bold"
+                >
+                  Confirm
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-[#24231F] dark:text-[#FFFDF8]">
+                Viewing Reference Solution · saved locally {saveStamp || 'now'}
+              </span>
+              <button
+                type="button"
+                onClick={handleRestoreStudentDesign}
+                className="min-h-[44px] px-3.5 rounded-xl bg-[#28533D] text-white font-bold hover:bg-[#1f4230] transition-colors"
+              >
+                Restore my design
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {showShortcuts && (
+        <div className="shrink-0 w-full px-4 py-2 border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[#69665F] dark:text-[#A09D95] z-20">
+          <span>N Add Node • Ctrl+Z Undo • Ctrl+Y Redo • Ctrl+D Duplicate • Del Remove • F Fit • Esc Close</span>
+          <button
+            type="button"
+            onClick={() => setShowShortcuts(false)}
+            className="min-h-[44px] px-2 font-bold text-[#EF592A]"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* FULL-SCREEN CANVAS AREA (min-h-0 guarantees 0 page overflow!) */}
+      <div className="flex-1 min-h-0 relative w-full bg-[#FAF8F3] dark:bg-[#1A1916] overflow-hidden">
+        {/* Dynamic React Flow Studio Canvas */}
+        <SystemDesignCanvas
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={handleNodesChange}
+          onEdgesChange={handleEdgesChange}
+          onConnectEdge={handleConnect}
+          onDropPaletteNode={addNodeToCanvas}
+          onDropConnectionOnEmpty={(sourceNodeId, dropPos) => {
+            setResultsOpen(false);
+            setAddPanelState({ mode: 'dropConnect', sourceNodeId, dropPos });
+          }}
+          onQuickAddAfterNode={(sourceNodeId) => {
+            setResultsOpen(false);
+            setAddPanelState({ mode: 'afterNode', sourceNodeId });
+          }}
+          onInsertOnEdge={(edgeId) => {
+            setResultsOpen(false);
+            setAddPanelState({ mode: 'insertEdge', edgeId });
+          }}
+          onDeleteEdge={handleDeleteEdgeById}
+          connectMode={connectMode}
+          connectSourceId={connectSourceId}
+          onNodeTapInConnectMode={handleNodeTapInConnectMode}
+          onNodeClickSelect={selectOnlyNode}
+          onEdgeClickSelect={selectOnlyEdge}
+          onPaneClickClear={clearSelection}
+          registerFitView={(fn) => {
+            fitViewFnRef.current = fn;
+          }}
+          fitViewTrigger={fitViewTrigger}
+          isDark={isDark}
+          nodeValidationMap={nodeValidationMap}
+          validationPassed={validationResult ? validationResult.passed : null}
+          activeWalkthroughNodeId={activeWalkthroughStep?.nodeId || null}
+          activeWalkthroughEdgeIds={
+            activeWalkthroughStep?.edgeId ? [activeWalkthroughStep.edgeId] : []
+          }
+          highlightedEdgeIds={validationResult?.highlightedEdgeIds || []}
+        />
+
+        {/* TOP-LEFT OVERLAY: Collapsible Problem Brief + Status Chips */}
+        <div className="pointer-events-none absolute top-3 left-3 z-30 flex flex-col items-start gap-2 max-w-[calc(100%-84px)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <ProblemBriefCard
+              problem={problem}
+              isOpen={briefOpen}
+              onToggle={() => setBriefOpen((v) => !v)}
+            />
+
+            <span className="hidden sm:inline-flex px-2.5 py-1.5 rounded-full text-[11px] font-mono bg-[#FFFDF8]/92 dark:bg-[#24231F]/92 border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] shadow-xs">
+              {problem.track === 'lld'
+                ? 'Arrows show dependency direction (Class → dependency / interface)'
+                : 'Arrows show request or data flow direction (Caller → Target)'}
+            </span>
+
+            {connectMode && (
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm">
+                {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
+              </span>
+            )}
+
+            {statusNotice && (
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-xs">
+                {statusNotice}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* In-page Confirmation Strip (no native browser confirm) */}
-        {confirmAction && (
-          <div className="max-w-[1600px] mx-auto mt-2.5 p-2.5 rounded-xl bg-[#F6DDD0]/60 dark:bg-[#EF592A]/15 border border-[#EF592A]/40 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
-              {confirmAction === 'clear'
-                ? 'Clear all nodes and connections on this canvas?'
-                : confirmAction === 'solution'
-                ? 'Load reference solution onto canvas? (You can Undo anytime.)'
-                : 'Reset all saved System Design Lab diagrams and solved history?'}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={
-                  confirmAction === 'clear'
-                    ? handleConfirmClearCanvas
-                    : confirmAction === 'solution'
-                    ? applyReferenceSolution
-                    : handleConfirmResetProgress
-                }
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold hover:bg-[#d64b20]"
-              >
-                {confirmAction === 'clear'
-                  ? 'Confirm Clear'
-                  : confirmAction === 'solution'
-                  ? 'Load Solution'
-                  : 'Confirm Reset'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmAction(null)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-
-        {showShortcuts && (
-          <div className="max-w-[1600px] mx-auto mt-2.5 p-3 rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] text-xs text-[#69665F] dark:text-[#A09D95] flex flex-wrap gap-x-5 gap-y-1.5">
-            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Ctrl/Cmd+Z:</strong> Undo</span>
-            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Ctrl/Cmd+Y / Shift+Z:</strong> Redo</span>
-            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Ctrl/Cmd+D:</strong> Duplicate node</span>
-            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Del / Backspace:</strong> Delete selected</span>
-            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">F:</strong> Fit view</span>
-            <span><strong className="text-[#24231F] dark:text-[#FFFDF8]">Esc:</strong> Cancel connect</span>
-          </div>
-        )}
-      </div>
-
-      {/* Mobile Tab Switcher */}
-      <div className="lg:hidden grid grid-cols-3 border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]">
-        {[
-          { id: 'canvas', label: 'Canvas' },
-          { id: 'brief', label: 'Brief' },
-          { id: 'results', label: `Results (${nodes.length})` },
-        ].map((tab) => (
+        {/* TOP-RIGHT OVERLAY: Floating '+' Add Node Button */}
+        <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
           <button
-            key={tab.id}
             type="button"
-            onClick={() => setMobileTab(tab.id)}
-            className={`min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
-              mobileTab === tab.id
-                ? 'border-[#EF592A] text-[#EF592A] bg-[#FFFDF8] dark:bg-[#24231F]'
-                : 'border-transparent text-[#69665F] dark:text-[#A09D95]'
-            }`}
+            onClick={() => {
+              setResultsOpen(false);
+              setMoreMenuOpen(false);
+              setAddPanelState({ mode: 'free' });
+            }}
+            data-testid="floating-add-btn"
+            aria-label="Add node (N)"
+            title="Add node (N)"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-sm font-bold shadow-md hover:bg-[#d64b20] transition-colors inline-flex items-center justify-center gap-1.5"
           >
-            {tab.label}
+            <span className="text-lg leading-none">+</span>
+            <span className="hidden sm:inline text-xs">Add</span>
           </button>
-        ))}
-      </div>
+        </div>
 
-      {/* Full-Height 3-Column Studio */}
-      <div className="flex-1 max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 min-h-[580px] lg:h-[calc(100vh-146px)]">
-        {/* LEFT PANE: Problem Brief + Searchable Node Palette */}
-        <aside
-          className={`${
-            mobileTab === 'brief' ? 'flex' : 'hidden'
-          } lg:flex lg:col-span-3 flex-col border-r border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] overflow-hidden`}
-        >
-          <div className="hidden lg:grid grid-cols-2 border-b border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]">
-            <button
-              type="button"
-              onClick={() => setLeftTab('palette')}
-              className={`min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
-                leftTab === 'palette'
-                  ? 'border-[#EF592A] text-[#EF592A] bg-[#FFFDF8] dark:bg-[#24231F]'
-                  : 'border-transparent text-[#69665F] dark:text-[#A09D95]'
-              }`}
-            >
-              Nodes ({filteredNodes.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setLeftTab('brief')}
-              className={`min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
-                leftTab === 'brief'
-                  ? 'border-[#EF592A] text-[#EF592A] bg-[#FFFDF8] dark:bg-[#24231F]'
-                  : 'border-transparent text-[#69665F] dark:text-[#A09D95]'
-              }`}
-            >
-              Problem Brief
-            </button>
-          </div>
-
-          {/* Brief View (always active on mobile 'brief' tab OR desktop 'brief' tab) */}
-          <div
-            className={`${
-              mobileTab === 'brief' || leftTab === 'brief' ? 'block' : 'hidden'
-            } flex-1 overflow-y-auto p-4 space-y-4`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
-                  {problem.difficulty}
-                </span>
-                <span className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-                  {problem.track.toUpperCase()}
-                </span>
+        {/* Empty Canvas Guidance */}
+        {nodes.length === 0 && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+            <div className="max-w-xs text-center rounded-2xl bg-[#FFFDF8]/92 dark:bg-[#24231F]/92 border border-[#DED9CE] dark:border-[#383630] p-4 shadow-sm space-y-2">
+              <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#EF592A]">
+                Clean Studio Canvas
               </div>
-              <h2 className="text-base font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                {problem.title}
-              </h2>
-              <p className="mt-1.5 text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
-                {problem.summary}
+              <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+                Click <strong className="text-[#24231F] dark:text-[#FFFDF8]">+</strong> (or press{' '}
+                <kbd className="px-1.5 py-0.5 rounded bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] font-mono text-[10px]">
+                  N
+                </kbd>
+                ) to add components, drag handle-to-handle to connect, or test{' '}
+                <strong className="text-[#24231F] dark:text-[#FFFDF8]">Show Solution</strong>. Arrows show request or data flow direction.
               </p>
             </div>
-
-            <div>
-              <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
-                Requirements
-              </h3>
-              <ul className="space-y-1.5 text-xs text-[#69665F] dark:text-[#A09D95]">
-                {problem.requirements.map((req) => (
-                  <li key={req} className="flex items-start gap-2">
-                    <span className="text-[#EF592A] font-bold">•</span>
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
-                Target Scale
-              </h3>
-              <ul className="space-y-1 text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
-                {problem.scale.map((item) => (
-                  <li key={item} className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630]">
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {problem.topics?.length > 0 && (
-              <div>
-                <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
-                  Key Topics
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {problem.topics.map((topic) => (
-                    <span
-                      key={topic}
-                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#84E1B0]"
-                    >
-                      {topic}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {problem.tradeOffs?.length > 0 && (
-              <div>
-                <h3 className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#24231F] dark:text-[#FFFDF8] mb-1.5">
-                  Trade-Offs
-                </h3>
-                <ul className="space-y-1.5 text-xs text-[#69665F] dark:text-[#A09D95]">
-                  {problem.tradeOffs.map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <span className="text-[#28533D] dark:text-[#84E1B0] font-bold">⚖</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <Link
-              href="/system-design-notes"
-              className="lg:hidden inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-semibold text-[#24231F] dark:text-[#EAE7DF]"
-            >
-              Further reading: System Design Notes →
-            </Link>
           </div>
+        )}
 
-          {/* Searchable Palette View (desktop leftTab === 'palette') */}
-          <div
-            className={`${
-              leftTab === 'palette' ? 'hidden lg:flex' : 'hidden'
-            } flex-1 flex-col overflow-hidden`}
-          >
-            <div className="p-3 border-b border-[#DED9CE] dark:border-[#383630] space-y-2">
-              {problem.track === 'lld' ? (
-                <div className="space-y-2">
-                  <div className="text-[11px] font-mono font-bold text-[#28533D] dark:text-[#84E1B0]">
-                    OOP Building Blocks (LLD)
-                  </div>
-                  <div className="text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95]">
-                    Active arrow relation:
-                  </div>
-                  <div className="grid grid-cols-2 gap-1">
-                    {LLD_EDGE_RELATIONS.map((rel) => (
-                      <button
-                        key={rel.id}
-                        type="button"
-                        onClick={() => setActiveLldRelation(rel.id)}
-                        className={`min-h-[36px] px-2 rounded-lg text-xs font-mono font-bold border transition-colors ${
-                          activeLldRelation === rel.id
-                            ? 'bg-[#28533D] text-[#FFFDF8] border-[#28533D]'
-                            : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] dark:text-[#A09D95] border-[#DED9CE] dark:border-[#383630]'
-                        }`}
-                      >
-                        {rel.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
+        {/* Compact Selected Node / Edge Floating Inspector (only when item selected & drawers closed) */}
+        {(selectedNode || (selectedEdge && problem.track === 'lld')) &&
+          !addPanelState &&
+          !resultsOpen && (
+            <div className="absolute bottom-20 lg:bottom-4 right-3 z-30 w-[min(300px,calc(100vw-24px))] rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8]/96 dark:bg-[#24231F]/96 shadow-xl p-3 space-y-2.5 text-xs">
+              {selectedNode ? (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono font-bold text-[#69665F] dark:text-[#A09D95]">
-                      {showAllPaletteNodes ? 'All Palette Nodes' : 'Recommended for Problem'}
+                    <span className="font-mono font-bold uppercase text-[10px] tracking-wider text-[#EF592A]">
+                      {selectedNode.data?.lld ? 'OOP Entity' : 'Node Inspector'}
                     </span>
-                    {problem.allowedNodes?.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllPaletteNodes((v) => !v)}
-                        className="text-[11px] font-semibold text-[#EF592A] hover:underline"
-                      >
-                        {showAllPaletteNodes ? 'Show Scoped' : 'Show All (48)'}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={clearSelection}
+                      aria-label="Close inspector"
+                      className="min-w-[32px] min-h-[32px] rounded-lg text-[#69665F] hover:text-[#24231F] dark:hover:text-[#FFFDF8]"
+                    >
+                      ✕
+                    </button>
                   </div>
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search nodes (Redis, Kafka, SQL...)"
-                    aria-label="Search architecture nodes"
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs text-[#24231F] dark:text-[#FFFDF8] placeholder-[#69665F] focus:outline-none focus:ring-2 focus:ring-[#EF592A]"
-                  />
-
-                  <div className="flex flex-wrap gap-1">
-                    {NODE_CATEGORIES.map((cat) => {
-                      const active = selectedCategory === cat.id;
+                  {selectedNode.data?.lld ? (
+                    <>
+                      <input
+                        type="text"
+                        value={selectedNode.data.lld.name || ''}
+                        onChange={(e) => updateSelectedLldField('name', e.target.value)}
+                        aria-label="Entity name"
+                        className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-bold"
+                      />
+                      <div className="grid grid-cols-3 gap-1">
+                        {['class', 'interface', 'enum'].map((k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => updateSelectedLldField('kind', k)}
+                            className={`min-h-[36px] rounded-lg text-[10px] font-mono font-bold uppercase border ${selectedNode.data.lld.kind === k
+                                ? 'bg-[#EF592A] text-white border-[#EF592A]'
+                                : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] border-[#DED9CE] dark:border-[#383630]'
+                              }`}
+                          >
+                            {k}
+                          </button>
+                        ))}
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={(selectedNode.data.lld.methods || []).join('\n')}
+                        onChange={(e) =>
+                          updateSelectedLldField(
+                            'methods',
+                            e.target.value.split('\n').filter((line) => line.trim().length > 0)
+                          )
+                        }
+                        placeholder="Methods (one per line)"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-mono text-[11px]"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        value={selectedNode.data?.label || ''}
+                        onChange={(e) => updateSelectedNodeField('label', e.target.value)}
+                        aria-label="Node label"
+                        className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={selectedNode.data?.note || ''}
+                        onChange={(e) => updateSelectedNodeField('note', e.target.value)}
+                        placeholder="Optional note (TTL, shard key...)"
+                        aria-label="Node note"
+                        className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]"
+                      />
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold uppercase text-[10px] tracking-wider text-[#28533D] dark:text-[#84E1B0]">
+                      OOP Relation
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearSelection}
+                      aria-label="Close inspector"
+                      className="min-w-[32px] min-h-[32px] rounded-lg text-[#69665F]"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    {LLD_EDGE_RELATIONS.map((rel) => {
+                      const active = (selectedEdge.data?.relation || 'has') === rel.id;
                       return (
                         <button
-                          key={cat.id}
+                          key={rel.id}
                           type="button"
-                          onClick={() => setSelectedCategory(cat.id)}
-                          className={`min-h-[34px] px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                            active
-                              ? 'bg-[#EF592A] text-[#FFFDF8] border-[#EF592A]'
-                              : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] dark:text-[#A09D95] border-[#DED9CE] dark:border-[#383630] hover:border-[#24231F]'
-                          }`}
+                          onClick={() => updateSelectedEdgeRelation(rel.id)}
+                          className={`min-h-[38px] rounded-lg font-mono font-bold border ${active
+                              ? 'bg-[#28533D] text-white border-[#28533D]'
+                              : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] border-[#DED9CE] dark:border-[#383630]'
+                            }`}
                         >
-                          {cat.label}
+                          {rel.label}
                         </button>
                       );
                     })}
@@ -1007,213 +1338,92 @@ export default function SystemDesignLabShell() {
                 </>
               )}
             </div>
+          )}
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
-              <p className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-                {problem.track === 'lld'
-                  ? 'Drag onto canvas or click to add. Arrows show relationship direction (A → B):'
-                  : 'Drag onto canvas or click to add. Arrows mean request/data direction (A → B):'}
-              </p>
-
-              {problem.track === 'lld' ? (
-                <>
-                  {LLD_PALETTE.map((block) => (
-                    <button
-                      key={block.id}
-                      type="button"
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData('application/algomania-sd-node', block.id);
-                        event.dataTransfer.effectAllowed = 'move';
-                      }}
-                      onClick={() => addNodeToCanvas(block)}
-                      className="w-full min-h-[48px] text-left flex items-center gap-2.5 p-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-all cursor-grab active:cursor-grabbing"
-                    >
-                      <span
-                        className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-xs font-mono font-bold text-white"
-                        style={{ backgroundColor: block.color }}
-                      >
-                        {block.label.slice(0, 2).toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                          {block.label}
-                        </div>
-                        <div className="text-[11px] text-[#69665F] dark:text-[#A09D95] truncate">
-                          {block.description}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-
-                  {problem.suggestedEntities?.length > 0 && (
-                    <div className="pt-2">
-                      <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#69665F] dark:text-[#A09D95] mb-1.5">
-                        Suggested Entity Names
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {problem.suggestedEntities.map((name) => {
-                          const inferKind = /Strategy|State|Policy/i.test(name)
-                            ? 'interface'
-                            : /Type|Status|Coin|Direction/i.test(name)
-                            ? 'enum'
-                            : 'class';
-                          const block =
-                            LLD_PALETTE.find((b) => b.kind === inferKind) || LLD_PALETTE[0];
-                          return (
-                            <button
-                              key={name}
-                              type="button"
-                              onClick={() => addNodeToCanvas(block, null, name)}
-                              className="min-h-[36px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-[11px] font-mono font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A]"
-                            >
-                              + {name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                filteredNodes.map((node) => (
-                  <button
-                    key={node.id}
-                    type="button"
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.setData('application/algomania-sd-node', node.id);
-                      event.dataTransfer.effectAllowed = 'move';
-                    }}
-                    onClick={() => addNodeToCanvas(node)}
-                    className="w-full min-h-[48px] text-left flex items-center gap-2.5 p-2 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] hover:shadow-xs transition-all cursor-grab active:cursor-grabbing"
-                  >
-                    <img
-                      src={node.icon}
-                      alt=""
-                      width="32"
-                      height="32"
-                      draggable={false}
-                      className="w-8 h-8 rounded-lg shrink-0 pointer-events-none"
-                      loading="lazy"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
-                        {node.label}
-                      </div>
-                      <div className="text-[11px] text-[#69665F] dark:text-[#A09D95] truncate">
-                        {node.description}
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </aside>
-
-        {/* CENTER PANE: Dynamic React Flow Canvas */}
-        <div
-          className={`${
-            mobileTab === 'canvas' ? 'flex' : 'hidden'
-          } lg:flex lg:col-span-6 relative bg-[#FAF8F3] dark:bg-[#1A1916] min-h-[500px] lg:min-h-0 flex-col`}
-        >
-          {/* Subtle top direction & status chips inside canvas */}
-          <div className="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/90 dark:bg-[#24231F]/90 border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] shadow-xs">
-              {problem.track === 'lld'
-                ? 'Arrows show dependency direction (Class → dependency / interface)'
-                : 'Arrows show request or data flow direction (Caller → Target)'}
-            </span>
-            {connectMode && (
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm">
-                {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
-              </span>
-            )}
-            {statusNotice && (
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-xs">
-                {statusNotice}
-              </span>
-            )}
-          </div>
-
-          {/* Empty state guidance */}
-          {nodes.length === 0 && (
-            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
-              <div className="max-w-xs text-center rounded-2xl bg-[#FFFDF8]/90 dark:bg-[#24231F]/90 border border-[#DED9CE] dark:border-[#383630] p-4 shadow-sm">
-                <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#EF592A] mb-1">
-                  Empty Architecture Canvas
+        {/* BOTTOM-CENTER FLOATING BAR: Walkthrough Playback OR Quick Action Controls */}
+        <div className="pointer-events-none absolute bottom-3 left-2 right-2 sm:left-16 sm:right-20 z-20 flex flex-col items-center gap-2">
+          {/* Guided Walkthrough Bar (Play, Pause, Next, Back + Large Phone-Readable Caption) */}
+          {walkthroughSteps.length > 0 && (
+            <div className="pointer-events-auto max-w-xl w-full sm:w-auto rounded-2xl border border-[#28533D]/35 dark:border-[#84E1B0]/35 bg-[#FFFDF8]/96 dark:bg-[#24231F]/96 shadow-xl p-2.5 sm:px-3.5 space-y-2">
+              {activeWalkthroughStep && (
+                <div className="text-xs sm:text-sm leading-snug text-[#24231F] dark:text-[#FFFDF8]">
+                  <span className="font-mono font-bold text-[#28533D] dark:text-[#84E1B0] mr-1.5">
+                    Step {activeWalkthroughStep.stepNumber}/{walkthroughSteps.length}:
+                  </span>
+                  <strong>{activeWalkthroughStep.title}</strong>
+                  <span className="text-[#69665F] dark:text-[#A09D95]">
+                    {' '}
+                    — {activeWalkthroughStep.caption}
+                  </span>
                 </div>
-                <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
-                  <span className="lg:hidden">
-                    Tap &quot;+ Add Node&quot; below to place components, then use &quot;Connect&quot; to draw arrows in the direction of request or data flow.
-                  </span>
-                  <span className="hidden lg:inline">
-                    Drag nodes from the left palette or click any node to place it here, then drag handle-to-handle to draw arrows showing request or data flow direction.
-                  </span>
-                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWalkthroughPlaying(false);
+                    setWalkthroughStepIdx((prev) =>
+                      prev <= 0 ? walkthroughSteps.length - 1 : prev - 1
+                    );
+                  }}
+                  className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-bold"
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!walkthroughPlaying && walkthroughStepIdx < 0) {
+                      setWalkthroughStepIdx(0);
+                    }
+                    setWalkthroughPlaying((p) => !p);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#28533D] text-[#FFFDF8] text-xs font-bold hover:bg-[#1f4230]"
+                >
+                  {walkthroughPlaying ? 'Pause' : 'Play Walkthrough'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWalkthroughPlaying(false);
+                    setWalkthroughStepIdx((prev) => {
+                      if (prev >= walkthroughSteps.length - 1) {
+                        setFitViewTrigger((c) => c + 1);
+                        return -1;
+                      }
+                      return prev + 1;
+                    });
+                  }}
+                  className="min-h-[44px] px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-bold"
+                >
+                  Next →
+                </button>
               </div>
             </div>
           )}
 
-          <div className="flex-1 w-full h-full min-h-[500px] lg:min-h-0">
-            <SystemDesignCanvas
-              nodes={nodes}
-              edges={edges}
-              onNodesChange={handleNodesChange}
-              onEdgesChange={handleEdgesChange}
-              onConnectEdge={handleConnect}
-              onDropPaletteNode={addNodeToCanvas}
-              connectMode={connectMode}
-              connectSourceId={connectSourceId}
-              onNodeTapInConnectMode={handleNodeTapInConnectMode}
-              onNodeClickSelect={selectOnlyNode}
-              onEdgeClickSelect={selectOnlyEdge}
-              registerFitView={(fn) => {
-                fitViewFnRef.current = fn;
-              }}
-              isDark={isDark}
-              nodeValidationMap={nodeValidationMap}
-              highlightedEdgeIds={validationResult?.highlightedEdgeIds || []}
-              activeWalkthroughNodeId={activeWalkthroughStep?.nodeId || null}
-              activeWalkthroughEdgeIds={
-                activeWalkthroughStep?.edgeId ? [activeWalkthroughStep.edgeId] : []
-              }
-            />
-          </div>
-
-          {/* Active Animated Walkthrough Step Caption Banner */}
-          {activeWalkthroughStep && (
-            <div className="hidden lg:flex items-center justify-between gap-3 px-4 py-2.5 border-t border-[#DED9CE] dark:border-[#383630] bg-[#E4E9DD] dark:bg-[#28382F] text-xs">
-              <div className="min-w-0">
-                <span className="font-mono font-bold text-[#28533D] dark:text-[#84E1B0] mr-2">
-                  Step {activeWalkthroughStep.stepNumber}/{validationResult?.walkthroughSteps?.length}:
-                </span>
-                <strong className="text-[#24231F] dark:text-[#FFFDF8] mr-1.5">
-                  {activeWalkthroughStep.title}
-                </strong>
-                <span className="text-[#24231F]/80 dark:text-[#EAE7DF]">
-                  — {activeWalkthroughStep.caption}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setWalkthroughPlaying((p) => !p)}
-                className="min-h-[36px] px-3 rounded-lg bg-[#28533D] text-white font-bold shrink-0"
-              >
-                {walkthroughPlaying ? 'Pause' : 'Animate Flow'}
-              </button>
-            </div>
-          )}
-
-          {/* Mobile Canvas Action Pill Bar — positioned left-3 right-20 so bottom-right chat launcher stays uncovered */}
-          <div className="lg:hidden absolute bottom-3 left-3 right-20 z-20 flex items-center gap-2 pointer-events-auto">
+          {/* Compact Canvas Utility Pill (Undo, Redo, Connect, Fit) */}
+          <div className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 shadow-md">
             <button
               type="button"
-              onClick={() => setMobileSheetOpen(true)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#EF592A] text-[#FFFDF8] text-xs font-bold shadow-md hover:bg-[#d64b20]"
+              onClick={handleUndo}
+              disabled={history.past.length === 0}
+              aria-label="Undo"
+              title="Undo (Ctrl+Z)"
+              className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-35 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] transition-colors"
             >
-              + Add Node
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={history.future.length === 0}
+              aria-label="Redo"
+              title="Redo (Ctrl+Y)"
+              className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-35 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] transition-colors"
+            >
+              Redo
             </button>
             <button
               type="button"
@@ -1222,337 +1432,58 @@ export default function SystemDesignLabShell() {
                 setConnectSourceId(null);
               }}
               aria-pressed={connectMode}
-              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold shadow-md transition-colors ${
-                connectMode
-                  ? 'bg-[#28533D] text-[#FFFDF8] border-[#28533D]'
-                  : 'bg-[#FFFDF8] dark:bg-[#24231F] text-[#24231F] dark:text-[#FFFDF8] border-[#DED9CE] dark:border-[#383630]'
-              }`}
+              className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-colors ${connectMode
+                  ? 'bg-[#28533D] text-[#FFFDF8]'
+                  : 'text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]'
+                }`}
             >
-              {connectMode ? 'Done Connecting' : 'Connect'}
+              {connectMode ? 'Done' : 'Connect'}
             </button>
+            {validationResult && !resultsOpen && (
+              <button
+                type="button"
+                onClick={() => setResultsOpen(true)}
+                className={`min-h-[44px] px-3 rounded-xl text-xs font-bold ${validationResult.passed
+                    ? 'bg-[#E4E9DD] text-[#28533D] dark:bg-[#28382F] dark:text-[#84E1B0]'
+                    : 'bg-[#F6DDD0] text-[#EF592A] dark:bg-[#EF592A]/20'
+                  }`}
+              >
+                {validationResult.passed ? 'Passed' : 'Results'}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* RIGHT PANE: Inspector, Local Persistence & Results */}
-        <aside
-          className={`${
-            mobileTab === 'results' ? 'flex' : 'hidden'
-          } lg:flex lg:col-span-3 flex-col border-l border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] overflow-y-auto p-4 pb-24 lg:pb-4 space-y-4`}
-        >
-          {/* Graph Stats */}
-          <div className="rounded-xl bg-[#FAF8F3] dark:bg-[#1D1C19] border border-[#DED9CE] dark:border-[#383630] p-3 flex items-center justify-between gap-2">
-            <div className="text-xs">
-              <div className="font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                {nodes.length} nodes • {edges.length} connections
-              </div>
-              <div className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-                {saveStamp ? `Saved locally ${saveStamp}` : 'Local workspace ready'}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setConfirmAction('reset')}
-              className="min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] hover:border-red-500 hover:text-red-500"
-            >
-              Reset All
-            </button>
-          </div>
+        {/* Slide-Over / Bottom-Sheet: What Comes Next? Node Picker */}
+        <MobileBottomSheet
+          isOpen={Boolean(addPanelState)}
+          onClose={() => setAddPanelState(null)}
+          onSelectNode={handleSelectNodeFromPanel}
+          allowedNodeIds={problem.allowedNodes || null}
+          isLld={problem.track === 'lld'}
+          suggestedEntities={problem.suggestedEntities || []}
+          contextTitle={
+            addPanelState?.mode === 'insertEdge'
+              ? 'Insert node here'
+              : 'What comes next?'
+          }
+        />
 
-          {/* Selected Node or Edge Inspector */}
-          {selectedNode ? (
-            <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3.5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#EF592A]">
-                  {selectedNode.data?.lld ? 'Selected OOP Entity' : 'Selected Node'}
-                </span>
-                <span className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
-                  {selectedNode.data?.nodeType}
-                </span>
-              </div>
-
-              {selectedNode.data?.lld ? (
-                <>
-                  <label className="block">
-                    <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                      Entity Name
-                    </span>
-                    <input
-                      type="text"
-                      value={selectedNode.data.lld.name || ''}
-                      onChange={(e) => updateSelectedLldField('name', e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-bold text-[#24231F] dark:text-[#FFFDF8]"
-                    />
-                  </label>
-
-                  <div>
-                    <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                      Entity Kind
-                    </span>
-                    <div className="grid grid-cols-3 gap-1">
-                      {['class', 'interface', 'enum'].map((k) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => updateSelectedLldField('kind', k)}
-                          className={`min-h-[38px] rounded-lg text-[11px] font-mono font-bold uppercase border ${
-                            selectedNode.data.lld.kind === k
-                              ? 'bg-[#EF592A] text-white border-[#EF592A]'
-                              : 'bg-[#FFFDF8] dark:bg-[#24231F] text-[#69665F] dark:text-[#A09D95] border-[#DED9CE] dark:border-[#383630]'
-                          }`}
-                        >
-                          {k}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <label className="block">
-                    <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                      {selectedNode.data.lld.kind === 'enum'
-                        ? 'Enum Values (one per line)'
-                        : 'Fields / Attributes (one per line)'}
-                    </span>
-                    <textarea
-                      rows={3}
-                      value={(selectedNode.data.lld.attributes || []).join('\n')}
-                      onChange={(e) =>
-                        updateSelectedLldField(
-                          'attributes',
-                          e.target.value.split('\n').map((s) => s.trim()).filter(Boolean)
-                        )
-                      }
-                      className="w-full p-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-mono text-[#24231F] dark:text-[#FFFDF8]"
-                    />
-                  </label>
-
-                  {selectedNode.data.lld.kind !== 'enum' && (
-                    <label className="block">
-                      <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                        Methods (one per line)
-                      </span>
-                      <textarea
-                        rows={3}
-                        value={(selectedNode.data.lld.methods || []).join('\n')}
-                        onChange={(e) =>
-                          updateSelectedLldField(
-                            'methods',
-                            e.target.value.split('\n').map((s) => s.trim()).filter(Boolean)
-                          )
-                        }
-                        className="w-full p-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-mono text-[#24231F] dark:text-[#FFFDF8]"
-                      />
-                    </label>
-                  )}
-                </>
-              ) : (
-                <>
-                  <label className="block">
-                    <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                      Display Label
-                    </span>
-                    <input
-                      type="text"
-                      value={selectedNode.data?.label || ''}
-                      onChange={(e) => updateSelectedNodeField('label', e.target.value)}
-                      className="w-full min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]"
-                    />
-                  </label>
-
-                  <label className="block">
-                    <span className="block text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                      Note (optional)
-                    </span>
-                    <input
-                      type="text"
-                      value={selectedNode.data?.note || ''}
-                      onChange={(e) => updateSelectedNodeField('note', e.target.value)}
-                      placeholder="e.g. Base62 hash, TTL 10m"
-                      className="w-full min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] text-xs text-[#24231F] dark:text-[#FFFDF8]"
-                    />
-                  </label>
-
-                  <div>
-                    <div className="text-[11px] font-semibold text-[#69665F] dark:text-[#A09D95] mb-1">
-                      Satisfies Capabilities
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {(selectedNode.data?.capabilities || []).map((cap) => (
-                        <span
-                          key={cap}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#84E1B0]"
-                        >
-                          {cap}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          ) : selectedEdge && problem.track === 'lld' ? (
-            <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3.5 space-y-2.5">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
-                Relationship Type
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {LLD_EDGE_RELATIONS.map((rel) => {
-                  const active = (selectedEdge.data?.relation || 'has') === rel.id;
-                  return (
-                    <button
-                      key={rel.id}
-                      type="button"
-                      onClick={() => updateSelectedEdgeRelation(rel.id)}
-                      className={`min-h-[40px] rounded-lg text-xs font-mono font-bold border ${
-                        active
-                          ? 'bg-[#28533D] text-white border-[#28533D]'
-                          : 'bg-[#FFFDF8] dark:bg-[#24231F] text-[#69665F] dark:text-[#A09D95] border-[#DED9CE] dark:border-[#383630]'
-                      }`}
-                    >
-                      {rel.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-[#DED9CE] dark:border-[#383630] p-4 text-xs text-[#69665F] dark:text-[#A09D95]">
-              Tap or click any node on the canvas to rename it, add methods/notes, or inspect it.
-            </div>
-          )}
-
-          {/* Validation Results & Hints */}
-          <div className="space-y-3">
-            {validationResult ? (
-              <div className="space-y-2.5">
-                <div
-                  className={`rounded-xl p-3.5 border ${
-                    validationResult.passed
-                      ? 'bg-[#E4E9DD]/70 dark:bg-[#28382F]/60 border-[#28533D]/40'
-                      : 'bg-[#F6DDD0]/60 dark:bg-[#EF592A]/15 border-[#EF592A]/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`text-[11px] font-mono font-bold uppercase tracking-wider ${
-                        validationResult.passed
-                          ? 'text-[#28533D] dark:text-[#84E1B0]'
-                          : 'text-[#EF592A]'
-                      }`}
-                    >
-                      {validationResult.passed ? 'Passed' : 'Needs Fixes'} • Score {validationResult.score}%
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]">
-                    {validationResult.summary}
-                  </p>
-
-                  {validationResult.passed && validationResult.walkthroughSteps.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (walkthroughStepIdx < 0) setWalkthroughStepIdx(0);
-                          setWalkthroughPlaying((p) => !p);
-                        }}
-                        className="min-h-[44px] px-3.5 rounded-xl bg-[#28533D] text-[#FFFDF8] text-xs font-bold"
-                      >
-                        {walkthroughPlaying ? 'Pause Flow' : 'Animate Flow'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setWalkthroughStepIdx((prev) =>
-                            (prev + 1) % validationResult.walkthroughSteps.length
-                          )
-                        }
-                        className="min-h-[44px] px-3 rounded-xl border border-[#28533D]/40 bg-[#FFFDF8] dark:bg-[#24231F] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8]"
-                      >
-                        Next Step
-                      </button>
-                    </div>
-                  )}
-
-                  {activeWalkthroughStep && (
-                    <div className="mt-2.5 lg:hidden p-2.5 rounded-lg bg-[#FFFDF8] dark:bg-[#24231F] border border-[#28533D]/30 text-xs">
-                      <div className="font-mono font-bold text-[#28533D] dark:text-[#84E1B0]">
-                        Step {activeWalkthroughStep.stepNumber}: {activeWalkthroughStep.title}
-                      </div>
-                      <p className="mt-0.5 text-[#69665F] dark:text-[#A09D95]">
-                        {activeWalkthroughStep.caption}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {validationResult.feedback.map((item, index) => {
-                  const badgeTone =
-                    item.severity === 'error'
-                      ? 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
-                      : item.severity === 'warning'
-                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                      : 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300';
-
-                  return (
-                    <div
-                      key={`${item.ruleType}-${index}`}
-                      className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3 space-y-1.5 text-xs"
-                    >
-                      <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase ${badgeTone}`}>
-                        {item.severity}
-                      </span>
-                      <div>
-                        <span className="font-bold text-[#24231F] dark:text-[#FFFDF8]">What you did: </span>
-                        <span className="text-[#69665F] dark:text-[#A09D95]">{item.whatYouDid}</span>
-                      </div>
-                      <div>
-                        <span className="font-bold text-[#24231F] dark:text-[#FFFDF8]">Why it is a problem: </span>
-                        <span className="text-[#69665F] dark:text-[#A09D95]">{item.whyItIsAProblem}</span>
-                      </div>
-                      <div>
-                        <span className="font-bold text-[#28533D] dark:text-[#84E1B0]">Do this instead: </span>
-                        <span className="text-[#24231F] dark:text-[#EAE7DF]">{item.doThisInstead}</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-4 space-y-2">
-                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#28533D] dark:text-[#84E1B0]">
-                  Architecture Review
-                </div>
-                <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
-                  Click <strong>Check Answer</strong> anytime to test your flow locally. Any valid design that satisfies the problem goals passes—even if you add extra helpful tools.
-                </p>
-              </div>
-            )}
-
-            {/* Revealed Hints */}
-            {revealedHintsCount > 0 && (
-              <div className="rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] p-3.5 space-y-2">
-                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#EF592A]">
-                  Hints ({revealedHintsCount}/{problem.hints?.length || 0})
-                </div>
-                {(problem.hints || []).slice(0, revealedHintsCount).map((hint, idx) => (
-                  <p key={hint} className="text-xs text-[#24231F] dark:text-[#EAE7DF] leading-relaxed">
-                    <strong className="font-mono text-[#EF592A]">#{idx + 1}:</strong> {hint}
-                  </p>
-                ))}
-              </div>
-            )}
-          </div>
-        </aside>
+        {/* Dismissible Results Drawer */}
+        <ResultsDrawer
+          isOpen={resultsOpen}
+          onClose={() => setResultsOpen(false)}
+          validationResult={validationResult}
+          revealedHintsCount={revealedHintsCount}
+          problemHints={problem.hints || []}
+          onStartWalkthrough={() => {
+            if (walkthroughSteps.length > 0) {
+              setWalkthroughStepIdx(0);
+              setWalkthroughPlaying(true);
+            }
+          }}
+        />
       </div>
-
-      {/* Mobile Add-Node Bottom Sheet */}
-      <MobileBottomSheet
-        isOpen={mobileSheetOpen}
-        onClose={() => setMobileSheetOpen(false)}
-        onSelectNode={(nodeDef, customName) => addNodeToCanvas(nodeDef, null, customName)}
-        allowedNodeIds={showAllPaletteNodes ? null : problem.allowedNodes || null}
-        isLld={problem.track === 'lld'}
-        suggestedEntities={problem.suggestedEntities || []}
-      />
 
       {/* Problem Picker Drawer */}
       <ProblemPickerDrawer
