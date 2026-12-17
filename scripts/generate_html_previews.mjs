@@ -14,7 +14,7 @@ import {
 } from '../lib/certificates/certificateMedallions.js';
 
 const publicDir = path.resolve('public');
-const logoBase64 = fs.readFileSync(path.join(publicDir, 'AlgoMania Interactive Algorithm Lab Logo.png')).toString('base64');
+const logoBase64 = fs.readFileSync(path.join(publicDir, 'brand', 'algomania-logo.png')).toString('base64');
 const sigBase64 = fs.readFileSync(path.join(publicDir, 'LakhansingSignature.png')).toString('base64');
 const omSigBase64 = fs.existsSync(path.join(publicDir, 'om_dandagvhalsignature.png'))
   ? fs.readFileSync(path.join(publicDir, 'om_dandagvhalsignature.png')).toString('base64')
