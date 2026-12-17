@@ -6,6 +6,11 @@ import { useAuth } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import PublicOnlyRoute from '../src/components/PublicOnlyRoute';
 import Logo from '../src/components/Logo';
+import {
+  buildAuthHrefWithReturnUrl,
+  buildVerifyEmailRedirectUrl,
+  sanitizeReturnUrl,
+} from '../lib/auth/routeAccess';
 
 export default function Register() {
   const [formData, setFormData] = useState({
@@ -121,7 +126,7 @@ export default function Register() {
           // Silently ignore onboarding initiation failure
         }
 
-        router.push('/verify-email');
+        router.push(buildVerifyEmailRedirectUrl(router.query.returnUrl));
       } else {
         setServerError(result.message || 'Registration failed. Please try again.');
       }
@@ -142,8 +147,8 @@ export default function Register() {
       const result = await loginWithGoogle();
       if (result.success) {
         authSuccess();
-        const returnUrl = router.query.returnUrl || '/';
-        router.push(returnUrl);
+        const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
+        router.push(safeReturnUrl);
       } else {
         setServerError(result.message || 'Google sign-in failed.');
       }
@@ -435,7 +440,7 @@ export default function Register() {
                 <div className="pt-2 text-center text-sm text-[#69665F] border-t border-[#DED9CE]">
                   Already have an account?{' '}
                   <Link
-                    href="/login"
+                    href={buildAuthHrefWithReturnUrl('/login', router.query.returnUrl)}
                     className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                   >
                     Sign in

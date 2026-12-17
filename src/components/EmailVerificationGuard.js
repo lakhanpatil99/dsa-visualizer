@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth, AuthStates } from '../contexts/AuthContext';
+import { sanitizeReturnUrl } from '../../lib/auth/routeAccess';
 
 export default function EmailVerificationGuard({ children }) {
   const { authState, loading, isAuthenticated } = useAuth();
@@ -10,7 +11,7 @@ export default function EmailVerificationGuard({ children }) {
     if (loading) return;
 
     if (isAuthenticated) {
-      router.replace('/');
+      router.replace(sanitizeReturnUrl(router.query.returnUrl, '/'));
     } else if (authState === AuthStates.SIGNED_OUT) {
       router.replace('/login');
     }

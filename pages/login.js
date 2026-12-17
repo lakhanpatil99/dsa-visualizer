@@ -6,6 +6,11 @@ import { useAuth } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import PublicOnlyRoute from '../src/components/PublicOnlyRoute';
 import Logo from '../src/components/Logo';
+import {
+  buildAuthHrefWithReturnUrl,
+  buildVerifyEmailRedirectUrl,
+  sanitizeReturnUrl,
+} from '../lib/auth/routeAccess';
 
 export default function Login() {
   const [formData, setFormData] = useState({
@@ -51,10 +56,10 @@ export default function Login() {
       if (result.success) {
         authSuccess();
         if (result.emailVerified === false) {
-          router.push('/verify-email');
+          router.push(buildVerifyEmailRedirectUrl(router.query.returnUrl));
         } else {
-          const returnUrl = router.query.returnUrl || '/';
-          router.push(returnUrl);
+          const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
+          router.push(safeReturnUrl);
         }
       } else {
         setErrorMessage(result.message || 'Invalid email or password.');
@@ -76,8 +81,8 @@ export default function Login() {
       const result = await loginWithGoogle();
       if (result.success) {
         authSuccess();
-        const returnUrl = router.query.returnUrl || '/';
-        router.push(returnUrl);
+        const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
+        router.push(safeReturnUrl);
       } else {
         setErrorMessage(result.message || 'Google sign-in failed.');
       }
@@ -293,7 +298,7 @@ export default function Login() {
                 <div className="pt-2 text-center text-sm text-[#69665F] border-t border-[#DED9CE]">
                   Don&apos;t have an account?{' '}
                   <Link
-                    href="/register"
+                    href={buildAuthHrefWithReturnUrl('/register', router.query.returnUrl)}
                     className="font-bold text-[#EF592A] hover:text-[#d64b20] transition-colors ml-1"
                   >
                     Create account

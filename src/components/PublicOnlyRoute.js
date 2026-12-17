@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth, AuthStates } from '../contexts/AuthContext';
+import { buildVerifyEmailRedirectUrl, sanitizeReturnUrl } from '../../lib/auth/routeAccess';
 
 export default function PublicOnlyRoute({ children }) {
   const { authState, loading, isAuthenticated } = useAuth();
@@ -10,14 +11,10 @@ export default function PublicOnlyRoute({ children }) {
     if (loading) return;
 
     if (authState === AuthStates.EMAIL_VERIFICATION_REQUIRED) {
-      router.replace('/verify-email');
+      router.replace(buildVerifyEmailRedirectUrl(router.query.returnUrl));
     } else if (isAuthenticated) {
-      const returnUrl = router.query.returnUrl;
-      if (returnUrl && typeof returnUrl === 'string') {
-        router.replace(returnUrl);
-      } else {
-        router.replace('/');
-      }
+      const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
+      router.replace(safeReturnUrl);
     }
   }, [loading, isAuthenticated, authState, router]);
 
