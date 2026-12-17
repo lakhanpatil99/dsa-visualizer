@@ -75,7 +75,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2 h-16 sm:h-[72px]">
           {/* Brand Logo */}
-          <Logo variant="header" href="/" />
+          <Logo variant="header" href="/" surfaceOnDark />
 
           {/* Desktop Navigation Links */}
           <div className="hidden lg:flex items-center space-x-0.5 xl:space-x-1">

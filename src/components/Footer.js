@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-12 border-b border-[#DED9CE] dark:border-[#2E2C27]">
           {/* Brand Info */}
           <div className="md:col-span-5 space-y-4">
-            <Logo variant="footer" href="/" />
+            <Logo variant="footer" href="/" surfaceOnDark />
             <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95] max-w-sm leading-relaxed">
               An interactive visual laboratory for exploring data structures and algorithms through step-by-step state simulation and execution modeling.
             </p>
