@@ -599,7 +599,7 @@ export default function CertificatePreviewModal({
                   <img
                     src="/brand/algomania-logo.png"
                     alt="AlgoMania Wordmark"
-                    className="h-11 w-auto object-contain"
+                    className="h-11 w-auto object-contain translate-y-1.5"
                   />
                   <img
                     src="/msme.png"
@@ -880,11 +880,21 @@ export default function CertificatePreviewModal({
                   style={{ borderColor: `${theme.colors.secondary}40` }}
                 >
                   <p className="text-[9px] font-mono text-[#6E564F] whitespace-nowrap overflow-hidden text-ellipsis px-2">
-                    {isIssued
-                      ? `Official validation record securely hosted at: ${certificate.verificationUrl}`
-                      : isRevoked
-                        ? `Revocation record: ${certificate.verificationUrl || `https://www.algomania.in/certificates/verify/${certificate.certificateId}`}`
-                        : 'Sample credential preview. Official verifiable certificate issued upon verified completion and milestone fulfillment.'}
+                    {isIssued ? (
+                      <>
+                        {'Verify certificate authenticity: '}
+                        <a
+                          href={certificate.verificationUrl || `https://www.algomania.in/certificates/verify/${certificate.certificateId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-[#6E564F]/40 hover:text-[#3A2823] transition-colors"
+                        >
+                          {certificate.verificationUrl || `https://www.algomania.in/certificates/verify/${certificate.certificateId}`}
+                        </a>
+                      </>
+                    ) : isRevoked
+                      ? `Revocation record: ${certificate.verificationUrl || `https://www.algomania.in/certificates/verify/${certificate.certificateId}`}`
+                      : 'Sample credential preview. Official verifiable certificate issued upon verified completion and milestone fulfillment.'}
                   </p>
                 </div>
               </div>

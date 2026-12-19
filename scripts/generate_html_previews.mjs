@@ -105,7 +105,7 @@ async function renderCertificateCard(cert) {
         <!-- Top Header -->
         <div style="position: relative; display: flex; justify-content: center; align-items: center; padding: 0 8px; min-height: 48px;">
           ${aicteBase64 ? `<img src="data:image/png;base64,${aicteBase64}" style="position: absolute; left: 8px; height: 48px; width: 48px; object-fit: contain;" />` : ''}
-          <img src="data:image/png;base64,${logoBase64}" style="height: 44px; width: auto; object-fit: contain;" />
+          <img src="data:image/png;base64,${logoBase64}" style="height: 44px; width: auto; object-fit: contain; transform: translateY(6px);" />
           ${msmeBase64 ? `<img src="data:image/png;base64,${msmeBase64}" style="position: absolute; right: 8px; height: 48px; width: auto; object-fit: contain;" />` : ''}
         </div>
 
@@ -203,7 +203,7 @@ async function renderCertificateCard(cert) {
 
         <!-- Verification Footnote (Dedicated clearance zone) -->
         <div style="text-align: center; border-top: 1px solid ${theme.colors.secondary}30; padding-top: 4px; font-family: monospace; font-size: 8px; color: ${theme.colors.textMuted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-          Official validation record securely hosted at: ${cert.verificationUrl}
+          Verify certificate authenticity: <a href="${cert.verificationUrl}" target="_blank" rel="noopener noreferrer" style="color: inherit;">${cert.verificationUrl}</a>
         </div>
 
       </div>
