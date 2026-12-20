@@ -14,8 +14,10 @@ export default function Navbar() {
   const { isDarkMode, toggleDarkMode } = useContext(DarkModeContext);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const moreRef = useRef(null);
   const router = useRouter();
   const { bubbleDrop } = useBubbleSound();
 
@@ -40,11 +42,21 @@ export default function Navbar() {
     return () => window.removeEventListener('keydown', handleShortcut);
   }, []);
 
-  // Close dropdown on outside click
+  // Close dropdowns on route change
+  useEffect(() => {
+    setDropdownOpen(false);
+    setMoreOpen(false);
+    setMobileMenuOpen(false);
+  }, [router.asPath]);
+
+  // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setDropdownOpen(false);
+      }
+      if (moreRef.current && !moreRef.current.contains(event.target)) {
+        setMoreOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -72,18 +84,21 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 w-full bg-[#F8F5ED]/95 dark:bg-[#1C1B18]/95 backdrop-blur-md border-b border-[#DED9CE] dark:border-[#2E2C27] transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div className="max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2 h-16 sm:h-[72px]">
           {/* Brand Logo */}
           <Logo variant="header" href="/" surfaceOnDark />
 
           {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center space-x-0.5 xl:space-x-1">
+          <div className="hidden lg:flex items-center space-x-0.5 xl:space-x-1 min-w-0">
             {/* Curriculum Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
+                onClick={() => {
+                  setMoreOpen(false);
+                  setDropdownOpen((prev) => !prev);
+                }}
                 className={`px-2.5 xl:px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center space-x-1 ${
                   dropdownOpen
                     ? 'bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD]'
@@ -180,7 +195,7 @@ export default function Navbar() {
             {/* Career & Achievement Links */}
             <Link
               href="/internships"
-              className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`hidden xl:inline-flex px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive('/internships') || router.pathname.startsWith('/internships')
                   ? 'bg-[#28533D] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -191,7 +206,7 @@ export default function Navbar() {
 
             <Link
               href="/competitions"
-              className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`hidden xl:inline-flex px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive('/competitions')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -202,7 +217,7 @@ export default function Navbar() {
 
             <Link
               href="/certificates"
-              className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`hidden 2xl:inline-flex px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive('/certificates') || router.pathname.startsWith('/certificates')
                   ? 'bg-[#28533D] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -213,7 +228,7 @@ export default function Navbar() {
 
             <Link
               href="/certificates/verify"
-              className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`hidden 2xl:inline-flex px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 router.pathname.startsWith('/certificates/verify')
                   ? 'bg-[#E4E9DD] text-[#28533D]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -237,7 +252,7 @@ export default function Navbar() {
             <Link
               href="/system-design-notes"
               onClick={bubbleDrop}
-              className={`px-2 xl:px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all hover:scale-[1.02] flex items-center space-x-1.5 ${
+              className={`hidden xl:inline-flex px-2 xl:px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all hover:scale-[1.02] items-center space-x-1.5 ${
                 isActive('/system-design-notes')
                   ? 'bg-[#28533D] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -257,7 +272,7 @@ export default function Navbar() {
 
             <Link
               href="/compare"
-              className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`hidden 2xl:inline-flex px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive('/compare')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -268,7 +283,7 @@ export default function Navbar() {
 
             <Link
               href="/graphs/route-lab"
-              className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`hidden 2xl:inline-flex px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                 isActive('/graphs/route-lab')
                   ? 'bg-[#EF592A] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
@@ -276,6 +291,88 @@ export default function Navbar() {
             >
               Route Lab
             </Link>
+
+            {/* Responsive More Menu (prevents logo compression on 1024px–1535px desktops) */}
+            <div className="relative 2xl:hidden" ref={moreRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDropdownOpen(false);
+                  setMoreOpen((prev) => !prev);
+                }}
+                aria-expanded={moreOpen}
+                className={`px-2 xl:px-2.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors flex items-center space-x-1 ${
+                  moreOpen
+                    ? 'bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#E4E9DD]'
+                    : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
+                }`}
+              >
+                <span>More</span>
+                <span className={`text-[10px] transition-transform duration-200 ${moreOpen ? 'rotate-180' : ''}`}>
+                  ▼
+                </span>
+              </button>
+
+              {moreOpen && (
+                <div className="absolute left-0 mt-2 w-60 bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] rounded-xl shadow-lg p-1.5 z-50 animate-fadeIn space-y-0.5">
+                  <Link
+                    href="/internships"
+                    onClick={() => setMoreOpen(false)}
+                    className="xl:hidden flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>Internships</span>
+                  </Link>
+                  <Link
+                    href="/competitions"
+                    onClick={() => setMoreOpen(false)}
+                    className="xl:hidden flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>Competitions</span>
+                  </Link>
+                  <Link
+                    href="/certificates"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>Certificates</span>
+                  </Link>
+                  <Link
+                    href="/certificates/verify"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>Verify Certificate</span>
+                  </Link>
+                  <Link
+                    href="/system-design-notes"
+                    onClick={() => {
+                      bubbleDrop();
+                      setMoreOpen(false);
+                    }}
+                    className="xl:hidden flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>System Design Notes</span>
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F]">
+                      ₹15
+                    </span>
+                  </Link>
+                  <Link
+                    href="/compare"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>Compare Algorithms</span>
+                  </Link>
+                  <Link
+                    href="/graphs/route-lab"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                  >
+                    <span>Route Lab</span>
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right Action Area */}

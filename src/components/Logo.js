@@ -50,7 +50,7 @@ export default function Logo({
 
   // Dark background surface wrapper only when container actually switches to dark mode
   const surfaceClasses = surfaceOnDark
-    ? 'dark:bg-[#F8F5ED] dark:px-2 dark:py-0.5 sm:dark:px-2.5 sm:dark:py-1 dark:rounded-xl dark:shadow-xs transition-colors'
+    ? 'dark:bg-[#F8F5ED] dark:px-2 dark:py-0.5 sm:dark:px-2.5 sm:dark:py-0.5 dark:rounded-xl dark:shadow-xs transition-colors'
     : '';
 
   const imageElement = variant === 'icon' ? (
@@ -59,18 +59,18 @@ export default function Logo({
       alt="AlgoMania — Interactive Algorithm Lab"
       width={40}
       height={40}
-      style={{ width: 'auto', height: 'auto' }}
-      className={`object-contain select-none ${sizeClasses} ${className}`}
+      style={{ objectFit: 'contain' }}
+      className={`object-contain shrink-0 select-none ${sizeClasses} ${className}`}
     />
   ) : (
-    <div className={`inline-flex items-center justify-center ${surfaceClasses}`}>
+    <div className={`inline-flex items-center justify-center shrink-0 ${surfaceClasses}`}>
       <img
         src="/brand/algomania-logo.png"
         alt="AlgoMania — Interactive Algorithm Lab"
         width={960}
         height={320}
-        style={{ width: 'auto', height: 'auto', objectFit: 'contain' }}
-        className={`object-contain select-none ${sizeClasses} ${className}`}
+        style={{ objectFit: 'contain' }}
+        className={`object-contain shrink-0 h-auto aspect-[3/1] select-none ${sizeClasses} ${className}`}
         loading="eager"
       />
     </div>
@@ -83,7 +83,7 @@ export default function Logo({
   return (
     <Link
       href={href}
-      className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] rounded-xl transition-transform hover:opacity-95 active:scale-[0.99]"
+      className="inline-flex items-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] rounded-xl transition-transform hover:opacity-95 active:scale-[0.99]"
       aria-label="AlgoMania — Interactive Algorithm Lab"
     >
       {imageElement}
