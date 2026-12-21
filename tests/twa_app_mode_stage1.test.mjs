@@ -108,7 +108,7 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
     assert.equal(APP_SHELL_BOOT_SCRIPT.includes('sessionStorage'), true);
   });
 
-  it('orders head detection before intro gatekeeper and AdSense gate in _document.js, and suppresses duplicate intro in app mode', () => {
+  it('orders head detection before intro gatekeeper and AdSense gate in _document.js, and keeps intro once-per-session in app mode', () => {
     const docSrc = read('pages/_document.js');
     const detectorIdx = docSrc.indexOf('am-app-shell-detector');
     const introIdx = docSrc.indexOf('am-intro-gatekeeper');
@@ -121,9 +121,10 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
     assert.match(docSrc, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
 
     const introSrc = read('src/components/intro/algoManiaIntroSource.js');
-    assert.match(introSrc, /data-am-app/);
-    assert.match(introSrc, /source=twa/);
-    assert.match(introSrc, /android-app:\/\//);
+    assert.doesNotMatch(introSrc, /data-am-app/);
+    assert.doesNotMatch(introSrc, /source=twa/);
+    assert.doesNotMatch(introSrc, /am_app_shell/);
+    assert.match(introSrc, /sessionStorage\.getItem\('am-intro'\)/);
   });
 
   it('provides offline.html, navigation-only sw.js, sw kill switch, manifest shortcuts, assetlinks.json, and public account-deletion page', () => {

@@ -18,15 +18,6 @@ export const ALGOMANIA_INTRO_SCRIPT = `(function () {
     if (typeof window !== 'undefined' && window.location && window.location.pathname && window.location.pathname.indexOf('/auth/') === 0) return;
   } catch (e) {}
 
-  // Skip duplicate intro curtain inside Android TWA app mode (unless ?intro=1 or ?replay=1 is forced)
-  try {
-    var inAppShell = document.documentElement.getAttribute('data-am-app') === '1'
-      || (typeof window !== 'undefined' && window.location && /(?:^|[?&])source=twa(?:&|$)/i.test(window.location.search || ''))
-      || (typeof document !== 'undefined' && (document.referrer || '').indexOf('android-app://') === 0)
-      || (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('am_app_shell') === '1');
-    if (!forceIntro && inAppShell) return;
-  } catch (e) {}
-
   try {
     if (!forceIntro && CFG.oncePerSession && sessionStorage.getItem('am-intro')) return;
   } catch (e) {}
