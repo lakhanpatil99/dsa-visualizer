@@ -3,7 +3,7 @@
  * Never caches /api/*, /_next/data/*, auth flows, or third-party SDK/CDN requests.
  * Kill switch: copy /sw-kill-switch.js to /sw.js or set NEXT_PUBLIC_DISABLE_SW=true.
  */
-const SW_CACHE = 'algomania-offline-v2';
+const SW_CACHE = 'algomania-offline-v3';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
