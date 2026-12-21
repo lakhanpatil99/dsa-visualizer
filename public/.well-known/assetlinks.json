@@ -1,12 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "in.algomania.app",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_UPLOAD_KEY_SHA256_FINGERPRINT",
-        "REPLACE_WITH_PLAY_APP_SIGNING_SHA256_FINGERPRINT"
+        "FA:59:08:03:08:0B:BC:86:90:C6:FE:85:E3:E8:D2:E5:72:79:80:28:51:85:24:3A:FE:64:C1:BF:19:A6:2C:CD",
+        "4D:33:D3:9C:93:1B:9E:2D:83:4D:AA:42:60:58:F6:8C:F6:DF:6E:41:A2:5E:C6:7E:CD:6F:B1:54:DC:CA:0A:1E"
       ]
     }
   }

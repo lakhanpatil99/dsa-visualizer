@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import {
   APP_SHELL_ATTR,
   APP_SHELL_BOOT_SCRIPT,
@@ -160,6 +161,29 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
     assert.equal(assetlinks[0]?.target?.package_name, 'in.algomania.app');
     assert.equal(assetlinks[0]?.target?.namespace, 'android_app');
     assert.ok(Array.isArray(assetlinks[0]?.target?.sha256_cert_fingerprints));
+
+    const vercelConfig = JSON.parse(read('vercel.json'));
+    const assetHeaderRule = (vercelConfig.headers || []).find((h) => h.source === '/.well-known/assetlinks.json');
+    assert.ok(assetHeaderRule, 'vercel.json must configure headers for /.well-known/assetlinks.json');
+    assert.equal(
+      assetHeaderRule.headers.find((h) => h.key === 'Content-Type')?.value,
+      'application/json; charset=utf-8'
+    );
+
+    const apexRedirect = (vercelConfig.redirects || []).find(
+      (r) => Array.isArray(r.has) && r.has.some((cond) => cond.type === 'host' && cond.value === 'algomania.in')
+    );
+    assert.ok(apexRedirect, 'vercel.json must configure apex redirect excluding assetlinks.json');
+    assert.equal(apexRedirect.destination, 'https://www.algomania.in/$1');
+    assert.equal(apexRedirect.permanent, true);
+
+    const require = createRequire(import.meta.url);
+    const { pathToRegexp } = require('next/dist/compiled/path-to-regexp');
+    const redirectRe = pathToRegexp(apexRedirect.source);
+    assert.equal(redirectRe.test('/.well-known/assetlinks.json'), false, 'must NOT redirect assetlinks.json');
+    assert.equal(redirectRe.exec('/')?.[1], '');
+    assert.equal(redirectRe.exec('/algorithms')?.[1], 'algorithms');
+    assert.equal(redirectRe.exec('/labs/kafka')?.[1], 'labs/kafka');
 
     assert.equal(isPublicPageRoute('/account-deletion'), true);
     assert.match(read('pages/privacy.js'), /href="\/account-deletion"/);
