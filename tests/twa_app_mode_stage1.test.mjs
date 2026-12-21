@@ -130,10 +130,12 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
 
   it('provides offline.html, navigation-only sw.js, sw kill switch, manifest shortcuts, assetlinks.json, and public account-deletion page', () => {
     const offlineHtml = read('public/offline.html');
-    assert.match(offlineHtml, /#F8F5ED/);
-    assert.match(offlineHtml, /#28533D/);
+    assert.match(offlineHtml, /#FFF8F0/);
+    assert.match(offlineHtml, /#F26A0A/);
     assert.match(offlineHtml, /#EF592A/);
-    assert.match(offlineHtml, /Retry/);
+    assert.match(offlineHtml, /Try again/);
+    assert.match(offlineHtml, /window\.location\.reload\(\)/);
+    assert.match(offlineHtml, /addEventListener\('online'/);
 
     const swSrc = read('public/sw.js');
     assert.match(swSrc, /request\.mode !== 'navigate'/);
