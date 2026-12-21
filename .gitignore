@@ -105,3 +105,8 @@ tests/output/
 # Local animation source and preview files
 Algomania intro.js
 algomania-intro-preview.html
+
+# Android keystore and signing secrets
+*.jks
+*.keystore
+keystore.properties

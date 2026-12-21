@@ -11,11 +11,13 @@ import LinkedListShowcase from '../src/components/home/LinkedListShowcase';
 import FeaturedInteractivePreview from '../src/components/home/FeaturedInteractivePreview';
 import CapabilitiesBento from '../src/components/home/CapabilitiesBento';
 import HomeFooter from '../src/components/home/HomeFooter';
+import { useHidePurchasesInApp } from '../lib/platform/appShell';
 import styles from '../styles/home.module.css';
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const { bubbleDrop } = useBubbleSound();
+  const hidePurchasesInApp = useHidePurchasesInApp();
 
   return (
     <div className={styles.homeRoot}>
@@ -188,7 +190,9 @@ export default function Home() {
                 Master System Design Playbook (Vol. 2)
               </h2>
               <p className="text-xs sm:text-sm text-[#69665F] leading-relaxed">
-                Read the first 3 pages free — covering high-load scaling to 1 million likes in 60 seconds, Redis sharded counters, Kafka logs, DynamoDB hot keys, and 35+ interview Q&amp;As — or unlock all 40 pages for ₹15.
+                {hidePurchasesInApp
+                  ? 'Read the first 3 pages free — covering high-load scaling to 1 million likes in 60 seconds, Redis sharded counters, Kafka logs, DynamoDB hot keys, and 35+ interview Q&As.'
+                  : 'Read the first 3 pages free — covering high-load scaling to 1 million likes in 60 seconds, Redis sharded counters, Kafka logs, DynamoDB hot keys, and 35+ interview Q&As — or unlock all 40 pages for ₹15.'}
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
@@ -212,14 +216,16 @@ export default function Home() {
                   10 LABS
                 </span>
               </Link>
-              <Link
-                href="/system-design-notes"
-                onClick={bubbleDrop}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] px-6 py-3.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
-              >
-                <span>Open System Design Notes</span>
-                <span className="font-mono text-xs bg-white/20 px-2 py-0.5 rounded">₹15</span>
-              </Link>
+              {!hidePurchasesInApp && (
+                <Link
+                  href="/system-design-notes"
+                  onClick={bubbleDrop}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] px-6 py-3.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span>Open System Design Notes</span>
+                  <span className="font-mono text-xs bg-white/20 px-2 py-0.5 rounded">₹15</span>
+                </Link>
+              )}
             </div>
           </div>
         </section>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import CertificatePreviewModal from '../certificates/CertificatePreviewModal';
 import { getCertificateTheme } from '../../../lib/certificates/certificateThemes';
 import { useAuth } from '../../contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 export default function WebinarCertificateShowcase({
   webinar = null,
@@ -10,6 +11,7 @@ export default function WebinarCertificateShowcase({
   onCtaClick = null,
 }) {
   const { user } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [modalOpen, setModalOpen] = useState(false);
 
   const theme = getCertificateTheme('webinar');
@@ -183,8 +185,12 @@ export default function WebinarCertificateShowcase({
                 1
               </span>
               <div>
-                <strong className="text-[#0B3018] dark:text-[#FFFDF8]">Pay Webinar Seat Fee (from ₹39):</strong>{' '}
-                Unlock your live session spot securely via Razorpay.
+                <strong className="text-[#0B3018] dark:text-[#FFFDF8]">
+                  {hidePurchasesInApp ? 'Enrolled Live Seat:' : 'Pay Webinar Seat Fee (from ₹39):'}
+                </strong>{' '}
+                {hidePurchasesInApp
+                  ? 'Enrolled attendees join live sessions from My Webinars.'
+                  : 'Unlock your live session spot securely via Razorpay.'}
               </div>
             </li>
             <li className="flex items-start gap-3">
@@ -216,7 +222,11 @@ export default function WebinarCertificateShowcase({
             >
               Preview Full Locked Certificate
             </button>
-            {onCtaClick ? (
+            {hidePurchasesInApp ? (
+              <span className="px-4 py-3 rounded-xl bg-[#F7F3EB] dark:bg-[#191815] border border-[#DED9CE] dark:border-[#32302B] text-xs font-mono text-[#57544D] dark:text-[#B8B3A8] text-center">
+                {APP_UNAVAILABLE_NOTICE}
+              </span>
+            ) : onCtaClick ? (
               <button
                 type="button"
                 onClick={onCtaClick}

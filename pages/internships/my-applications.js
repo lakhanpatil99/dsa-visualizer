@@ -5,9 +5,11 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { startVisibilityPolling } from '../../src/utils/visibilityPolling';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 export default function MyApplications() {
   const { user, isAuthenticated, getIdToken, loading: authLoading } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -163,7 +165,7 @@ export default function MyApplications() {
     if (status === 'PAID_VERIFIED') {
       return (
         <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F] border border-[#28533D]/30">
-          ✓ Paid (₹99)
+          {hidePurchasesInApp ? '✓ Verified' : '✓ Paid (₹99)'}
         </span>
       );
     }
@@ -183,7 +185,7 @@ export default function MyApplications() {
     }
     return (
       <span className="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-300">
-        Fee Pending (₹99)
+        {hidePurchasesInApp ? 'Verification Pending' : 'Fee Pending (₹99)'}
       </span>
     );
   };
@@ -217,12 +219,14 @@ export default function MyApplications() {
             </p>
           </div>
 
-          <Link
-            href="/internships/apply"
-            className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-semibold shadow-xs"
-          >
-            + Apply for New Track
-          </Link>
+          {!hidePurchasesInApp && (
+            <Link
+              href="/internships/apply"
+              className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-semibold shadow-xs"
+            >
+              + Apply for New Track
+            </Link>
+          )}
         </div>
 
         {!isAuthenticated && !authLoading && (
@@ -390,7 +394,9 @@ export default function MyApplications() {
                   <div className="text-[11px] text-[#69665F]">
                     {app.paymentStatus !== 'PAID_VERIFIED' ? (
                       <span className="text-[#EF592A] font-semibold">
-                        ⚠️ Registration requires verified payment of ₹99.00 fee.
+                        {hidePurchasesInApp
+                          ? APP_UNAVAILABLE_NOTICE
+                          : '⚠️ Registration requires verified payment of ₹99.00 fee.'}
                       </span>
                     ) : app.certificateIssued ? (
                       <span className="text-[#28533D] font-bold">
@@ -399,28 +405,34 @@ export default function MyApplications() {
                     ) : app.status === 'COMPLETED' ? (
                       <span>Completion recorded. Waiting for authorized certificate issuance.</span>
                     ) : (
-                      <span>₹99 registration payment is verified. Complete the internship and mentor review to unlock the completion certificate.</span>
+                      <span>
+                        {hidePurchasesInApp
+                          ? 'Registration is verified. Complete the internship and mentor review to unlock the completion certificate.'
+                          : '₹99 registration payment is verified. Complete the internship and mentor review to unlock the completion certificate.'}
+                      </span>
                     )}
                   </div>
 
                   <div className="flex items-center space-x-2">
                     {app.paymentStatus !== 'PAID_VERIFIED' ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => handleCheckPaymentStatus(app.applicationId)}
-                          disabled={checkingAppId === app.applicationId}
-                          className="px-3.5 py-1.5 rounded-xl border border-[#DED9CE] text-xs font-semibold text-[#69665F] hover:text-[#24231F] cursor-pointer disabled:opacity-50"
-                        >
-                          {checkingAppId === app.applicationId ? 'Checking...' : 'Check Status'}
-                        </button>
-                        <Link
-                          href={`/internships/apply?resume=${app.applicationId}`}
-                          className="px-4 py-2 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-xs"
-                        >
-                          Pay ₹99 Securely →
-                        </Link>
-                      </>
+                      hidePurchasesInApp ? null : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleCheckPaymentStatus(app.applicationId)}
+                            disabled={checkingAppId === app.applicationId}
+                            className="px-3.5 py-1.5 rounded-xl border border-[#DED9CE] text-xs font-semibold text-[#69665F] hover:text-[#24231F] cursor-pointer disabled:opacity-50"
+                          >
+                            {checkingAppId === app.applicationId ? 'Checking...' : 'Check Status'}
+                          </button>
+                          <Link
+                            href={`/internships/apply?resume=${app.applicationId}`}
+                            className="px-4 py-2 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-xs"
+                          >
+                            Pay ₹99 Securely →
+                          </Link>
+                        </>
+                      )
                     ) : app.officialCertificate?.status === 'VALID' ? (
                       <>
                         <button

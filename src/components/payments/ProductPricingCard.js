@@ -1,5 +1,6 @@
 import React from 'react';
 import UnlockButton from './UnlockButton';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 export default function ProductPricingCard({
   product,
@@ -9,6 +10,7 @@ export default function ProductPricingCard({
   highlights = [],
   onUnlocked = null,
 }) {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   if (loading) {
     return (
       <div
@@ -31,9 +33,11 @@ export default function ProductPricingCard({
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F7F3EB] dark:bg-[#1B1A17] border border-[#DED9CE] dark:border-[#383630] text-[11px] font-mono font-bold uppercase tracking-wider text-[#0B3018] dark:text-[#88C49F]">
             {product.format} Digital Kit
           </span>
-          <span className="text-lg font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">
-            Rs. {product.amountInr}
-          </span>
+          {!hidePurchasesInApp && (
+            <span className="text-lg font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">
+              Rs. {product.amountInr}
+            </span>
+          )}
         </div>
 
         <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">

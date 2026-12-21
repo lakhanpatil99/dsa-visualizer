@@ -3,6 +3,7 @@ import Link from 'next/link';
 import CertificatePreviewModal from '../certificates/CertificatePreviewModal';
 import WebinarCertificateShowcase from './WebinarCertificateShowcase';
 import { useAuth } from '../../contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 export default function WebinarCertificateSection({
   webinar,
@@ -12,6 +13,7 @@ export default function WebinarCertificateSection({
   onUnlockClick,
 }) {
   const { user, getIdToken } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -124,7 +126,9 @@ export default function WebinarCertificateSection({
                 Earn Your AlgoMania Certificate
               </h2>
               <p className="text-xs sm:text-sm text-[#57544D] dark:text-[#B8B3A8] max-w-2xl">
-                Purchase this webinar, attend the live session and complete the participation requirements to receive your certificate.
+                {hidePurchasesInApp
+                  ? APP_UNAVAILABLE_NOTICE
+                  : 'Purchase this webinar, attend the live session and complete the participation requirements to receive your certificate.'}
               </p>
             </>
           ) : !attendanceConfirmed ? (
@@ -160,13 +164,19 @@ export default function WebinarCertificateSection({
       {/* Action Strip */}
       {!isPaid && onUnlockClick && (
         <div className="pt-1">
-          <button
-            type="button"
-            onClick={onUnlockClick}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs font-bold cursor-pointer"
-          >
-            <span>🔒 Unlock Webinar — ₹{webinar?.price}</span>
-          </button>
+          {hidePurchasesInApp ? (
+            <p className="text-xs font-mono text-[#57544D] dark:text-[#B8B3A8]">
+              {APP_UNAVAILABLE_NOTICE}
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={onUnlockClick}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] text-white text-xs font-bold cursor-pointer"
+            >
+              <span>🔒 Unlock Webinar — ₹{webinar?.price}</span>
+            </button>
+          )}
         </div>
       )}
 

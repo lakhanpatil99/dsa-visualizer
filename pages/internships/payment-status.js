@@ -5,9 +5,11 @@ import Link from 'next/link';
 import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 export default function PaymentStatusPage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const router = useRouter();
   const { applicationId } = router.query;
 
@@ -80,8 +82,14 @@ export default function PaymentStatusPage() {
             Payment Successful!
           </h2>
           <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95] max-w-md mx-auto">
-            Your ₹99.00 registration fee for application{' '}
-            <span className="font-mono font-bold text-[#EF592A]">{applicationId}</span> is confirmed.
+            {hidePurchasesInApp
+              ? `Your registration for application ${applicationId} is confirmed.`
+              : (
+                <>
+                  Your ₹99.00 registration fee for application{' '}
+                  <span className="font-mono font-bold text-[#EF592A]">{applicationId}</span> is confirmed.
+                </>
+              )}
           </p>
           {statusData.order && (
             <div className="p-4 bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] rounded-xl text-left text-xs font-mono space-y-1.5 max-w-md mx-auto">
@@ -95,10 +103,12 @@ export default function PaymentStatusPage() {
                   <span className="font-bold">{statusData.order.razorpayPaymentId}</span>
                 </div>
               )}
-              <div>
-                <span className="text-[#69665F]">Amount Paid: </span>
-                <span className="font-bold text-[#28533D] dark:text-[#88C49F]">₹99.00 INR</span>
-              </div>
+              {!hidePurchasesInApp && (
+                <div>
+                  <span className="text-[#69665F]">Amount Paid: </span>
+                  <span className="font-bold text-[#28533D] dark:text-[#88C49F]">₹99.00 INR</span>
+                </div>
+              )}
             </div>
           )}
           <div className="pt-4 flex flex-wrap justify-center gap-3">
@@ -126,15 +136,19 @@ export default function PaymentStatusPage() {
             Payment Failed or Cancelled
           </h2>
           <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95] max-w-md mx-auto">
-            Your application details are completely safe. The ₹99 registration transaction was not completed.
+            {hidePurchasesInApp
+              ? APP_UNAVAILABLE_NOTICE
+              : 'Your application details are completely safe. The ₹99 registration transaction was not completed.'}
           </p>
           <div className="pt-4 flex flex-wrap justify-center gap-3">
-            <Link
-              href={`/internships/apply?resume=${applicationId}`}
-              className="px-6 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider"
-            >
-              Retry Payment Now →
-            </Link>
+            {!hidePurchasesInApp && (
+              <Link
+                href={`/internships/apply?resume=${applicationId}`}
+                className="px-6 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider"
+              >
+                Retry Payment Now →
+              </Link>
+            )}
             <Link
               href="/internships/my-applications"
               className="px-5 py-2.5 rounded-xl border border-[#DED9CE] text-xs font-semibold text-[#69665F]"

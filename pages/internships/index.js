@@ -7,9 +7,11 @@ import { useAuth } from '../../src/contexts/AuthContext';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
 import { getSampleInternshipCertificateData } from '../../lib/internships/projectDetails';
 import CertificatePreviewModal from '../../src/components/certificates/CertificatePreviewModal';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 export default function InternshipsPortal() {
   const { user, isAuthenticated } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [programs, setPrograms] = useState(DEFAULT_INTERNSHIP_PROGRAMS);
   const [selectedDomain, setSelectedDomain] = useState('all');
 
@@ -60,12 +62,14 @@ export default function InternshipsPortal() {
 
           {/* Quick CTA Actions */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link
-              href="/internships/apply"
-              className="px-6 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-sm font-semibold shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
-            >
-              Apply for Internship (₹99 Fee) →
-            </Link>
+            {!hidePurchasesInApp && (
+              <Link
+                href="/internships/apply"
+                className="px-6 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-sm font-semibold shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                Apply for Internship (₹99 Fee) →
+              </Link>
+            )}
 
             <button
               onClick={() => openSamplePreview('Java')}
@@ -170,28 +174,38 @@ export default function InternshipsPortal() {
 
                 {/* Fee & Duration Box */}
                 <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630] text-xs space-y-1.5">
-                  <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
-                    <span>Registration Fee:</span>
-                    <span className="font-mono font-bold text-[#28533D] dark:text-[#88C49F]">₹99 One-Time</span>
-                  </div>
+                  {!hidePurchasesInApp && (
+                    <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
+                      <span>Registration Fee:</span>
+                      <span className="font-mono font-bold text-[#28533D] dark:text-[#88C49F]">₹99 One-Time</span>
+                    </div>
+                  )}
                   <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
                     <span>Durations:</span>
                     <span className="font-mono font-bold text-[#24231F] dark:text-[#FFFDF8]">1, 2, or 3 Months</span>
                   </div>
                   <div className="text-[11px] text-[#69665F] dark:text-[#8E8B83] pt-1 border-t border-[#DED9CE]/50">
-                    Official certificate unlocked upon verified fee payment and mentor completion review.
+                    {hidePurchasesInApp
+                      ? APP_UNAVAILABLE_NOTICE
+                      : 'Official certificate unlocked upon verified fee payment and mentor completion review.'}
                   </div>
                 </div>
               </div>
 
               {/* Card Footer CTAs */}
               <div className="p-6 bg-[#FAF8F3] dark:bg-[#1F1E1B] border-t border-[#DED9CE] dark:border-[#383630] flex flex-col sm:flex-row items-center gap-3">
-                <Link
-                  href={`/internships/apply?domain=${program.domain.toLowerCase()}`}
-                  className="flex-1 w-full text-center py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] shadow-xs transition-transform hover:scale-[1.01]"
-                >
-                  Apply Now (₹99) →
-                </Link>
+                {hidePurchasesInApp ? (
+                  <span className="flex-1 w-full text-center py-2.5 px-3 text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
+                    {APP_UNAVAILABLE_NOTICE}
+                  </span>
+                ) : (
+                  <Link
+                    href={`/internships/apply?domain=${program.domain.toLowerCase()}`}
+                    className="flex-1 w-full text-center py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] shadow-xs transition-transform hover:scale-[1.01]"
+                  >
+                    Apply Now (₹99) →
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => openSamplePreview(program.domain)}

@@ -8,8 +8,10 @@ import {
   searchCatalog,
 } from '../../../lib/search/catalogSearch';
 import SearchHighlight from './SearchHighlight';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 export default function GlobalSearchModal({ isOpen, onClose }) {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const router = useRouter();
   const [rawQuery, setRawQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -44,8 +46,9 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
         query: debouncedQuery,
         category: selectedCategory,
         items: getGlobalSearchItems(),
+        excludePaidInApp: hidePurchasesInApp,
       }),
-    [debouncedQuery, selectedCategory]
+    [debouncedQuery, selectedCategory, hidePurchasesInApp]
   );
 
   // Keyboard navigation inside modal (Escape, ArrowDown, ArrowUp, Enter)

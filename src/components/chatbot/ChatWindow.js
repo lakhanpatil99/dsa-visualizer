@@ -2,12 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import {
+  APP_INITIAL_SUGGESTIONS,
+  APP_WELCOME_GREETING,
+  APP_WELCOME_HEADER,
   ASSISTANT_NAME,
   ASSISTANT_STATUS,
   INITIAL_SUGGESTIONS,
   WELCOME_GREETING,
   WELCOME_HEADER,
 } from '../../../lib/chatbot/faqData';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 import { AssistantRobotIcon } from './ChatLauncher';
 import useVoiceInput from './useVoiceInput';
 import { MAX_VOICE_INPUT_CHARS } from './voiceInputUtils';
@@ -109,6 +113,10 @@ export default function ChatWindow({
   onRouteNavigate,
 }) {
   const router = useRouter();
+  const hidePurchasesInApp = useHidePurchasesInApp();
+  const activeWelcomeHeader = hidePurchasesInApp ? APP_WELCOME_HEADER : WELCOME_HEADER;
+  const activeWelcomeGreeting = hidePurchasesInApp ? APP_WELCOME_GREETING : WELCOME_GREETING;
+  const activeInitialSuggestions = hidePurchasesInApp ? APP_INITIAL_SUGGESTIONS : INITIAL_SUGGESTIONS;
   const [inputValue, setInputValue] = useState('');
   const [mobileViewportStyle, setMobileViewportStyle] = useState(null);
   const [showVoiceSettings, setShowVoiceSettings] = useState(false);
@@ -424,10 +432,10 @@ export default function ChatWindow({
               AlgoMania Guide
             </p>
             <h3 className="mt-1 text-base font-serif font-bold text-[#24231F] dark:text-[#FFFDF8]">
-              {WELCOME_HEADER.title}
+              {activeWelcomeHeader.title}
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[#69665F] dark:text-[#B8B4A9]">
-              {WELCOME_HEADER.subtitle}
+              {activeWelcomeHeader.subtitle}
             </p>
           </div>
 
@@ -437,24 +445,28 @@ export default function ChatWindow({
             </div>
             <div className="min-w-0 max-w-[84%] flex items-end gap-1.5">
               <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA]">
-                {WELCOME_GREETING}
+                {activeWelcomeGreeting}
               </div>
               <SpeakerControlButton
                 isSupported={isTtsSupported}
                 isSpeaking={speakingMessageId === 'welcome-greeting'}
-                onClick={() => handleSpeakToggle('welcome-greeting', WELCOME_GREETING)}
+                onClick={() =>
+                  hidePurchasesInApp
+                    ? handleSpeakToggle('welcome-greeting', activeWelcomeGreeting)
+                    : handleSpeakToggle('welcome-greeting', WELCOME_GREETING)
+                }
               />
             </div>
           </div>
 
-          {/* 8 Starter Chips when conversation is fresh or user returned to welcome */}
+          {/* Starter Chips when conversation is fresh or user returned to welcome */}
           {!hasConversation && (
             <div className="pl-9 space-y-2">
               <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#69665F] dark:text-[#9A968C]">
                 Popular questions
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {INITIAL_SUGGESTIONS.map((q) => (
+                {activeInitialSuggestions.map((q) => (
                   <button
                     key={q}
                     type="button"

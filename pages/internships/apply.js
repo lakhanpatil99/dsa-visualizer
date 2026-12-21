@@ -6,6 +6,7 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
 import {
   CUSTOM_PROJECT_CHOICE,
   PROJECT_SUMMARY_MAX,
@@ -618,6 +619,44 @@ export default function InternshipApplicationWizard() {
     DEFAULT_INTERNSHIP_PROGRAMS.find(
       (p) => p.domain.toLowerCase() === formData.domain.replace('cpp', 'c++').toLowerCase()
     ) || DEFAULT_INTERNSHIP_PROGRAMS[0];
+
+  const hidePurchasesInApp = useHidePurchasesInApp();
+
+  if (hidePurchasesInApp) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#F8F5ED] dark:bg-[#1C1B18] text-[#24231F] dark:text-[#EAE7DF] transition-colors duration-200">
+        <Head>
+          <title>Engineering Internships — AlgoMania</title>
+        </Head>
+        <Navbar />
+        <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-16">
+          <div className="p-8 rounded-2xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] text-center space-y-4">
+            <h1 className="text-2xl font-serif font-bold text-[#24231F] dark:text-[#FFFDF8]">
+              Engineering Internship Application
+            </h1>
+            <p className="text-xs sm:text-sm font-mono text-[#69665F] dark:text-[#A09D95]">
+              {APP_UNAVAILABLE_NOTICE}
+            </p>
+            <div className="pt-2 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/internships/my-applications"
+                className="px-5 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold"
+              >
+                View My Applications →
+              </Link>
+              <Link
+                href="/internships"
+                className="px-5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] text-xs font-semibold text-[#69665F] dark:text-[#A09D95]"
+              >
+                Back to Internships
+              </Link>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F5ED] dark:bg-[#1C1B18] text-[#24231F] dark:text-[#EAE7DF] transition-colors duration-200">

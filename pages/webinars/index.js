@@ -7,6 +7,7 @@ import AcademyHero from '../../src/components/webinars/AcademyHero';
 import WebinarCard from '../../src/components/webinars/WebinarCard';
 import WebinarCertificateShowcase from '../../src/components/webinars/WebinarCertificateShowcase';
 import { useAuth } from '../../src/contexts/AuthContext';
+import { useHidePurchasesInApp } from '../../lib/platform/appShell';
 import {
   AUTOMATION_CATEGORY_CATALOG,
   filterAndSearchWebinars,
@@ -76,6 +77,7 @@ const FAQS = [
 
 export default function WebinarsCatalogPage({ initialWebinars = [] }) {
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [webinars, setWebinars] = useState(initialWebinars);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -176,7 +178,7 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              {!authLoading && !isAuthenticated && (
+              {!authLoading && !isAuthenticated && !hidePurchasesInApp && (
                 <Link
                   href="/login?returnUrl=%2Fmy-webinars"
                   className="px-4 py-2 rounded-xl border border-[#DED9CE] dark:border-[#383630] text-xs font-mono font-bold text-[#0B3018] dark:text-[#FFFDF8] hover:border-[#F15A29] transition-colors"
@@ -389,7 +391,9 @@ export default function WebinarsCatalogPage({ initialWebinars = [] }) {
           webinar={featured[0] || webinars[0] || null}
           ctaHref="#webinars-catalog"
           ctaLabel={
-            featured[0] || webinars[0]
+            hidePurchasesInApp
+              ? 'Browse Upcoming Webinars'
+              : featured[0] || webinars[0]
               ? `Enroll in Live Webinar (from ₹${(featured[0] || webinars[0]).price})`
               : 'Browse Upcoming Webinars (from ₹39)'
           }

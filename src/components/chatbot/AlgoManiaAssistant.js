@@ -6,6 +6,7 @@ import { matchIntent } from '../../../lib/chatbot/intentMatcher';
 import { SUPPORT_MAILTO } from '../../../lib/chatbot/faqData';
 import { shouldUseGroq } from '../../../lib/assistant/routeDecision';
 import { requestAssistantAiReply } from '../../../lib/chatbot/assistantClient';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 const STORAGE_KEY = 'algomania_assistant_state_v1';
 
@@ -19,6 +20,7 @@ function makeId(prefix) {
 
 export default function AlgoManiaAssistant() {
   const router = useRouter();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const launcherRef = useRef(null);
   const typingTimerRef = useRef(null);
   const inFlightRef = useRef(false);
@@ -231,6 +233,7 @@ export default function AlgoManiaAssistant() {
       const reply = matchIntent(text, {
         lastIntentId,
         currentPath: pathname,
+        appShell: hidePurchasesInApp,
       });
 
       const decision = shouldUseGroq(text, reply, {
@@ -306,7 +309,7 @@ export default function AlgoManiaAssistant() {
           setIsTyping(false);
         });
     },
-    [lastIntentId, pathname]
+    [lastIntentId, pathname, hidePurchasesInApp]
   );
 
   if (isHiddenRoute) return null;

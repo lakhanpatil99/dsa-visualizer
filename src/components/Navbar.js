@@ -8,9 +8,11 @@ import AudioControls from './AudioControls';
 import { useBubbleSound } from '../audio/useBubbleSound';
 import GlobalSearchModal from './search/GlobalSearchModal';
 import { isSystemDesignLabEnabled } from '../../lib/system-design/featureFlag';
+import { useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const { isDarkMode, toggleDarkMode } = useContext(DarkModeContext);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -149,36 +151,40 @@ export default function Navbar() {
                   )}
 
                   <div className="mt-1.5 pt-1.5 border-t border-[#DED9CE] dark:border-[#383630] space-y-1">
-                    <Link
-                      href="/system-design-notes"
-                      onClick={() => {
-                        bubbleDrop();
-                        setDropdownOpen(false);
-                      }}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:bg-[#E4E9DD]/60 dark:hover:bg-[#28382F] transition-colors group"
-                    >
-                      <span className="group-hover:text-[#28533D] dark:group-hover:text-[#88C49F] transition-colors">
-                        System Design Notes
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
-                        PREMIUM · ₹15
-                      </span>
-                    </Link>
-                    <Link
-                      href="/cold-emails"
-                      onClick={() => {
-                        bubbleDrop();
-                        setDropdownOpen(false);
-                      }}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:bg-[#EF592A]/10 transition-colors group"
-                    >
-                      <span className="group-hover:text-[#EF592A] transition-colors">
-                        Cold Email Tracker (XLSX)
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
-                        UNLOCK · ₹30
-                      </span>
-                    </Link>
+                    {!hidePurchasesInApp && (
+                      <>
+                        <Link
+                          href="/system-design-notes"
+                          onClick={() => {
+                            bubbleDrop();
+                            setDropdownOpen(false);
+                          }}
+                          className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:bg-[#E4E9DD]/60 dark:hover:bg-[#28382F] transition-colors group"
+                        >
+                          <span className="group-hover:text-[#28533D] dark:group-hover:text-[#88C49F] transition-colors">
+                            System Design Notes
+                          </span>
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
+                            PREMIUM · ₹15
+                          </span>
+                        </Link>
+                        <Link
+                          href="/cold-emails"
+                          onClick={() => {
+                            bubbleDrop();
+                            setDropdownOpen(false);
+                          }}
+                          className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:bg-[#EF592A]/10 transition-colors group"
+                        >
+                          <span className="group-hover:text-[#EF592A] transition-colors">
+                            Cold Email Tracker (XLSX)
+                          </span>
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
+                            UNLOCK · ₹30
+                          </span>
+                        </Link>
+                      </>
+                    )}
                     <Link
                       href="/my-downloads"
                       onClick={() => setDropdownOpen(false)}
@@ -249,26 +255,28 @@ export default function Navbar() {
               Catalog
             </Link>
 
-            <Link
-              href="/system-design-notes"
-              onClick={bubbleDrop}
-              className={`hidden xl:inline-flex px-2 xl:px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all hover:scale-[1.02] items-center space-x-1.5 ${
-                isActive('/system-design-notes')
-                  ? 'bg-[#28533D] text-[#FFFDF8]'
-                  : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
-              }`}
-            >
-              <span>System Design Notes</span>
-              <span
-                className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
+            {!hidePurchasesInApp && (
+              <Link
+                href="/system-design-notes"
+                onClick={bubbleDrop}
+                className={`hidden xl:inline-flex px-2 xl:px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all hover:scale-[1.02] items-center space-x-1.5 ${
                   isActive('/system-design-notes')
-                    ? 'bg-[#FFFDF8]/20 text-[#FFFDF8]'
-                    : 'bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F]'
+                    ? 'bg-[#28533D] text-[#FFFDF8]'
+                    : 'text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#EAE5D8] dark:hover:bg-[#272622]'
                 }`}
               >
-                <span className="hidden 2xl:inline">PREMIUM · </span>₹15
-              </span>
-            </Link>
+                <span>System Design Notes</span>
+                <span
+                  className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                    isActive('/system-design-notes')
+                      ? 'bg-[#FFFDF8]/20 text-[#FFFDF8]'
+                      : 'bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F]'
+                  }`}
+                >
+                  <span className="hidden 2xl:inline">PREMIUM · </span>₹15
+                </span>
+              </Link>
+            )}
 
             <Link
               href="/compare"
@@ -343,19 +351,21 @@ export default function Navbar() {
                   >
                     <span>Verify Certificate</span>
                   </Link>
-                  <Link
-                    href="/system-design-notes"
-                    onClick={() => {
-                      bubbleDrop();
-                      setMoreOpen(false);
-                    }}
-                    className="xl:hidden flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
-                  >
-                    <span>System Design Notes</span>
-                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F]">
-                      ₹15
-                    </span>
-                  </Link>
+                  {!hidePurchasesInApp && (
+                    <Link
+                      href="/system-design-notes"
+                      onClick={() => {
+                        bubbleDrop();
+                        setMoreOpen(false);
+                      }}
+                      className="xl:hidden flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#F8F5ED] dark:hover:bg-[#2F2E29]"
+                    >
+                      <span>System Design Notes</span>
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F]">
+                        ₹15
+                      </span>
+                    </Link>
+                  )}
                   <Link
                     href="/compare"
                     onClick={() => setMoreOpen(false)}
@@ -497,34 +507,36 @@ export default function Navbar() {
             </div>
 
             {/* Premium System Design Notes Mobile Entry */}
-            <div className="px-2 pt-1 space-y-2">
-              <Link
-                href="/system-design-notes"
-                onClick={() => {
-                  bubbleDrop();
-                  setMobileMenuOpen(false);
-                }}
-                className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#E4E9DD]/60 dark:bg-[#28382F]/60 border border-[#28533D]/25 dark:border-[#88C49F]/25 text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
-              >
-                <span className="truncate">System Design Notes</span>
-                <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#EF592A] text-[#FFFDF8] font-mono text-[10px] font-bold">
-                  PREMIUM · ₹15
-                </span>
-              </Link>
-              <Link
-                href="/cold-emails"
-                onClick={() => {
-                  bubbleDrop();
-                  setMobileMenuOpen(false);
-                }}
-                className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#EF592A]/35 text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
-              >
-                <span className="truncate">Cold Email Tracker (XLSX)</span>
-                <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A] font-mono text-[10px] font-bold">
-                  UNLOCK · ₹30
-                </span>
-              </Link>
-            </div>
+            {!hidePurchasesInApp && (
+              <div className="px-2 pt-1 space-y-2">
+                <Link
+                  href="/system-design-notes"
+                  onClick={() => {
+                    bubbleDrop();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#E4E9DD]/60 dark:bg-[#28382F]/60 border border-[#28533D]/25 dark:border-[#88C49F]/25 text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
+                >
+                  <span className="truncate">System Design Notes</span>
+                  <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#EF592A] text-[#FFFDF8] font-mono text-[10px] font-bold">
+                    PREMIUM · ₹15
+                  </span>
+                </Link>
+                <Link
+                  href="/cold-emails"
+                  onClick={() => {
+                    bubbleDrop();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#EF592A]/35 text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A] transition-colors"
+                >
+                  <span className="truncate">Cold Email Tracker (XLSX)</span>
+                  <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A] font-mono text-[10px] font-bold">
+                    UNLOCK · ₹30
+                  </span>
+                </Link>
+              </div>
+            )}
 
             <div className="pt-2 border-t border-[#DED9CE] dark:border-[#2E2C27]">
               <div className="px-3 py-1 text-[11px] font-mono font-bold uppercase text-[#69665F] dark:text-[#8E8B83]">

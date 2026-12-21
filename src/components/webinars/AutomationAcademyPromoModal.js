@@ -11,8 +11,10 @@ import {
   selectNextPromoCampaign,
   shouldShowAcademyPromo,
 } from '../../../lib/webinars/promoPopupPolicy';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 export default function AutomationAcademyPromoModal() {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const router = useRouter();
   const routerRef = useRef(router);
   routerRef.current = router;
@@ -60,7 +62,13 @@ export default function AutomationAcademyPromoModal() {
   }, [pathname, open]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !isReady || !pathname || open) return undefined;
+    if (hidePurchasesInApp && open) {
+      setOpen(false);
+    }
+  }, [hidePurchasesInApp, open]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isReady || !pathname || open || hidePurchasesInApp) return undefined;
 
     if (isPromoRouteExcluded(pathname)) {
       return undefined;
@@ -116,7 +124,7 @@ export default function AutomationAcademyPromoModal() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isReady, pathname, scheduleEpoch, open]);
+  }, [isReady, pathname, scheduleEpoch, open, hidePurchasesInApp]);
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return undefined;
@@ -137,7 +145,7 @@ export default function AutomationAcademyPromoModal() {
     };
   }, [open, handleDismiss]);
 
-  if (!open || !activeCampaign) return null;
+  if (hidePurchasesInApp || !open || !activeCampaign) return null;
 
   const isSquarePoster = activeCampaign.imageLayout === 'square';
   const accentIsGreen = activeCampaign.accentTheme === 'dark_emerald';

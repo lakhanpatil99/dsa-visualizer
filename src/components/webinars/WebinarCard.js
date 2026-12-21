@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 function formatSchedule(iso) {
   if (!iso) return 'Schedule to be announced';
@@ -16,6 +17,7 @@ function formatSchedule(iso) {
 }
 
 export default function WebinarCard({ webinar }) {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   if (!webinar) return null;
 
   const outcomes = Array.isArray(webinar.learningOutcomes) ? webinar.learningOutcomes : [];
@@ -56,9 +58,11 @@ export default function WebinarCard({ webinar }) {
             </span>
           )}
         </div>
-        <div className="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-[#F15A29] text-white text-xs font-mono font-bold shadow">
-          ₹{webinar.price}
-        </div>
+        {!hidePurchasesInApp && (
+          <div className="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-[#F15A29] text-white text-xs font-mono font-bold shadow">
+            ₹{webinar.price}
+          </div>
+        )}
       </div>
 
       {/* Card Body */}

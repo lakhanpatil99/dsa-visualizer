@@ -12,6 +12,7 @@ import {
   searchCatalog,
 } from '../lib/search/catalogSearch';
 import SearchHighlight from '../src/components/search/SearchHighlight';
+import { useHidePurchasesInApp } from '../lib/platform/appShell';
 
 const RECOVERY_SUGGESTIONS = [
   'Kafka',
@@ -23,6 +24,7 @@ const RECOVERY_SUGGESTIONS = [
 ];
 
 export default function AlgorithmsCatalogPage() {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -57,8 +59,9 @@ export default function AlgorithmsCatalogPage() {
         query: debouncedQuery,
         category: selectedCategory,
         items: GLOBAL_SEARCH_ITEMS,
+        excludePaidInApp: hidePurchasesInApp,
       }),
-    [debouncedQuery, selectedCategory]
+    [debouncedQuery, selectedCategory, hidePurchasesInApp]
   );
 
   const hasActiveFilters = Boolean(searchQuery.trim()) || selectedCategory !== 'All';
@@ -99,15 +102,17 @@ export default function AlgorithmsCatalogPage() {
             </p>
           </div>
 
-          <Link
-            href="/system-design-notes"
-            className="inline-flex items-center justify-between sm:justify-start gap-2.5 px-4 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#28533D]/25 dark:border-[#88C49F]/25 hover:border-[#EF592A] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] transition-colors shrink-0"
-          >
-            <span>System Design Notes Playbook</span>
-            <span className="px-2 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F] font-mono text-[10px] font-bold">
-              PREMIUM · ₹15
-            </span>
-          </Link>
+          {!hidePurchasesInApp && (
+            <Link
+              href="/system-design-notes"
+              className="inline-flex items-center justify-between sm:justify-start gap-2.5 px-4 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#28533D]/25 dark:border-[#88C49F]/25 hover:border-[#EF592A] text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] transition-colors shrink-0"
+            >
+              <span>System Design Notes Playbook</span>
+              <span className="px-2 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#88C49F] font-mono text-[10px] font-bold">
+                PREMIUM · ₹15
+              </span>
+            </Link>
+          )}
         </div>
 
         {/* Search & Category Filter Bar */}

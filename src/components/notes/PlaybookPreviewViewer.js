@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import UnlockedPdfReader from './UnlockedPdfReader';
 import ReaderScrollControls from './ReaderScrollControls';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 const FREE_PREVIEW_PAGES = [
   {
@@ -40,6 +41,7 @@ export default function PlaybookPreviewViewer({
   viewerUid,
   purchaseRef,
 }) {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [currentPage, setCurrentPage] = useState(1);
   const [zoom, setZoom] = useState(100);
   const [fullscreenPreview, setFullscreenPreview] = useState(false);
@@ -231,14 +233,20 @@ export default function PlaybookPreviewViewer({
               {activePreview.label}
             </span>
             {currentPage === 3 && (
-              <button
-                type="button"
-                onClick={onUnlockClick}
-                disabled={isBusy}
-                className="px-3.5 py-1.5 rounded-lg bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] text-xs font-bold shadow-xs transition-colors"
-              >
-                End of Free Preview · Unlock Pages 4–40 (₹15) →
-              </button>
+              hidePurchasesInApp ? (
+                <span className="px-3.5 py-1.5 rounded-lg bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
+                  End of Free Preview · {APP_UNAVAILABLE_NOTICE}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onUnlockClick}
+                  disabled={isBusy}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] text-xs font-bold shadow-xs transition-colors"
+                >
+                  End of Free Preview · Unlock Pages 4–40 (₹15) →
+                </button>
+              )
             )}
           </div>
         </div>
@@ -366,34 +374,46 @@ export default function PlaybookPreviewViewer({
               </div>
               <div className="space-y-1.5">
                 <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#EF592A]">
-                  LOCKED PREMIUM CONTENT
+                  {hidePurchasesInApp ? 'PREVIEW LIMIT' : 'LOCKED PREMIUM CONTENT'}
                 </div>
                 <p className="text-xs font-semibold text-[#28533D] dark:text-[#88C49F]">
                   Enjoying the preview?
                 </p>
                 <h4 className="text-xl sm:text-2xl font-serif font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                  Unlock the complete System Design Playbook.
+                  {hidePurchasesInApp
+                    ? 'Complete System Design Playbook'
+                    : 'Unlock the complete System Design Playbook.'}
                 </h4>
-                <p className="text-xs text-[#69665F] dark:text-[#A09D95]">
-                  Unlock all 40 pages with a one-time payment of ₹15.
-                </p>
+                {!hidePurchasesInApp && (
+                  <p className="text-xs text-[#69665F] dark:text-[#A09D95]">
+                    Unlock all 40 pages with a one-time payment of ₹15.
+                  </p>
+                )}
                 <p className="text-xs font-mono font-semibold text-[#28533D] dark:text-[#88C49F]">
                   40 Pages | 10 Chapters | 35+ Q&amp;As
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={onUnlockClick}
-                disabled={isBusy}
-                className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] disabled:opacity-60 text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none"
-              >
-                Unlock All Pages – ₹15
-              </button>
+              {hidePurchasesInApp ? (
+                <div className="w-full px-4 py-3 rounded-xl bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
+                  {APP_UNAVAILABLE_NOTICE}
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={onUnlockClick}
+                    disabled={isBusy}
+                    className="w-full min-h-[46px] px-5 py-3 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] disabled:opacity-60 text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none"
+                  >
+                    Unlock All Pages – ₹15
+                  </button>
 
-              <p className="text-[11px] text-[#69665F] dark:text-[#8E8B83]">
-                One-time payment. Instant protected online reading access immediately after verification.
-              </p>
+                  <p className="text-[11px] text-[#69665F] dark:text-[#8E8B83]">
+                    One-time payment. Instant protected online reading access immediately after verification.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>

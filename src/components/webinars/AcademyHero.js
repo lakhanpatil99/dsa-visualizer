@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 const TOPIC_TAGS = [
   'n8n Automation',
@@ -12,6 +13,7 @@ const TOPIC_TAGS = [
 
 export default function AcademyHero() {
   const [imgFailed, setImgFailed] = useState(false);
+  const hidePurchasesInApp = useHidePurchasesInApp();
 
   return (
     <section
@@ -37,9 +39,11 @@ export default function AcademyHero() {
                 <span className="w-2 h-2 rounded-full bg-[#F15A29] animate-pulse motion-reduce:animate-none" />
                 LIVE AUTOMATION WEBINARS
               </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#0B3018] border border-[#28533D] text-[#A8DFBC] text-[11px] font-mono font-bold">
-                Live webinars starting at ₹39
-              </span>
+              {!hidePurchasesInApp && (
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#0B3018] border border-[#28533D] text-[#A8DFBC] text-[11px] font-mono font-bold">
+                  Live webinars starting at ₹39
+                </span>
+              )}
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight leading-[1.12] text-[#FFFDF8]">

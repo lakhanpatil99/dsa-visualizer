@@ -2,8 +2,10 @@ import React from 'react';
 import Link from 'next/link';
 import Logo from '../Logo';
 import { isSystemDesignLabEnabled } from '../../../lib/system-design/featureFlag';
+import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 export default function HomeFooter() {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   return (
     <footer className="w-full bg-[#F8F5ED] border-t border-[#DED9CE] py-14 sm:py-16 text-[#24231F]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -122,16 +124,20 @@ export default function HomeFooter() {
                   My Live Webinars
                 </Link>
               </li>
-              <li>
-                <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
-                  System Design Notes
-                </Link>
-              </li>
-              <li>
-                <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
-                  Cold Email Tracker (XLSX)
-                </Link>
-              </li>
+              {!hidePurchasesInApp && (
+                <>
+                  <li>
+                    <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
+                      System Design Notes
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
+                      Cold Email Tracker (XLSX)
+                    </Link>
+                  </li>
+                </>
+              )}
               <li>
                 <Link href="/my-downloads" className="hover:text-[#EF592A] transition-colors">
                   My Downloads

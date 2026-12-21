@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "short_name": "AlgoMania",
   "name": "AlgoMania — Interactive DSA Visualizer",
   "icons": [
@@ -36,7 +37,38 @@
     }
   ],
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "theme_color": "#EF592A",
-  "background_color": "#F8F5ED"
+  "background_color": "#F8F5ED",
+  "shortcuts": [
+    {
+      "name": "Algorithm Catalog",
+      "short_name": "Catalog",
+      "description": "Browse 32 interactive DSA visualizers and topics",
+      "url": "/algorithms",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Kafka Distributed Lab",
+      "short_name": "Kafka Lab",
+      "description": "Explore partitions, consumer groups, and offsets",
+      "url": "/labs/kafka",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Message Broker Lab",
+      "short_name": "Broker Lab",
+      "description": "Simulate RabbitMQ exchanges, queues, and DLQs",
+      "url": "/labs/message-broker",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Learning Dashboard",
+      "short_name": "Dashboard",
+      "description": "View your saved progress, badges, and certificates",
+      "url": "/dashboard",
+      "icons": [{ "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
 }

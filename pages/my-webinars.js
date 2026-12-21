@@ -5,6 +5,7 @@ import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import CertificatePreviewModal from '../src/components/certificates/CertificatePreviewModal';
 import { useAuth } from '../src/contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../lib/platform/appShell';
 
 function formatSchedule(iso) {
   if (!iso) return 'Schedule to be announced';
@@ -22,6 +23,7 @@ function formatSchedule(iso) {
 
 export default function MyWebinarsPage() {
   const { user, isAuthenticated, loading: authLoading, getIdToken } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -188,14 +190,18 @@ export default function MyWebinarsPage() {
               No webinars unlocked yet
             </h2>
             <p className="text-xs sm:text-sm text-[#57544D] dark:text-[#B8B3A8] max-w-md mx-auto">
-              Explore AlgoMania Automation Academy live sessions starting at ₹39 to enroll and start building practical workflows.
+              {hidePurchasesInApp
+                ? APP_UNAVAILABLE_NOTICE
+                : 'Explore AlgoMania Automation Academy live sessions starting at ₹39 to enroll and start building practical workflows.'}
             </p>
-            <Link
-              href="/webinars"
-              className="inline-flex px-5 py-2.5 rounded-xl bg-[#F15A29] text-white text-xs font-bold"
-            >
-              Explore Webinars →
-            </Link>
+            {!hidePurchasesInApp && (
+              <Link
+                href="/webinars"
+                className="inline-flex px-5 py-2.5 rounded-xl bg-[#F15A29] text-white text-xs font-bold"
+              >
+                Explore Webinars →
+              </Link>
+            )}
           </div>
         ) : (
           <div className="space-y-5">

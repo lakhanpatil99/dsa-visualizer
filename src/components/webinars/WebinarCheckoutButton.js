@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 const SESSION_KEY_PREFIX = 'algomania_webinar_checkout_';
 
@@ -27,6 +28,7 @@ function loadRazorpayScript() {
 
 export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked }) {
   const router = useRouter();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const { user, isAuthenticated, getIdToken } = useAuth();
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
@@ -81,7 +83,18 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    if (hidePurchasesInApp) {
+    return (
+      <div
+        data-testid="app-webinar-purchase-unavailable"
+        className="rounded-xl bg-[#F7F3EB] dark:bg-[#191815] border border-[#DED9CE] dark:border-[#32302B] px-4 py-3 text-center text-xs font-mono text-[#57544D] dark:text-[#B8B3A8]"
+      >
+        {APP_UNAVAILABLE_NOTICE}
+      </div>
+    );
+  }
+
+  return () => document.removeEventListener('visibilitychange', onVisible);
   }, [sessionKey, isAuthenticated, isPaid, pollOrderStatus]);
 
   const handleCheckout = async () => {
@@ -234,6 +247,17 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
             Go to My Webinars →
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  if (hidePurchasesInApp) {
+    return (
+      <div
+        data-testid="app-webinar-purchase-unavailable"
+        className="rounded-xl bg-[#F7F3EB] dark:bg-[#191815] border border-[#DED9CE] dark:border-[#32302B] px-4 py-3 text-center text-xs font-mono text-[#57544D] dark:text-[#B8B3A8]"
+      >
+        {APP_UNAVAILABLE_NOTICE}
       </div>
     );
   }

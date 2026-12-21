@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth, AuthStates } from '../../contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 import UnlockSuccessCelebration from './UnlockSuccessCelebration';
 
 const CHECKOUT_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
@@ -123,6 +124,7 @@ export default function UnlockButton({
   className = '',
 }) {
   const router = useRouter();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const { user, isAuthenticated, authState, getIdToken } = useAuth();
 
   const [unlocked, setUnlocked] = useState(Boolean(initialUnlocked));
@@ -614,6 +616,13 @@ export default function UnlockButton({
         >
           <span>{downloading ? 'Preparing download...' : 'Download'}</span>
         </button>
+      ) : hidePurchasesInApp ? (
+        <div
+          data-testid="app-purchase-unavailable"
+          className="w-full py-3.5 px-4 rounded-xl bg-[#F7F3EB] dark:bg-[#1B1A17] border border-[#DED9CE] dark:border-[#383630] text-center text-xs font-mono text-[#57544D] dark:text-[#B8B3A8]"
+        >
+          {APP_UNAVAILABLE_NOTICE}
+        </div>
       ) : (
         <button
           type="button"
@@ -642,22 +651,24 @@ export default function UnlockButton({
       )}
 
       {/* Live status updates for screen readers & calm feedback */}
-      <div aria-live="polite" className="min-h-[1.25rem]">
-        {statusMessage && (
-          <p
-            className={`text-xs leading-relaxed ${
-              phase === 'failed'
-                ? 'text-amber-700 dark:text-amber-300 font-medium'
-                : 'text-[#57544D] dark:text-[#B8B3A8]'
-            }`}
-          >
-            {statusMessage}
-          </p>
-        )}
-      </div>
+      {!hidePurchasesInApp && (
+        <div aria-live="polite" className="min-h-[1.25rem]">
+          {statusMessage && (
+            <p
+              className={`text-xs leading-relaxed ${
+                phase === 'failed'
+                  ? 'text-amber-700 dark:text-amber-300 font-medium'
+                  : 'text-[#57544D] dark:text-[#B8B3A8]'
+              }`}
+            >
+              {statusMessage}
+            </p>
+          )}
+        </div>
+      )}
 
       <p className="text-[11px] text-[#69665F] dark:text-[#A09D95]">
-        Digital product. Instant access after payment.{' '}
+        {hidePurchasesInApp ? '' : 'Digital product. Instant access after payment. '}
         <span className="inline-flex flex-wrap gap-x-2 gap-y-1 ml-1 underline decoration-[#DED9CE]">
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>

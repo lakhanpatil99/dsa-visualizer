@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import '../styles/globals.css';
 import { useRouter } from 'next/router';
 import { AuthProvider } from '../src/contexts/AuthContext';
@@ -10,6 +11,16 @@ import SiteAuthGuard from '../src/components/SiteAuthGuard';
 
 export default function MyApp({ Component, pageProps }) {
   const router = useRouter();
+
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      process.env.NEXT_PUBLIC_DISABLE_SW !== 'true'
+    ) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
 
   return (
     <AuthProvider>

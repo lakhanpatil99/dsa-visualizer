@@ -6,6 +6,7 @@ import Footer from '../src/components/Footer';
 import ProductPricingCard from '../src/components/payments/ProductPricingCard';
 import SpreadsheetPreviewCard from '../src/components/payments/SpreadsheetPreviewCard';
 import { useAuth } from '../src/contexts/AuthContext';
+import { useHidePurchasesInApp } from '../lib/platform/appShell';
 
 const TRACKER_PRODUCT = {
   productId: 'outreach-tracker',
@@ -25,6 +26,7 @@ const TRACKER_PRODUCT = {
 
 export default function ColdEmailPlaybookPage() {
   const { user, isAuthenticated, loading: authLoading, getIdToken } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [unlockedPurchase, setUnlockedPurchase] = useState(null);
   const [syncing, setSyncing] = useState(false);
 
@@ -83,13 +85,15 @@ export default function ColdEmailPlaybookPage() {
         <div className="text-center max-w-2xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B3018]/10 dark:bg-[#28382F] text-[#0B3018] dark:text-[#88C49F] text-[11px] font-mono font-bold uppercase tracking-wider mb-4">
             <span className="w-2 h-2 rounded-full bg-[#F15A29]" />
-            Lifetime Excel Toolkit • ₹30 One-Time
+            {hidePurchasesInApp ? 'Excel Toolkit' : 'Lifetime Excel Toolkit • ₹30 One-Time'}
           </div>
           <h1 className="text-3xl sm:text-5xl font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8] leading-tight">
             Cold Email &amp; Outreach Tracker
           </h1>
           <p className="mt-4 text-sm sm:text-base text-[#57544D] dark:text-[#B8B3A8] leading-relaxed">
-            Unlock for ₹30 one-time and get lifetime .xlsx access — includes a structured Outreach Pipeline tracker and a step-by-step Weekly Execution Plan for your job search.
+            {hidePurchasesInApp
+              ? 'Structured Outreach Pipeline tracker and a step-by-step Weekly Execution Plan for your job search.'
+              : 'Unlock for ₹30 one-time and get lifetime .xlsx access — includes a structured Outreach Pipeline tracker and a step-by-step Weekly Execution Plan for your job search.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center items-center gap-4 text-xs font-mono">
             <Link
@@ -110,7 +114,11 @@ export default function ColdEmailPlaybookPage() {
               unlocked={Boolean(unlockedPurchase)}
               purchase={unlockedPurchase}
               loading={authLoading || (isAuthenticated && syncing && !unlockedPurchase)}
-              highlights={TRACKER_PRODUCT.highlights}
+              highlights={
+                hidePurchasesInApp
+                  ? TRACKER_PRODUCT.highlights.slice(1)
+                  : TRACKER_PRODUCT.highlights
+              }
               onUnlocked={({ purchase }) => {
                 if (purchase) setUnlockedPurchase(purchase);
               }}

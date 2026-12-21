@@ -8,6 +8,7 @@ import { useAuth, AuthStates } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import NotesPurchaseSuccessModal from '../src/components/notes/NotesPurchaseSuccessModal';
 import PlaybookPreviewViewer from '../src/components/notes/PlaybookPreviewViewer';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../lib/platform/appShell';
 
 const PRODUCT_ID = 'system-design-notes';
 const STORAGE_PENDING_ORDER_KEY = 'algomania_sdn_pending_order';
@@ -127,6 +128,7 @@ function preloadRazorpaySdk() {
 
 export default function SystemDesignNotesPage() {
   const { user, authState, isAuthenticated, loading: authLoading, getIdToken } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const router = useRouter();
   const { bubbleDrop } = useBubbleSound();
 
@@ -671,7 +673,9 @@ export default function SystemDesignNotesPage() {
                 { label: '10 Chapters', sub: 'End-to-end scale' },
                 { label: '40 Pages', sub: 'High-clarity PDF' },
                 { label: '35+ Q&As', sub: 'Model answers' },
-                { label: 'One-Time ₹15', sub: 'Lifetime online access' },
+                ...(hidePurchasesInApp
+                  ? [{ label: 'Free Preview', sub: 'First 3 pages open' }]
+                  : [{ label: 'One-Time ₹15', sub: 'Lifetime online access' }]),
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -753,17 +757,21 @@ export default function SystemDesignNotesPage() {
                       AlgoMania System Design Playbook
                     </h2>
                     <p className="text-xs text-[#69665F] dark:text-[#A09D95] mt-1">
-                      One-time purchase • Protected online edition
+                      {hidePurchasesInApp
+                        ? 'Protected online edition'
+                        : 'One-time purchase • Protected online edition'}
                     </p>
                   </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-2xl sm:text-3xl font-extrabold text-[#24231F] dark:text-[#FFFDF8]">
-                      ₹15
+                  {!hidePurchasesInApp && (
+                    <div className="text-right shrink-0">
+                      <div className="text-2xl sm:text-3xl font-extrabold text-[#24231F] dark:text-[#FFFDF8]">
+                        ₹15
+                      </div>
+                      <div className="text-[11px] font-mono text-[#28533D] dark:text-[#88C49F] font-semibold">
+                        ₹15 only
+                      </div>
                     </div>
-                    <div className="text-[11px] font-mono text-[#28533D] dark:text-[#88C49F] font-semibold">
-                      ₹15 only
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Product Metadata Specs */}
@@ -774,12 +782,14 @@ export default function SystemDesignNotesPage() {
                       AlgoMania System Design Playbook
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[#69665F] dark:text-[#8E8B83]">Price</span>
-                    <span className="font-mono font-bold text-[#24231F] dark:text-[#FFFDF8]">
-                      ₹15 only (One-time)
-                    </span>
-                  </div>
+                  {!hidePurchasesInApp && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[#69665F] dark:text-[#8E8B83]">Price</span>
+                      <span className="font-mono font-bold text-[#24231F] dark:text-[#FFFDF8]">
+                        ₹15 only (One-time)
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[#69665F] dark:text-[#8E8B83]">Format</span>
                     <span className="font-semibold text-[#24231F] dark:text-[#EAE7DF]">
@@ -792,12 +802,14 @@ export default function SystemDesignNotesPage() {
                       Protected online edition
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[#69665F] dark:text-[#8E8B83]">Payment</span>
-                    <span className="font-semibold text-[#28533D] dark:text-[#88C49F]">
-                      Secure Razorpay checkout
-                    </span>
-                  </div>
+                  {!hidePurchasesInApp && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[#69665F] dark:text-[#8E8B83]">Payment</span>
+                      <span className="font-semibold text-[#28533D] dark:text-[#88C49F]">
+                        Secure Razorpay checkout
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Status / Error / Network Recovery Alerts */}
@@ -877,7 +889,7 @@ export default function SystemDesignNotesPage() {
                     <div className="p-3.5 rounded-xl bg-[#E4E9DD]/60 dark:bg-[#28382F]/60 border border-[#28533D]/25 dark:border-[#88C49F]/25 text-xs space-y-1">
                       <div className="font-bold text-[#28533D] dark:text-[#88C49F] flex items-center justify-between">
                         <span>✓ Purchase Verified &amp; Unlocked</span>
-                        <span className="font-mono">₹15 Paid</span>
+                        {!hidePurchasesInApp && <span className="font-mono">₹15 Paid</span>}
                       </div>
                       {(purchase?.razorpayPaymentId || paymentOrder?.razorpayPaymentId) && (
                         <div className="font-mono text-[11px] text-[#4B4943] dark:text-[#A09D95] break-all">
@@ -898,6 +910,15 @@ export default function SystemDesignNotesPage() {
                     <p className="text-[11px] text-center text-[#69665F] dark:text-[#8E8B83]">
                       Verified owners have full 40-page protected online reading access anytime.
                     </p>
+                  </div>
+                ) : hidePurchasesInApp ? (
+                  <div className="space-y-3">
+                    <div
+                      data-testid="app-notes-purchase-unavailable"
+                      className="p-4 rounded-xl bg-[#FAF8F3] dark:bg-[#1C1B18] border border-[#DED9CE] dark:border-[#383630] text-center text-xs font-mono text-[#69665F] dark:text-[#A09D95]"
+                    >
+                      {APP_UNAVAILABLE_NOTICE}
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -996,7 +1017,7 @@ export default function SystemDesignNotesPage() {
                       CHAPTER {ch.num}
                     </span>
                     <span className="text-[11px] font-mono text-[#69665F] dark:text-[#8E8B83]">
-                      {isUnlocked ? 'Unlocked' : 'Included in ₹15 PDF'}
+                      {isUnlocked ? 'Unlocked' : hidePurchasesInApp ? '40 Pages' : 'Included in ₹15 PDF'}
                     </span>
                   </div>
                   <h3 className="text-base sm:text-lg font-serif font-bold text-[#24231F] dark:text-[#FFFDF8]">

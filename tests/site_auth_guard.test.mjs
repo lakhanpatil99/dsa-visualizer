@@ -49,6 +49,7 @@ describe('Site-Wide Auth Guard, Allowlist & Safe Return URLs', () => {
       '/forgot-password',
       '/login',
       '/privacy',
+      '/account-deletion',
       '/refund-policy',
       '/register',
       '/sitemap.xml',

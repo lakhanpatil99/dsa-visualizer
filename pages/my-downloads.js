@@ -4,9 +4,11 @@ import Link from 'next/link';
 import Navbar from '../src/components/Navbar';
 import Footer from '../src/components/Footer';
 import { useAuth } from '../src/contexts/AuthContext';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../lib/platform/appShell';
 
 export default function MyDownloadsPage() {
   const { user, isAuthenticated, loading: authLoading, getIdToken } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -97,12 +99,14 @@ export default function MyDownloadsPage() {
               Re-download any unlocked AlgoMania toolkit anytime with your verified payment receipt.
             </p>
           </div>
-          <Link
-            href="/cold-email-playbook"
-            className="px-4 py-2.5 rounded-xl bg-[#0B3018] hover:bg-[#134625] text-white text-xs font-semibold shrink-0 self-start sm:self-auto"
-          >
-            Browse Rs. 30 Toolkits →
-          </Link>
+          {!hidePurchasesInApp && (
+            <Link
+              href="/cold-email-playbook"
+              className="px-4 py-2.5 rounded-xl bg-[#0B3018] hover:bg-[#134625] text-white text-xs font-semibold shrink-0 self-start sm:self-auto"
+            >
+              Browse Rs. 30 Toolkits →
+            </Link>
+          )}
         </div>
 
         {!isAuthenticated && !authLoading && (
@@ -148,12 +152,18 @@ export default function MyDownloadsPage() {
               Once you unlock a digital toolkit, it will appear right here with lifetime re-downloads and your official receipt.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Link
-                href="/cold-emails"
-                className="px-5 py-2.5 rounded-xl bg-[#F15A29] text-white text-xs font-bold"
-              >
-                Explore Cold Email Tracker (Rs. 30)
-              </Link>
+              {hidePurchasesInApp ? (
+                <p className="text-xs font-mono text-[#57544D] dark:text-[#B8B3A8]">
+                  {APP_UNAVAILABLE_NOTICE}
+                </p>
+              ) : (
+                <Link
+                  href="/cold-emails"
+                  className="px-5 py-2.5 rounded-xl bg-[#F15A29] text-white text-xs font-bold"
+                >
+                  Explore Cold Email Tracker (Rs. 30)
+                </Link>
+              )}
             </div>
           </div>
         )}
@@ -170,9 +180,11 @@ export default function MyDownloadsPage() {
                     <span className="px-2.5 py-0.5 rounded-full bg-[#0B3018]/10 dark:bg-[#28382F] text-[#0B3018] dark:text-[#88C49F] text-[10px] font-mono font-bold uppercase">
                       {p.format || 'DIGITAL'} • UNLOCKED
                     </span>
-                    <span className="text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
-                      Paid Rs. {p.amountInr}
-                    </span>
+                    {!hidePurchasesInApp && (
+                      <span className="text-xs font-mono text-[#69665F] dark:text-[#A09D95]">
+                        Paid Rs. {p.amountInr}
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-lg font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">
                     {p.productName}

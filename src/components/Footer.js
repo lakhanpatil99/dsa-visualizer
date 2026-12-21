@@ -2,8 +2,10 @@ import React from 'react';
 import Link from 'next/link';
 import Logo from './Logo';
 import { isSystemDesignLabEnabled } from '../../lib/system-design/featureFlag';
+import { useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 export default function Footer() {
+  const hidePurchasesInApp = useHidePurchasesInApp();
   return (
     <footer className="w-full bg-[#F8F5ED] dark:bg-[#1A1916] border-t border-[#DED9CE] dark:border-[#2E2C27] py-12 sm:py-16 text-[#24231F] dark:text-[#FFFDF8] transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -105,11 +107,13 @@ export default function Footer() {
                   Curriculum Catalog
                 </Link>
               </li>
-              <li>
-                <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
-                  System Design Notes
-                </Link>
-              </li>
+              {!hidePurchasesInApp && (
+                <li>
+                  <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
+                    System Design Notes
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
                   Kafka Distributed Systems Lab
@@ -166,11 +170,13 @@ export default function Footer() {
                   Verify a Certificate
                 </Link>
               </li>
-              <li>
-                <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
-                  Cold Email Tracker (XLSX)
-                </Link>
-              </li>
+              {!hidePurchasesInApp && (
+                <li>
+                  <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
+                    Cold Email Tracker (XLSX)
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/my-downloads" className="hover:text-[#EF592A] transition-colors">
                   My Downloads

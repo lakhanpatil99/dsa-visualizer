@@ -6,6 +6,7 @@ import Footer from '../../src/components/Footer';
 import WebinarCheckoutButton from '../../src/components/webinars/WebinarCheckoutButton';
 import WebinarCertificateSection from '../../src/components/webinars/WebinarCertificateSection';
 import { useAuth } from '../../src/contexts/AuthContext';
+import { useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 function formatDateTime(iso) {
   if (!iso) return 'Schedule to be announced';
@@ -24,6 +25,7 @@ function formatDateTime(iso) {
 
 export default function WebinarDetailPage({ initialWebinar, notFoundReason }) {
   const { user, isAuthenticated, getIdToken } = useAuth();
+  const hidePurchasesInApp = useHidePurchasesInApp();
   const [webinar, setWebinar] = useState(initialWebinar);
   const [purchase, setPurchase] = useState(null);
   const [certificate, setCertificate] = useState(null);
@@ -200,11 +202,13 @@ export default function WebinarDetailPage({ initialWebinar, notFoundReason }) {
               <div className="flex items-baseline justify-between border-b border-[#EDE7DA] dark:border-[#35322C] pb-4">
                 <div>
                   <p className="text-[11px] font-mono uppercase tracking-wider text-[#777268]">
-                    Live Webinar Seat
+                    {hidePurchasesInApp ? 'Live Webinar Session' : 'Live Webinar Seat'}
                   </p>
-                  <p className="text-3xl font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">
-                    ₹{webinar.price}
-                  </p>
+                  {!hidePurchasesInApp && (
+                    <p className="text-3xl font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">
+                      ₹{webinar.price}
+                    </p>
+                  )}
                 </div>
                 <span className="px-3 py-1 rounded-full bg-[#EAF1E9] text-[#0B3018] text-[11px] font-mono font-bold">
                   Live Only (No Recording)

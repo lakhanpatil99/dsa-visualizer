@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 
 const SAMPLE_TRACKER_ROWS = [
   { id: 1, name: '[Hiring Manager / Lead]', channel: 'careers@[company].com', role: 'Software Engineer (Backend)', company: '[Target Company A]', location: 'India', status: 'Not Contacted' },
@@ -20,6 +21,7 @@ const WEEKLY_PLAN_ROWS = [
 
 export default function SpreadsheetPreviewCard({ unlocked = false }) {
   const [activeTab, setActiveTab] = useState('tracker');
+  const hidePurchasesInApp = useHidePurchasesInApp();
 
   return (
     <div className="rounded-3xl bg-white dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] shadow-sm overflow-hidden">
@@ -161,7 +163,11 @@ export default function SpreadsheetPreviewCard({ unlocked = false }) {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#F7F3EB] via-[#F7F3EB]/85 to-transparent dark:from-[#1E1D19] dark:via-[#1E1D19]/85 flex flex-col items-center justify-end pb-6 px-4 text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] shadow-md text-xs font-bold text-[#0B3018] dark:text-[#FFFDF8]">
               <span aria-hidden="true">🔒</span>
-              <span>Locked Preview (50% Blurred) — Unlock for Rs. 30 to Download .xlsx</span>
+              <span>
+                {hidePurchasesInApp
+                  ? `Locked Preview — ${APP_UNAVAILABLE_NOTICE}`
+                  : 'Locked Preview (50% Blurred) — Unlock for Rs. 30 to Download .xlsx'}
+              </span>
             </div>
           </div>
         )}
