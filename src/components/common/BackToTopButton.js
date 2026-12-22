@@ -49,7 +49,7 @@ export default function BackToTopButton() {
         marginBottom: 'env(safe-area-inset-bottom, 0px)',
         marginRight: 'env(safe-area-inset-right, 0px)',
       }}
-      className={`fixed bottom-[5.75rem] right-4 sm:bottom-[6rem] sm:right-6 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/60 shadow-lg hover:bg-[#F15A29] hover:border-[#F15A29] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F15A29] transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none cursor-pointer ${
+      className={`am-back-to-top fixed bottom-[5.75rem] right-4 sm:bottom-[6rem] sm:right-6 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#12110E] text-[#FFFDF8] border border-[#F15A29]/60 shadow-lg hover:bg-[#F15A29] hover:border-[#F15A29] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F15A29] transition-all duration-200 motion-reduce:transition-none motion-reduce:transform-none cursor-pointer ${
         visible
           ? 'opacity-100 translate-y-0 pointer-events-auto'
           : 'opacity-0 translate-y-3 pointer-events-none'

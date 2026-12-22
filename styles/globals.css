@@ -211,3 +211,17 @@ code {
     transform: none;
   }
 }
+
+/* App-only bottom navigation spacing & floating button lifts (active only inside Android TWA / app shell) */
+html.am-has-bottom-nav body {
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
+html.am-has-bottom-nav .am-chat-launcher {
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html.am-has-bottom-nav .am-back-to-top {
+  bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  margin-bottom: 0 !important;
+}
