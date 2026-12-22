@@ -12,7 +12,38 @@ const nextConfig = {
       '/api/webinars/certificate/claim': ['./public/brand/algomania-logo.png'],
     },
   },
-  reactStrictMode: true
+  reactStrictMode: true,
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(self), microphone=()',
+          },
+        ],
+      },
+      {
+        source: '/certificates/verify',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "worker-src 'self' blob:;",
+          },
+        ],
+      },
+      {
+        source: '/certificates/verify/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "worker-src 'self' blob:;",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;
