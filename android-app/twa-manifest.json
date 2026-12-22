@@ -1,0 +1,68 @@
+{
+  "packageId": "in.algomania.app",
+  "host": "www.algomania.in",
+  "name": "AlgoMania: DSA & System Design",
+  "launcherName": "AlgoMania",
+  "display": "standalone",
+  "themeColor": "#EF592A",
+  "themeColorDark": "#1C1B18",
+  "navigationColor": "#F8F5ED",
+  "navigationColorDark": "#1C1B18",
+  "navigationDividerColor": "#E5E0D4",
+  "navigationDividerColorDark": "#383630",
+  "backgroundColor": "#F8F5ED",
+  "enableNotifications": false,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://www.algomania.in/favicon-512.png",
+  "maskableIconUrl": "https://www.algomania.in/favicon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1.0.2",
+  "appVersionCode": 3,
+  "shortcuts": [
+    {
+      "name": "Algorithm Catalog",
+      "shortName": "Catalog",
+      "url": "/algorithms?source=twa",
+      "chosenIconUrl": "https://www.algomania.in/favicon-192.png"
+    },
+    {
+      "name": "Kafka Distributed Lab",
+      "shortName": "Kafka Lab",
+      "url": "/labs/kafka?source=twa",
+      "chosenIconUrl": "https://www.algomania.in/favicon-192.png"
+    },
+    {
+      "name": "Message Broker Lab",
+      "shortName": "Broker Lab",
+      "url": "/labs/message-broker?source=twa",
+      "chosenIconUrl": "https://www.algomania.in/favicon-192.png"
+    },
+    {
+      "name": "Learning Dashboard",
+      "shortName": "Dashboard",
+      "url": "/dashboard?source=twa",
+      "chosenIconUrl": "https://www.algomania.in/favicon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://www.algomania.in/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "orientation": "any",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": [],
+  "appVersion": "1.0.2"
+}
