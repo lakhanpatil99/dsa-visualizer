@@ -1,0 +1,396 @@
+@property --x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 12.5%;
+}
+
+.am2 {
+  --bar: #fff;
+  --ink: #4d4b43;
+  --line: #e6e2d6;
+  --soft: #2a5a3e26;
+  --i: 0;
+  --ease: cubic-bezier(0.34, 1.45, 0.5, 1);
+  --x: calc(12.5% + var(--i) * 25%);
+
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  max-width: 480px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 70px;
+  z-index: 40;
+  background: none;
+  border: 0;
+  border-radius: 28px;
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px #0004) drop-shadow(0 10px 14px #0003);
+  transition: --x 0.55s var(--ease), opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+:global(html.dark) .am2 {
+  --bar: #292823;
+  --ink: #d6d3c7;
+  --line: #3e3c34;
+  --soft: #7fd1a033;
+}
+
+.am2::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 28px;
+  background: var(--bar);
+  border: 1px solid var(--line);
+  -webkit-mask: radial-gradient(circle 33px at var(--x) 0, #0000 98%, #000);
+  mask: radial-gradient(circle 33px at var(--x) 0, #0000 98%, #000);
+}
+
+.noActive::before {
+  -webkit-mask: none;
+  mask: none;
+}
+
+.noActive i {
+  display: none;
+}
+
+.kbHidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(calc(100% + 40px));
+}
+
+.am2:has(> a:nth-of-type(2)[aria-current="page"], > button:nth-of-type(2)[aria-current="page"]) {
+  --i: 1;
+}
+
+.am2:has(> a:nth-of-type(3)[aria-current="page"], > button:nth-of-type(3)[aria-current="page"]) {
+  --i: 2;
+}
+
+.am2:has(> a:nth-of-type(4)[aria-current="page"], > button:nth-of-type(4)[aria-current="page"]) {
+  --i: 3;
+}
+
+.am2 i {
+  position: absolute;
+  left: 0;
+  top: -26px;
+  width: 25%;
+  height: 62px;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.55s var(--ease);
+  pointer-events: none;
+}
+
+.am2 i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  margin-left: -31px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ff7d47, #e4481a);
+  box-shadow: 0 10px 18px -6px #ef5b2bcc;
+}
+
+.am2 i:first-of-type::after {
+  border: 0;
+  width: 52px;
+  height: 52px;
+  top: 3px;
+  margin-left: -26px;
+  animation: j0 0.6s ease;
+}
+
+.am2:has([aria-current="page"]:nth-of-type(2)) i:first-of-type::after {
+  animation-name: j1;
+}
+
+.am2:has([aria-current="page"]:nth-of-type(3)) i:first-of-type::after {
+  animation-name: j2;
+}
+
+.am2:has([aria-current="page"]:nth-of-type(4)) i:first-of-type::after {
+  animation-name: j3;
+}
+
+.am2 i:nth-of-type(n+2) {
+  top: 2px;
+  transition-duration: 0.75s;
+  z-index: 0;
+}
+
+.am2 i:nth-of-type(n+2)::after {
+  width: 10px;
+  height: 10px;
+  margin: 14px 0 0 -5px;
+  border: 0;
+  background: #ef5b2b;
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+.am2 i:nth-of-type(3) {
+  transition-duration: 0.95s;
+}
+
+.am2 i:nth-of-type(3)::after {
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  background: #2a5a3e;
+}
+
+.am2 > a,
+.am2 > button {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  font: 700 12px system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.am2 svg {
+  position: absolute;
+  left: 50%;
+  top: 13px;
+  width: 30px;
+  height: 30px;
+  margin-left: -15px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.55s var(--ease);
+}
+
+.am2 span {
+  position: absolute;
+  inset: auto 0 9px;
+  text-align: center;
+  opacity: 0.75;
+  transition: 0.3s;
+}
+
+.am2 [aria-current="page"] svg {
+  transform: translateY(-27px);
+  color: #fff;
+}
+
+.am2 [aria-current="page"] span {
+  opacity: 1;
+  color: #ef5b2b;
+  transform: translateY(-3px);
+}
+
+.am2 :focus-visible {
+  outline: 2px solid #ef5b2b;
+  outline-offset: -5px;
+  border-radius: 22px;
+}
+
+.am2 .f {
+  fill: var(--soft);
+  stroke: none;
+}
+
+.am2 [aria-current="page"] .f {
+  fill: #ffffff40;
+}
+
+.am2 svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.am2 [aria-current="page"] .d {
+  stroke-dasharray: 1;
+  animation: d 0.8s 0.15s ease both;
+}
+
+.am2 [aria-current="page"] .pop {
+  animation: pop 0.7s 0.2s var(--ease) both;
+}
+
+.am2 [aria-current="page"] .rock {
+  transform-origin: bottom;
+  animation: rock 1s 0.25s ease;
+}
+
+.am2 [aria-current="page"] .liq {
+  animation: liq 1.6s ease-in-out infinite;
+}
+
+.am2 .b {
+  opacity: 0;
+  fill: currentColor;
+  stroke: none;
+}
+
+.am2 [aria-current="page"] .b {
+  animation: rise 1.5s ease-in infinite;
+}
+
+.am2 [aria-current="page"] .b + .b {
+  animation-delay: 0.7s;
+}
+
+.am2 .ring {
+  opacity: 0;
+}
+
+.am2 [aria-current="page"] .ring {
+  animation: ring 1.8s 0.3s ease-out infinite;
+}
+
+.am2 > a::after,
+.am2 > button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px;
+  border-radius: 50%;
+  background: #ef5b2b;
+  opacity: 0;
+  transform: scale(1.2);
+  transition: transform 0.5s, opacity 0.6s;
+}
+
+.am2 > a:active::after,
+.am2 > button:active::after {
+  opacity: 0.25;
+  transform: scale(0.3);
+  transition: 0s;
+}
+
+.am2 > a:active span,
+.am2 > button:active span {
+  transform: scale(0.9);
+}
+
+@keyframes d {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes rock {
+  25% {
+    transform: rotate(-14deg);
+  }
+  55% {
+    transform: rotate(10deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes liq {
+  50% {
+    transform: skewY(9deg) scaleY(0.85);
+  }
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes j0 {
+  30% {
+    transform: scale(1.28, 0.78);
+  }
+  60% {
+    transform: scale(0.9, 1.1);
+  }
+}
+
+@keyframes j1 {
+  30% {
+    transform: scale(1.28, 0.78);
+  }
+  60% {
+    transform: scale(0.9, 1.1);
+  }
+}
+
+@keyframes j2 {
+  30% {
+    transform: scale(1.28, 0.78);
+  }
+  60% {
+    transform: scale(0.9, 1.1);
+  }
+}
+
+@keyframes j3 {
+  30% {
+    transform: scale(1.28, 0.78);
+  }
+  60% {
+    transform: scale(0.9, 1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am2,
+  .am2 *,
+  .am2 *::after,
+  .am2 i:first-of-type::after,
+  .am2 > *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
