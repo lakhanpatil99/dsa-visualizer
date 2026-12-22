@@ -7,82 +7,69 @@ import {
   getActiveTab,
   shouldHideBottomNav,
 } from '../../../lib/navigation/appBottomNavRoutes';
+import styles from './AppBottomNav.module.css';
 
 function HomeIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 9v10.5a1.5 1.5 0 0 0 1.5 1.5H10v-6h4v6h3.5a1.5 1.5 0 0 0 1.5-1.5V9" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path className={styles.f} d="M7 14 16 6l9 8v13H7z" />
+      <path
+        className={styles.d}
+        pathLength={1}
+        d="M4 15 16 4.500 28 15M7 13v14h18V13"
+      />
+      <path className={styles.pop} d="M13 27v-8h6v8" />
     </svg>
   );
 }
 
 function LabsIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 3h6" />
-      <path d="M10 3v6.2L4.7 18.2A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.7-2.8L14 9.2V3" />
-      <path d="M7.4 15h9.2" />
-      <circle cx="10.5" cy="18" r=".6" fill="currentColor" stroke="none" />
-      <circle cx="13.5" cy="17.2" r=".6" fill="currentColor" stroke="none" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <g className={styles.rock}>
+        <path
+          className={`${styles.f} ${styles.liq}`}
+          d="M10 20h12l4 6q1 2-2 2H8q-3 0-2-2z"
+        />
+        <path d="M12 4h8M13 4v9L6 25q-1 3 2 3h16q3 0 2-3l-7-12V4" />
+      </g>
+      <circle className={styles.b} cx="14" cy="19" r="2" />
+      <circle className={styles.b} cx="18" cy="17" r="1.400" />
     </svg>
   );
 }
 
 function AccountIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <circle className={styles.ring} cx="16" cy="10" r="8" />
+      <g className={styles.pop}>
+        <circle className={styles.f} cx="16" cy="10" r="6" />
+        <circle cx="16" cy="10" r="6" />
+      </g>
+      <path className={styles.f} d="M5 28c1-12 21-12 22 0z" />
+      <path
+        className={styles.d}
+        pathLength={1}
+        d="M5 28c1-12 21-12 22 0"
+      />
     </svg>
   );
 }
 
 function VerifyIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Z" />
-      <path d="m8.8 12.2 2.4 2.4 4.2-4.6" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path
+        className={styles.f}
+        d="M16 3 27 7v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"
+      />
+      <path
+        className={styles.d}
+        pathLength={1}
+        d="M16 3 27 7v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"
+      />
+      <path className={styles.pop} d="m11 15.500 4 4 7-8" />
     </svg>
   );
 }
@@ -227,51 +214,54 @@ export default function AppBottomNav() {
   }
 
   const activeTabId = getActiveTab(pathname);
+  const navClassName = [
+    styles.am2,
+    activeTabId === null ? styles.noActive : '',
+    isKeyboardOpen ? styles.kbHidden : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <nav
       aria-label="App navigation"
       aria-hidden={isKeyboardOpen || undefined}
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      className={`fixed bottom-0 inset-x-0 z-40 bg-[#FFFDF8]/95 dark:bg-[#1C1B18]/95 backdrop-blur-md border-t border-[#DED9CE] dark:border-[#383630] shadow-[0_-6px_24px_-12px_rgba(36,35,31,0.14)] dark:shadow-[0_-6px_24px_-12px_rgba(0,0,0,0.45)] transition-all duration-200 motion-reduce:transition-none ${
-        isKeyboardOpen
-          ? 'translate-y-full opacity-0 pointer-events-none'
-          : 'translate-y-0 opacity-100'
-      }`}
+      className={navClassName}
     >
-      <div className="max-w-md mx-auto h-16 px-3 flex items-center justify-around gap-1">
-        {TABS.map((tab) => {
-          const isActive = activeTabId === tab.id;
-          const IconComponent = TAB_ICONS[tab.id];
-          const commonClassName = isActive
-            ? 'min-w-[44px] min-h-[44px] px-4 rounded-full inline-flex items-center justify-center gap-2 bg-[#E4E9DD] text-[#28533D] dark:bg-[#163F2E] dark:text-[#EAE7DF] font-semibold text-sm transition-all duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFDF8] dark:focus-visible:ring-offset-[#1C1B18]'
-            : 'min-w-[44px] min-h-[44px] px-3 rounded-full inline-flex items-center justify-center text-[#69665F] dark:text-[#A09D95] hover:text-[#24231F] dark:hover:text-[#FFFDF8] transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFDF8] dark:focus-visible:ring-offset-[#1C1B18]';
+      {activeTabId !== null && (
+        <>
+          <i aria-hidden="true" />
+          <i aria-hidden="true" />
+          <i aria-hidden="true" />
+        </>
+      )}
 
-          const sharedProps = {
-            className: commonClassName,
-            'aria-current': isActive ? 'page' : undefined,
-            'aria-label': tab.ariaLabel,
-            title: tab.label,
-            tabIndex: isKeyboardOpen ? -1 : undefined,
-          };
+      {TABS.map((tab) => {
+        const isActive = activeTabId === tab.id;
+        const IconComponent = TAB_ICONS[tab.id];
+        const sharedProps = {
+          'aria-current': isActive ? 'page' : undefined,
+          'aria-label': tab.ariaLabel,
+          title: tab.label,
+          tabIndex: isKeyboardOpen ? -1 : undefined,
+        };
 
-          if (tab.useAnchor) {
-            return (
-              <a key={tab.id} href={tab.href} {...sharedProps}>
-                <IconComponent />
-                {isActive && <span>{tab.label}</span>}
-              </a>
-            );
-          }
-
+        if (tab.useAnchor) {
           return (
-            <Link key={tab.id} href={tab.href} {...sharedProps}>
+            <a key={tab.id} href={tab.href} {...sharedProps}>
               <IconComponent />
-              {isActive && <span>{tab.label}</span>}
-            </Link>
+              <span>{tab.label}</span>
+            </a>
           );
-        })}
-      </div>
+        }
+
+        return (
+          <Link key={tab.id} href={tab.href} {...sharedProps}>
+            <IconComponent />
+            <span>{tab.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

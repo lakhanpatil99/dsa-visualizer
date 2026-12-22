@@ -102,11 +102,23 @@ describe('App Bottom Navigation — Route Matching, Safety & Isolation', () => {
     }
   });
 
-  it('mounts safely in AppBottomNav.js and _app.js with app-shell gating, z-40, inline SVGs, and keyboard hiding', () => {
+  it('mounts safely in AppBottomNav.js and _app.js with app-shell gating, z-40, liquid-notch SVGs, and keyboard hiding', () => {
     const comp = read('src/components/navigation/AppBottomNav.js');
+    const css = read('src/components/navigation/AppBottomNav.module.css');
     assert.match(comp, /useIsAppShell/);
     assert.match(comp, /if\s*\(\s*!isVisible\s*\)\s*\{\s*return null;/);
-    assert.match(comp, /z-40/);
+    assert.match(comp, /import styles from '\.\/AppBottomNav\.module\.css'/);
+    assert.match(comp, /styles\.am2/);
+    assert.match(comp, /styles\.noActive/);
+    assert.match(comp, /styles\.kbHidden/);
+    for (const cls of ['f', 'd', 'pop', 'rock', 'liq', 'b', 'ring']) {
+      assert.match(comp, new RegExp(`styles\\.${cls}\\b`), `JSX must use styles.${cls}`);
+      assert.match(css, new RegExp(`\\.${cls}\\b`), `CSS module must define .${cls}`);
+    }
+    assert.match(css, /\.am2\s*\{[\s\S]*z-index:\s*40/);
+    assert.match(css, /@property\s+--x/);
+    assert.match(css, /:global\(html\.dark\)\s+\.am2/);
+    assert.doesNotMatch(css, /:root/);
     assert.match(comp, /aria-label="App navigation"/);
     assert.match(comp, /['"]aria-current['"]:\s*isActive \? 'page' : undefined/);
     assert.match(comp, /<a\s+key=\{tab\.id\}\s+href=\{tab\.href\}/);
