@@ -371,7 +371,9 @@ export default function ChatWindow({
                 aria-hidden="true"
                 className="shrink-0 inline-block w-1.5 h-1.5 rounded-full bg-[#6EE7B7]"
               />
-              <span className="truncate">{ASSISTANT_STATUS}</span>
+              <span className="truncate">
+                {hidePurchasesInApp ? 'Online · Learning Guide' : ASSISTANT_STATUS}
+              </span>
             </p>
           </div>
         </div>

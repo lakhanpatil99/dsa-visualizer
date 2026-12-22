@@ -8,7 +8,11 @@ import { useAuth, AuthStates } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import NotesPurchaseSuccessModal from '../src/components/notes/NotesPurchaseSuccessModal';
 import PlaybookPreviewViewer from '../src/components/notes/PlaybookPreviewViewer';
-import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../lib/platform/appShell';
+import {
+  APP_UNAVAILABLE_NOTICE,
+  shouldHidePurchasesInApp,
+  useHidePurchasesInApp,
+} from '../lib/platform/appShell';
 
 const PRODUCT_ID = 'system-design-notes';
 const STORAGE_PENDING_ORDER_KEY = 'algomania_sdn_pending_order';
@@ -151,7 +155,9 @@ export default function SystemDesignNotesPage() {
   const isEmailUnverified = authState === AuthStates.EMAIL_VERIFICATION_REQUIRED;
 
   useEffect(() => {
-    preloadRazorpaySdk();
+    if (!shouldHidePurchasesInApp()) {
+      preloadRazorpaySdk();
+    }
   }, []);
 
   const getFreshToken = useCallback(

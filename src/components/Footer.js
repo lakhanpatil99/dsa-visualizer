@@ -107,13 +107,11 @@ export default function Footer() {
                   Curriculum Catalog
                 </Link>
               </li>
-              {!hidePurchasesInApp && (
-                <li>
-                  <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
-                    System Design Notes
-                  </Link>
-                </li>
-              )}
+              <li>
+                <Link href="/system-design-notes" className="hover:text-[#EF592A] transition-colors">
+                  System Design Notes
+                </Link>
+              </li>
               <li>
                 <Link href="/labs/kafka" className="hover:text-[#EF592A] transition-colors">
                   Kafka Distributed Systems Lab
@@ -170,13 +168,11 @@ export default function Footer() {
                   Verify a Certificate
                 </Link>
               </li>
-              {!hidePurchasesInApp && (
-                <li>
-                  <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
-                    Cold Email Tracker (XLSX)
-                  </Link>
-                </li>
-              )}
+              <li>
+                <Link href="/cold-emails" className="hover:text-[#EF592A] transition-colors">
+                  Cold Email Tracker (XLSX)
+                </Link>
+              </li>
               <li>
                 <Link href="/my-downloads" className="hover:text-[#EF592A] transition-colors">
                   My Downloads

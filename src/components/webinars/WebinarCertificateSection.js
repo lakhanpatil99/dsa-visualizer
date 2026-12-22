@@ -102,7 +102,11 @@ export default function WebinarCertificateSection({
     return (
       <WebinarCertificateShowcase
         webinar={webinar}
-        ctaLabel={`Unlock Webinar — ₹${webinar?.price ?? 39}`}
+        ctaLabel={
+          hidePurchasesInApp
+            ? APP_UNAVAILABLE_NOTICE
+            : `Unlock Webinar — ₹${webinar?.price ?? 39}`
+        }
         onCtaClick={onUnlockClick || undefined}
       />
     );
