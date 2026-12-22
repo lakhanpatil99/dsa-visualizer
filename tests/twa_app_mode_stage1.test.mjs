@@ -192,28 +192,41 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
     assert.match(read('pages/account-deletion.js'), /Account &amp; Data Deletion/);
   });
 
-  it('hides paid catalog items, purchase CTAs, and price/buy FAQ replies in app mode without breaking browser mode', () => {
-    // Catalog search excludes paid SKUs in app mode, keeps them in browser mode
+  it('keeps catalog items discoverable in app mode without prices/CTAs, and sanitizes FAQ replies without breaking browser mode', () => {
+    assert.equal(
+      APP_UNAVAILABLE_NOTICE,
+      "Already unlocked on your account? Sign in to access your library. New purchases aren't available in the Android app."
+    );
+    assert.equal(/(website|\bweb\b|browser|\bvisit\b|algomania\.in|₹|Rs\.|Razorpay)/i.test(APP_UNAVAILABLE_NOTICE), false);
+
+    // Catalog search keeps Notes, Tracker, and Webinars visible in app mode while stripping prices/Razorpay text
     const browserResults = searchCatalog({
       query: '',
       category: 'All',
       items: GLOBAL_SEARCH_ITEMS,
       excludePaidInApp: false,
-    }).results.map((r) => r.id);
+    }).results;
     const appResults = searchCatalog({
       query: '',
       category: 'All',
       items: GLOBAL_SEARCH_ITEMS,
       excludePaidInApp: true,
-    }).results.map((r) => r.id);
+    }).results;
 
+    const browserIds = browserResults.map((r) => r.id);
+    const appIds = appResults.map((r) => r.id);
     for (const paidId of PAID_SEARCH_ITEM_IDS) {
-      assert.equal(browserResults.includes(paidId), true, `Browser catalog must keep ${paidId}`);
-      assert.equal(appResults.includes(paidId), false, `App catalog must hide ${paidId}`);
+      assert.equal(browserIds.includes(paidId), true, `Browser catalog must keep ${paidId}`);
+      assert.equal(appIds.includes(paidId), true, `App catalog must keep ${paidId} discoverable without prices`);
+      const appItem = appResults.find((r) => r.id === paidId);
+      const serialized = JSON.stringify(appItem);
+      assert.equal(/₹|Rs\.|Razorpay|\bUnlock\b/i.test(serialized), false, `App item ${paidId} must omit prices`);
     }
-    assert.equal(appResults.includes('my_downloads_vault'), true, 'Unlocked My Downloads vault stays accessible');
+    const appDownloads = appResults.find((r) => r.id === 'my_downloads_vault');
+    assert.ok(appDownloads, 'Unlocked My Downloads vault stays accessible');
+    assert.equal(/Razorpay/i.test(appDownloads.description), false);
 
-    // FAQ intents in app mode omit prices and Razorpay CTAs
+    // FAQ intents in app mode omit prices, Razorpay CTAs, and steering words
     const priceFaqBrowser = matchIntent('What is the internship price?', { appShell: false });
     assert.match(priceFaqBrowser.answer, /₹99/);
 
@@ -225,12 +238,17 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
     ]) {
       const res = matchIntent(q, { appShell: true });
       assert.equal(res.answer, APP_UNAVAILABLE_NOTICE);
-      assert.equal(/algomania\.in|₹|Rs\.|Razorpay/i.test(res.answer), false);
+      assert.equal(/(website|\bweb\b|browser|\bvisit\b|algomania\.in|₹|Rs\.|Razorpay)/i.test(res.answer), false);
     }
 
     const overviewApp = matchIntent('What is AlgoMania?', { appShell: true });
     assert.equal(/₹|Apply Now|internships\/apply/i.test(overviewApp.answer), false);
     assert.equal(overviewApp.actions.some((a) => a.href === '/internships/apply'), false);
+
+    // Internship card renders APP_UNAVAILABLE_NOTICE once per card (no duplicate notice)
+    const internshipIndexSrc = read('pages/internships/index.js');
+    const noticeMatches = internshipIndexSrc.match(/\{APP_UNAVAILABLE_NOTICE\}/g) || [];
+    assert.equal(noticeMatches.length, 1, 'Internship card must render APP_UNAVAILABLE_NOTICE only once');
 
     // Every UI purchase surface wires useHidePurchasesInApp and APP_UNAVAILABLE_NOTICE without System Design Lab edits
     for (const file of [

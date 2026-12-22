@@ -232,7 +232,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                         </span>
                         {item.id === 'system_design_notes' && (
                           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#EF592A]/15 text-[#EF592A]">
-                            PREMIUM · ₹15
+                            {hidePurchasesInApp ? 'PLAYBOOK' : 'PREMIUM · ₹15'}
                           </span>
                         )}
                         {item.id === 'kafka_distributed_lab' && (

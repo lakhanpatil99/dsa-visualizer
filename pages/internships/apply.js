@@ -6,7 +6,11 @@ import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
-import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
+import {
+  APP_UNAVAILABLE_NOTICE,
+  shouldHidePurchasesInApp,
+  useHidePurchasesInApp,
+} from '../../lib/platform/appShell';
 import {
   CUSTOM_PROJECT_CHOICE,
   PROJECT_SUMMARY_MAX,
@@ -75,9 +79,11 @@ export default function InternshipApplicationWizard() {
     return token;
   }, [getIdToken]);
 
-  // Preload Razorpay SDK script on component mount
+  // Preload Razorpay SDK script on component mount (skipped in app mode)
   useEffect(() => {
-    preloadRazorpaySdk();
+    if (!shouldHidePurchasesInApp()) {
+      preloadRazorpaySdk();
+    }
   }, []);
 
   // Wizard Steps:

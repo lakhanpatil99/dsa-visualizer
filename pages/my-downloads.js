@@ -99,20 +99,20 @@ export default function MyDownloadsPage() {
               Re-download any unlocked AlgoMania toolkit anytime with your verified payment receipt.
             </p>
           </div>
-          {!hidePurchasesInApp && (
-            <Link
-              href="/cold-email-playbook"
-              className="px-4 py-2.5 rounded-xl bg-[#0B3018] hover:bg-[#134625] text-white text-xs font-semibold shrink-0 self-start sm:self-auto"
-            >
-              Browse Rs. 30 Toolkits →
-            </Link>
-          )}
+          <Link
+            href="/cold-email-playbook"
+            className="px-4 py-2.5 rounded-xl bg-[#0B3018] hover:bg-[#134625] text-white text-xs font-semibold shrink-0 self-start sm:self-auto"
+          >
+            {hidePurchasesInApp ? 'Cold Email Tracker →' : 'Browse Rs. 30 Toolkits →'}
+          </Link>
         </div>
 
         {!isAuthenticated && !authLoading && (
           <div className="rounded-3xl bg-white dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] p-8 text-center space-y-4">
             <p className="text-sm text-[#57544D] dark:text-[#B8B3A8]">
-              Sign in to view your unlocked digital downloads and Razorpay receipts.
+              {hidePurchasesInApp
+                ? 'Sign in to view your unlocked digital downloads and library receipts.'
+                : 'Sign in to view your unlocked digital downloads and Razorpay receipts.'}
             </p>
             <Link
               href="/login?redirect=/my-downloads"

@@ -132,7 +132,9 @@ export default function ColdEmailPlaybookPage() {
               Lifetime Private Vault Access
             </h2>
             <p className="text-xs text-[#57544D] dark:text-[#B8B3A8]">
-              Digital product. Instant access after payment. Re-download your .xlsx sheet anytime in My Downloads; duplicate payments are automatically refunded.
+              {hidePurchasesInApp
+                ? 'Digital toolkit. Re-download your unlocked .xlsx sheet anytime in My Downloads.'
+                : 'Digital product. Instant access after payment. Re-download your .xlsx sheet anytime in My Downloads; duplicate payments are automatically refunded.'}
             </p>
           </div>
           <div className="flex flex-wrap gap-3 text-xs font-mono shrink-0">

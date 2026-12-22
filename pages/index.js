@@ -216,16 +216,16 @@ export default function Home() {
                   10 LABS
                 </span>
               </Link>
-              {!hidePurchasesInApp && (
-                <Link
-                  href="/system-design-notes"
-                  onClick={bubbleDrop}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] px-6 py-3.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <span>Open System Design Notes</span>
+              <Link
+                href="/system-design-notes"
+                onClick={bubbleDrop}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] px-6 py-3.5 text-sm font-bold text-[#FFFDF8] shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <span>Open System Design Notes</span>
+                {!hidePurchasesInApp && (
                   <span className="font-mono text-xs bg-white/20 px-2 py-0.5 rounded">₹15</span>
-                </Link>
-              )}
+                )}
+              </Link>
             </div>
           </div>
         </section>

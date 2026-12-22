@@ -186,7 +186,7 @@ export default function InternshipsPortal() {
                   </div>
                   <div className="text-[11px] text-[#69665F] dark:text-[#8E8B83] pt-1 border-t border-[#DED9CE]/50">
                     {hidePurchasesInApp
-                      ? APP_UNAVAILABLE_NOTICE
+                      ? 'Mentored sprint track with direct code reviews and completion certificate.'
                       : 'Official certificate unlocked upon verified fee payment and mentor completion review.'}
                   </div>
                 </div>
@@ -249,10 +249,12 @@ export default function InternshipsPortal() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630]">
                   <div className="text-xs font-bold text-[#28533D] dark:text-[#88C49F] mb-1">
-                    1. Verified Registration Fee
+                    {hidePurchasesInApp ? '1. Verified Fellowship Track' : '1. Verified Registration Fee'}
                   </div>
                   <div className="text-[11px] text-[#69665F] dark:text-[#A09D95]">
-                    Fixed ₹99 fee calculated and verified server-side via Razorpay webhook signatures.
+                    {hidePurchasesInApp
+                      ? 'Enrollments synced across your verified AlgoMania account.'
+                      : 'Fixed ₹99 fee calculated and verified server-side via Razorpay webhook signatures.'}
                   </div>
                 </div>
 

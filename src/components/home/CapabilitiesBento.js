@@ -126,57 +126,30 @@ export default function CapabilitiesBento() {
 
           {/* Two Complementary Platform Highlights (Internships/Arena + System Design Playbook) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {hidePurchasesInApp ? (
-              <Link
-                href="/labs/kafka"
-                className="p-5 rounded-2xl bg-[#FAF8F3] border border-[#DED9CE] hover:border-[#EF592A] transition-all flex flex-col justify-between gap-3 group"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase text-[#EF592A]">
-                      Distributed Systems
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
-                      10 Interactive Labs
-                    </span>
-                  </div>
-                  <h4 className="text-base font-bold text-[#24231F] group-hover:text-[#EF592A] transition-colors">
-                    Kafka &amp; Event Streaming Lab
-                  </h4>
-                  <p className="text-xs text-[#69665F] leading-relaxed">
-                    Simulate partitions, consumer groups, offsets, ISR replication, and DLQs in real time.
-                  </p>
+            <Link
+              href="/system-design-notes"
+              className="p-5 rounded-2xl bg-[#FAF8F3] border border-[#DED9CE] hover:border-[#EF592A] transition-all flex flex-col justify-between gap-3 group"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-bold uppercase text-[#EF592A]">
+                    Engineering Playbook
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
+                    {hidePurchasesInApp ? '40-Page PDF' : '₹15 PDF'}
+                  </span>
                 </div>
-                <span className="text-xs font-mono font-bold text-[#24231F]">
-                  Open Kafka Lab →
-                </span>
-              </Link>
-            ) : (
-              <Link
-                href="/system-design-notes"
-                className="p-5 rounded-2xl bg-[#FAF8F3] border border-[#DED9CE] hover:border-[#EF592A] transition-all flex flex-col justify-between gap-3 group"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono font-bold uppercase text-[#EF592A]">
-                      Engineering Playbook
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
-                      ₹15 PDF
-                    </span>
-                  </div>
-                  <h4 className="text-base font-bold text-[#24231F] group-hover:text-[#EF592A] transition-colors">
-                    High-Load System Design Vol. 2
-                  </h4>
-                  <p className="text-xs text-[#69665F] leading-relaxed">
-                    40 pages covering Redis sharded counters, Kafka logs, DynamoDB hot keys &amp; mock interviews.
-                  </p>
-                </div>
-                <span className="text-xs font-mono font-bold text-[#24231F]">
-                  Preview First 3 Pages →
-                </span>
-              </Link>
-            )}
+                <h4 className="text-base font-bold text-[#24231F] group-hover:text-[#EF592A] transition-colors">
+                  High-Load System Design Vol. 2
+                </h4>
+                <p className="text-xs text-[#69665F] leading-relaxed">
+                  40 pages covering Redis sharded counters, Kafka logs, DynamoDB hot keys &amp; mock interviews.
+                </p>
+              </div>
+              <span className="text-xs font-mono font-bold text-[#24231F]">
+                Preview First 3 Pages →
+              </span>
+            </Link>
 
             <Link
               href="/competitions"
