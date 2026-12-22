@@ -130,14 +130,19 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
 
   it('provides offline.html, navigation-only sw.js, sw kill switch, manifest shortcuts, assetlinks.json, and public account-deletion page', () => {
     const offlineHtml = read('public/offline.html');
-    assert.match(offlineHtml, /#FFF8F0/);
-    assert.match(offlineHtml, /#F26A0A/);
+    assert.match(offlineHtml, /#f8f6ef/);
+    assert.match(offlineHtml, /#ef5b2b/);
     assert.match(offlineHtml, /#EF592A/);
+    assert.match(offlineHtml, /Oh! Network disconnected/);
     assert.match(offlineHtml, /Try again/);
-    assert.match(offlineHtml, /window\.location\.reload\(\)/);
+    assert.match(offlineHtml, /\/favicon\.ico\?ping=/);
+    assert.match(offlineHtml, /location\.reload\(\)/);
     assert.match(offlineHtml, /addEventListener\('online'/);
+    assert.equal(offlineHtml.includes('id="mode"'), false, 'Preview light/dark button must be removed');
+    assert.equal(offlineHtml.includes('https://fonts.'), false, 'Offline page must be self-contained');
 
     const swSrc = read('public/sw.js');
+    assert.match(swSrc, /algomania-offline-v4/);
     assert.match(swSrc, /request\.mode !== 'navigate'/);
     assert.match(swSrc, /path\.startsWith\('\/api\/'\)/);
     assert.match(swSrc, /path\.startsWith\('\/_next\/'\)/);
