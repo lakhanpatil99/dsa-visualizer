@@ -21,7 +21,7 @@ export default function ChatLauncher({
 }) {
   return (
     <div
-      className="fixed bottom-[max(1.1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-[max(1.5rem,env(safe-area-inset-right))] z-40 flex items-center gap-2.5"
+      className="am-chat-launcher fixed bottom-[max(1.1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] sm:right-[max(1.5rem,env(safe-area-inset-right))] z-40 flex items-center gap-2.5"
     >
       {/* Subtle hover pill on larger screens */}
       {!isOpen && (
