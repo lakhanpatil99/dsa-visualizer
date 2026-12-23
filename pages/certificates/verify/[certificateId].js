@@ -6,7 +6,7 @@ import Navbar from '../../../src/components/Navbar';
 import Footer from '../../../src/components/Footer';
 import { useBubbleSound } from '../../../src/audio/useBubbleSound';
 import { getPublicCertificateById, normalizeCertificateId } from '../../../lib/certificates/publicVerification.js';
-import CredentialVerificationHeroCard from '../../../src/components/certificates/CredentialVerificationHeroCard';
+import VerifiedTick from '../../../src/components/certificates/VerifiedTick';
 import {
   parseDifficultyCounts,
   parseSplitItems,
@@ -208,9 +208,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
             Certificate verification
           </h1>
           <p className="mt-1.5 text-sm sm:text-[15px] text-[#5c544b] dark:text-[#a4b3aa]">
-            {isValid
-              ? 'Drag the card to tilt it. Tap to flip it.'
-              : 'An independently accessible record of an AlgoMania credential.'}
+            An independently accessible record of an AlgoMania credential.
           </p>
         </header>
 
@@ -242,8 +240,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
 
         {isValid && (
           <article aria-label="Verified AlgoMania credential record">
-            {/* Decorative 3D Holographic Card (screen readers read the full text record below) */}
-            <CredentialVerificationHeroCard certificate={certificate} />
+            <VerifiedTick type={certificate.type} />
 
             {/* Accessible Registry Status Banner */}
             <div className={styles.statusBanner}>
