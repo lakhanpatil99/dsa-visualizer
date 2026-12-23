@@ -9,6 +9,7 @@ import BackToTopButton from '../src/components/common/BackToTopButton';
 import AutomationAcademyPromoModal from '../src/components/webinars/AutomationAcademyPromoModal';
 import SiteAuthGuard from '../src/components/SiteAuthGuard';
 import AppBottomNav from '../src/components/navigation/AppBottomNav';
+import AndroidAppPromoBanner from '../src/components/common/AndroidAppPromoBanner';
 
 export default function MyApp({ Component, pageProps }) {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function MyApp({ Component, pageProps }) {
             <Component {...pageProps} />
           </SiteAuthGuard>
           <BackToTopButton />
+          <AndroidAppPromoBanner />
           <AppBottomNav />
           <AutomationAcademyPromoModal />
           <AlgoManiaAssistant />

@@ -19,6 +19,38 @@ import useVoiceOutput from './useVoiceOutput';
 import { SPEECH_RATE_OPTIONS } from './voiceOutputUtils';
 import MarkdownMessage from './MarkdownMessage';
 
+function renderLocalMessageWithLinks(text) {
+  if (typeof text !== 'string' || !text) return text;
+  const parts = text.split(/(https:\/\/[^\s<>)\]]+)/g);
+  if (parts.length === 1) return text;
+
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (/^https:\/\/[^\s<>)\]]+$/.test(part)) {
+      let url = part;
+      let suffix = '';
+      while (/[.,!?;:]$/.test(url)) {
+        suffix = url.slice(-1) + suffix;
+        url = url.slice(0, -1);
+      }
+      return (
+        <React.Fragment key={`lnk-${idx}`}>
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold underline underline-offset-2 text-[#28533D] dark:text-[#A9D1B9] hover:text-[#EF592A] break-all"
+          >
+            {url}
+          </a>
+          {suffix}
+        </React.Fragment>
+      );
+    }
+    return <React.Fragment key={`txt-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
 function SpeakerControlButton({ isSupported, isSpeaking, onClick }) {
   if (!isSupported) return null;
 
@@ -518,7 +550,7 @@ export default function ChatWindow({
                     </div>
                   ) : (
                     <div className="min-w-0 px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-[#F4F1E8] dark:bg-[#282722] border border-[#E5E0D4] dark:border-[#383630] text-xs sm:text-[13px] leading-relaxed text-[#24231F] dark:text-[#F5F2EA] whitespace-pre-line break-words">
-                      {msg.text}
+                      {renderLocalMessageWithLinks(msg.text)}
                     </div>
                   )}
                   <SpeakerControlButton
@@ -536,6 +568,9 @@ export default function ChatWindow({
                         <a
                           key={action.href + action.label}
                           href={action.href}
+                          {...(/^https?:\/\//i.test(action.href)
+                            ? { target: '_blank', rel: 'noopener noreferrer' }
+                            : {})}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#28533D] text-[#FFFDF8] hover:bg-[#1E402E] transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A]"
                         >
                           <span>{action.label}</span>

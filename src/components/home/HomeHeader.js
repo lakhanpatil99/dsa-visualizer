@@ -5,12 +5,18 @@ import { useBubbleSound } from '../../audio/useBubbleSound';
 import Logo from '../Logo';
 import GlobalSearchModal from '../search/GlobalSearchModal';
 import { isSystemDesignLabEnabled } from '../../../lib/system-design/featureFlag';
-import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
+import {
+  ANDROID_APP_ICON_DIMENSIONS,
+  ANDROID_APP_ICON_SRC,
+  ANDROID_APP_PLAY_STORE_URL,
+} from '../../../lib/platform/androidAppPromo';
+import { useHidePurchasesInApp, useIsAppShell } from '../../../lib/platform/appShell';
 
 export default function HomeHeader() {
   const { isAuthenticated } = useAuth();
   const { bubbleDrop } = useBubbleSound();
   const hidePurchasesInApp = useHidePurchasesInApp();
+  const isAppShell = useIsAppShell();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -216,6 +222,35 @@ export default function HomeHeader() {
               Verify Certificate
             </Link>
           </div>
+
+          {!isAppShell && (
+            <a
+              href={ANDROID_APP_PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Get the AlgoMania Android app on Google Play"
+              onClick={() => {
+                bubbleDrop();
+                setMobileMenuOpen(false);
+              }}
+              className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] border border-[#DED9CE] hover:border-[#28533D] text-xs font-bold text-[#24231F] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <img
+                  src={ANDROID_APP_ICON_SRC}
+                  alt=""
+                  width={ANDROID_APP_ICON_DIMENSIONS.width}
+                  height={ANDROID_APP_ICON_DIMENSIONS.height}
+                  aria-hidden="true"
+                  className="w-5 h-5 object-contain shrink-0 select-none"
+                />
+                <span className="truncate">Get the Android app</span>
+              </span>
+              <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#E4E9DD] text-[#28533D] font-mono text-[10px] font-bold">
+                GOOGLE PLAY ↗
+              </span>
+            </a>
+          )}
 
           {isAuthenticated ? (
             <div className="grid grid-cols-2 gap-2">

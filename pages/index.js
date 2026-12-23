@@ -11,6 +11,7 @@ import LinkedListShowcase from '../src/components/home/LinkedListShowcase';
 import FeaturedInteractivePreview from '../src/components/home/FeaturedInteractivePreview';
 import CapabilitiesBento from '../src/components/home/CapabilitiesBento';
 import HomeFooter from '../src/components/home/HomeFooter';
+import HomeAndroidAppPromo from '../src/components/home/HomeAndroidAppPromo';
 import { useHidePurchasesInApp } from '../lib/platform/appShell';
 import styles from '../styles/home.module.css';
 
@@ -130,6 +131,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <HomeAndroidAppPromo />
 
         {/* ====================================================================
             SECTION 1: Concept Discovery ("Explore the logic behind everyday technology.")

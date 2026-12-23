@@ -8,11 +8,17 @@ import AudioControls from './AudioControls';
 import { useBubbleSound } from '../audio/useBubbleSound';
 import GlobalSearchModal from './search/GlobalSearchModal';
 import { isSystemDesignLabEnabled } from '../../lib/system-design/featureFlag';
-import { useHidePurchasesInApp } from '../../lib/platform/appShell';
+import {
+  ANDROID_APP_ICON_DIMENSIONS,
+  ANDROID_APP_ICON_SRC,
+  ANDROID_APP_PLAY_STORE_URL,
+} from '../../lib/platform/androidAppPromo';
+import { useHidePurchasesInApp, useIsAppShell } from '../../lib/platform/appShell';
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const hidePurchasesInApp = useHidePurchasesInApp();
+  const isAppShell = useIsAppShell();
   const { isDarkMode, toggleDarkMode } = useContext(DarkModeContext);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -586,6 +592,37 @@ export default function Navbar() {
                 Compare Mode →
               </Link>
             </div>
+
+            {!isAppShell && (
+              <div className="px-2 pt-1">
+                <a
+                  href={ANDROID_APP_PLAY_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Get the AlgoMania Android app on Google Play"
+                  onClick={() => {
+                    bubbleDrop();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] hover:border-[#28533D] text-xs font-bold text-[#24231F] dark:text-[#FFFDF8] transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={ANDROID_APP_ICON_SRC}
+                      alt=""
+                      width={ANDROID_APP_ICON_DIMENSIONS.width}
+                      height={ANDROID_APP_ICON_DIMENSIONS.height}
+                      aria-hidden="true"
+                      className="w-5 h-5 object-contain shrink-0 select-none"
+                    />
+                    <span className="truncate">Get the Android app</span>
+                  </span>
+                  <span className="shrink-0 ml-2 px-2 py-0.5 rounded bg-[#E4E9DD] dark:bg-[#28382F] text-[#28533D] dark:text-[#A8C8AE] font-mono text-[10px] font-bold">
+                    GOOGLE PLAY ↗
+                  </span>
+                </a>
+              </div>
+            )}
 
             <div className="pt-2 px-3">
               {isAuthenticated ? (

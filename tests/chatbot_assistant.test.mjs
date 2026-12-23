@@ -20,8 +20,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
-test('Welcome suggestions: all 8 starter chips exist and match non-fallback intents', () => {
-  assert.equal(INITIAL_SUGGESTIONS.length, 8);
+test('Welcome suggestions: all 9 starter chips exist and match non-fallback intents', () => {
+  assert.equal(INITIAL_SUGGESTIONS.length, 9);
   for (const question of INITIAL_SUGGESTIONS) {
     const res = matchIntent(question);
     assert.equal(res.isFallback, false, `Expected "${question}" not to fall back`);
