@@ -13,7 +13,10 @@ export default function Footer() {
   const hidePurchasesInApp = useHidePurchasesInApp();
   const isAppShell = useIsAppShell();
   return (
-    <footer className="w-full bg-[#F8F5ED] dark:bg-[#1A1916] border-t border-[#DED9CE] dark:border-[#2E2C27] pt-12 pb-20 sm:py-16 text-[#24231F] dark:text-[#FFFDF8] transition-colors duration-200">
+    <footer
+      style={{ paddingBottom: 'calc(9.5rem + env(safe-area-inset-bottom, 0px))' }}
+      className="w-full bg-[#F8F5ED] dark:bg-[#1A1916] border-t border-[#DED9CE] dark:border-[#2E2C27] pt-12 sm:pt-16 text-[#24231F] dark:text-[#FFFDF8] transition-colors duration-200"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-12 border-b border-[#DED9CE] dark:border-[#2E2C27]">
           {/* Brand Info */}
@@ -209,50 +212,54 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 pr-16 sm:pr-20 flex flex-col md:flex-row items-center justify-between text-xs text-[#69665F] dark:text-[#8E8B83] gap-4">
-          <div className="font-mono">
+        <div className="pt-8 flex flex-wrap items-center justify-center md:justify-between text-xs text-[#69665F] dark:text-[#8E8B83] gap-x-6 gap-y-2">
+          <div className="w-full md:w-auto text-center md:text-left md:whitespace-nowrap font-mono">
             © 2026–2027 AlgoMania. All rights reserved.
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 text-[11px] font-mono">
-            <Link href="/terms" className="hover:text-[#EF592A] transition-colors">Terms</Link>
-            <Link href="/privacy" className="hover:text-[#EF592A] transition-colors">Privacy</Link>
-            <Link href="/refund-policy" className="hover:text-[#EF592A] transition-colors">Refunds</Link>
-            <Link href="/contact" className="hover:text-[#EF592A] transition-colors">Contact</Link>
-            <a
-              href="https://www.linkedin.com/company/algomaniaa/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="AlgoMania on LinkedIn"
-              className="inline-flex items-center gap-2 text-[#69665F] hover:text-[#0A66C2] dark:text-[#8E8B83] dark:hover:text-[#0A66C2] transition-colors duration-150"
-            >
-              <svg
-                className="w-4 h-4 fill-currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.45a1.6 1.6 0 0 0-1.6 1.6 1.6 1.6 0 0 0 1.6 1.6 1.6 1.6 0 0 0 1.6-1.6 1.6 1.6 0 0 0-1.6-1.6Z" />
-              </svg>
-              <span className="font-mono text-xs font-medium">LinkedIn</span>
-            </a>
-            {!isAppShell && (
+          <div className="flex flex-col md:flex-row md:flex-nowrap items-center justify-center md:justify-end gap-x-4 gap-y-0.5 text-[11px] font-mono">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1">
+              <Link href="/terms" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Terms</Link>
+              <Link href="/privacy" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Privacy</Link>
+              <Link href="/refund-policy" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Refunds</Link>
+              <Link href="/contact" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Contact</Link>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
               <a
-                href={ANDROID_APP_PLAY_STORE_URL}
+                href="https://www.linkedin.com/company/algomaniaa/"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Get the AlgoMania Android app on Google Play"
-                className="inline-flex items-center gap-1.5 text-[#69665F] hover:text-[#28533D] dark:text-[#8E8B83] dark:hover:text-[#FFFDF8] transition-colors duration-150"
+                aria-label="AlgoMania on LinkedIn"
+                className="min-h-[44px] inline-flex items-center gap-1.5 text-[#69665F] hover:text-[#0A66C2] dark:text-[#8E8B83] dark:hover:text-[#0A66C2] transition-colors duration-150 whitespace-nowrap"
               >
-                <img
-                  src={ANDROID_APP_ICON_SRC}
-                  alt=""
-                  width={ANDROID_APP_ICON_DIMENSIONS.width}
-                  height={ANDROID_APP_ICON_DIMENSIONS.height}
+                <svg
+                  className="w-4 h-4 shrink-0 fill-currentColor"
+                  viewBox="0 0 24 24"
                   aria-hidden="true"
-                  className="w-4 h-4 object-contain shrink-0 select-none"
-                />
-                <span className="font-mono text-xs font-medium whitespace-nowrap">Google Play</span>
+                >
+                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.45a1.6 1.6 0 0 0-1.6 1.6 1.6 1.6 0 0 0 1.6 1.6 1.6 1.6 0 0 0 1.6-1.6 1.6 1.6 0 0 0-1.6-1.6Z" />
+                </svg>
+                <span className="font-mono text-xs font-medium leading-none">LinkedIn</span>
               </a>
-            )}
+              {!isAppShell && (
+                <a
+                  href={ANDROID_APP_PLAY_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Get the AlgoMania Android app on Google Play"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 text-[#69665F] hover:text-[#28533D] dark:text-[#8E8B83] dark:hover:text-[#FFFDF8] transition-colors duration-150 whitespace-nowrap"
+                >
+                  <img
+                    src={ANDROID_APP_ICON_SRC}
+                    alt=""
+                    width={ANDROID_APP_ICON_DIMENSIONS.width}
+                    height={ANDROID_APP_ICON_DIMENSIONS.height}
+                    aria-hidden="true"
+                    className="w-4 h-4 object-contain shrink-0 select-none"
+                  />
+                  <span className="font-mono text-xs font-medium leading-none">Google Play</span>
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>
