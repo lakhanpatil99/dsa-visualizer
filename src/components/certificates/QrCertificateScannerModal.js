@@ -8,15 +8,18 @@ import {
 } from '../../../lib/certificates/qrVerification';
 
 const CAMERA_START_TIMEOUT_MS = 12000;
+const CAMERA_PERMISSION_HELP_DELAY_MS = 3500;
 
 export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedScan }) {
   const router = useRouter();
   const videoRef = useRef(null);
   const scannerRef = useRef(null);
   const closedRef = useRef(false);
+  const mountedRef = useRef(true);
   const sessionIdRef = useRef(0);
   const scanLockedRef = useRef(false);
   const wrongQrTimerRef = useRef(null);
+  const permissionHelpTimerRef = useRef(null);
   const pushedHistoryRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const onScannedRef = useRef(onVerifiedScan);
@@ -26,6 +29,7 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
 
   const [phase, setPhase] = useState('starting'); // 'starting' | 'scanning' | 'error'
   const [statusMessage, setStatusMessage] = useState('Starting camera…');
+  const [permissionHelpVisible, setPermissionHelpVisible] = useState(false);
   const [errorInfo, setErrorInfo] = useState(null);
   const [wrongQrWarning, setWrongQrWarning] = useState('');
   const [hasTorch, setHasTorch] = useState(false);
@@ -34,6 +38,25 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
   const [cameraIndex, setCameraIndex] = useState(0);
   const [retryToken, setRetryToken] = useState(0);
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const clearModalHistoryFlag = useCallback(() => {
+    pushedHistoryRef.current = false;
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.history.state?.amQrScannerOpen) {
+        const cleanedState = { ...window.history.state };
+        delete cleanedState.amQrScannerOpen;
+        window.history.replaceState(cleanedState, '');
+      }
+    } catch {}
+  }, []);
+
   const stopCameraResources = useCallback(() => {
     closedRef.current = true;
     sessionIdRef.current += 1;
@@ -41,6 +64,10 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
     if (wrongQrTimerRef.current) {
       window.clearTimeout(wrongQrTimerRef.current);
       wrongQrTimerRef.current = null;
+    }
+    if (permissionHelpTimerRef.current) {
+      window.clearTimeout(permissionHelpTimerRef.current);
+      permissionHelpTimerRef.current = null;
     }
 
     const instance = scannerRef.current;
@@ -62,11 +89,17 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
       videoEl.srcObject = null;
     }
 
-    setTorchOn(false);
-    setHasTorch(false);
+    if (mountedRef.current) {
+      setTorchOn(false);
+      setHasTorch(false);
+      setPermissionHelpVisible(false);
+    }
   }, []);
 
   const requestClose = useCallback(() => {
+    if (scanLockedRef.current) {
+      return;
+    }
     stopCameraResources();
     if (pushedHistoryRef.current && typeof window !== 'undefined') {
       pushedHistoryRef.current = false;
@@ -86,7 +119,7 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
     }
 
     try {
-      window.history.pushState({ amQrScannerOpen: true }, '');
+      window.history.pushState({ ...(window.history.state || {}), amQrScannerOpen: true }, '');
       pushedHistoryRef.current = true;
     } catch {
       pushedHistoryRef.current = false;
@@ -113,8 +146,11 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
       }
     };
 
+    // Never call history.back() inside routeChangeStart; otherwise popstate aborts navigation.
     const handleRouteChange = () => {
-      requestClose();
+      clearModalHistoryFlag();
+      stopCameraResources();
+      onCloseRef.current?.();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -128,7 +164,7 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       router?.events?.off?.('routeChangeStart', handleRouteChange);
     };
-  }, [isOpen, requestClose, stopCameraResources, router]);
+  }, [isOpen, requestClose, stopCameraResources, clearModalHistoryFlag, router]);
 
   // Lazy-load qr-scanner and open rear camera only after user opened the modal
   useEffect(() => {
@@ -144,9 +180,16 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
     setPhase('starting');
     setErrorInfo(null);
     setWrongQrWarning('');
+    setPermissionHelpVisible(false);
     setStatusMessage('Requesting camera access…');
     setHasTorch(false);
     setTorchOn(false);
+
+    permissionHelpTimerRef.current = window.setTimeout(() => {
+      if (!closedRef.current && mySessionId === sessionIdRef.current && mountedRef.current) {
+        setPermissionHelpVisible(true);
+      }
+    }, CAMERA_PERMISSION_HELP_DELAY_MS);
 
     const ua = window.navigator?.userAgent || '';
     if (!isCameraHttpsSupported(window.location)) {
@@ -206,14 +249,9 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
             scanLockedRef.current = true;
             setStatusMessage(`Found ${parsed.certificateId} — verifying…`);
             stopCameraResources();
-            if (pushedHistoryRef.current) {
-              pushedHistoryRef.current = false;
-              try {
-                if (window.history.state?.amQrScannerOpen) {
-                  window.history.back();
-                }
-              } catch {}
-            }
+            // Clear the modal history marker synchronously without history.back(), because async
+            // popstate cancels the router.push() triggered by onVerifiedScan.
+            clearModalHistoryFlag();
             onScannedRef.current?.(parsed.certificateId);
           },
           {
@@ -254,6 +292,11 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
           return;
         }
 
+        if (permissionHelpTimerRef.current) {
+          window.clearTimeout(permissionHelpTimerRef.current);
+          permissionHelpTimerRef.current = null;
+        }
+        setPermissionHelpVisible(false);
         setPhase('scanning');
         setStatusMessage('Hold the certificate QR inside the frame');
 
@@ -423,9 +466,30 @@ export default function QrCertificateScannerModal({ isOpen, onClose, onVerifiedS
           )}
 
           {phase === 'starting' && (
-            <div className="relative z-20 mt-6 flex items-center gap-2.5 rounded-full bg-black/75 px-4 py-2 text-xs font-medium text-[#f6efe3]">
-              <span className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-[#f15a29] animate-spin motion-reduce:animate-none" />
-              <span>{statusMessage}</span>
+            <div className="relative z-20 mt-6 flex max-w-xs flex-col items-center gap-3 text-center">
+              <div className="flex items-center gap-2.5 rounded-full bg-black/75 px-4 py-2 text-xs font-medium text-[#f6efe3]">
+                <span className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-[#f15a29] animate-spin motion-reduce:animate-none" />
+                <span>{statusMessage}</span>
+              </div>
+              {permissionHelpVisible && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-2xl border border-[#27402f] bg-[#16251e]/95 px-4 py-3 text-xs text-[#d6ded9] shadow-lg"
+                >
+                  <p className="font-semibold text-[#f6efe3]">Waiting for camera permission?</p>
+                  <p className="mt-1 leading-relaxed text-[#a4b3aa]">
+                    Tap <strong>Allow</strong> on your browser prompt (or tap the lock/tune icon in the address bar to allow Camera).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={requestClose}
+                    className="mt-2.5 min-h-[40px] w-full rounded-xl border border-[#27402f] bg-[#0f1a15] px-3 py-2 text-xs font-bold text-[#f6efe3] hover:border-[#f15a29] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f15a29] cursor-pointer"
+                  >
+                    Enter ID instead
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
