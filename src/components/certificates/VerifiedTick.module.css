@@ -1,0 +1,214 @@
+.wrap {
+  width: 160px;
+  height: 160px;
+  margin: 4px auto 20px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+
+.svg {
+  width: 160px;
+  height: 160px;
+  display: block;
+  overflow: visible;
+}
+
+/* Pause animations cleanly when scrolled off screen or tab hidden */
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* Outer slowly rotating dotted orbit ring */
+.orbitOuter {
+  transform-origin: 80px 80px;
+  animation: vtOrbitSpin 24s linear infinite;
+}
+
+/* Inner slowly counter-rotating sky-blue arc ring */
+.orbitInner {
+  transform-origin: 80px 80px;
+  animation: vtOrbitSpinReverse 18s linear infinite;
+}
+
+@keyframes vtOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes vtOrbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* Two blue rings expand once on appear */
+.pulseRingOne {
+  transform-origin: 80px 80px;
+  opacity: 0;
+  animation: vtRingExpand 0.9s 0.08s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.pulseRingTwo {
+  transform-origin: 80px 80px;
+  opacity: 0;
+  animation: vtRingExpand 1.05s 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes vtRingExpand {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.32;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+/* Short sparks burst once on appear */
+.sparkLine {
+  transform-origin: 80px 80px;
+  opacity: 0;
+  animation: vtSparkBurst 0.7s 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes vtSparkBurst {
+  0% {
+    transform: translateY(10px) scaleY(0.5);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-6px) scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* Gentle continuous float (separate wrapper from pop-in so transforms never clash) */
+.floatGroup {
+  transform-origin: 80px 80px;
+  animation: vtFloat 4.2s 1s ease-in-out infinite;
+}
+
+@keyframes vtFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Pop in with spin and slight bounce (0.9s) */
+.popGroup {
+  transform-origin: 80px 80px;
+  animation: vtPopIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes vtPopIn {
+  0% {
+    transform: scale(0.25) rotate(-180deg);
+    opacity: 0;
+  }
+  58% {
+    transform: scale(1.08) rotate(10deg);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.96) rotate(-3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+/* Glossy shine sweep across badge face */
+.shineSweep {
+  transform-origin: 80px 80px;
+  opacity: 0;
+  animation: vtShine 4.6s 1.25s ease-in-out infinite;
+}
+
+@keyframes vtShine {
+  0% {
+    transform: translateX(-110px) skewX(-20deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.42;
+  }
+  28% {
+    transform: translateX(130px) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(130px) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+/* Tick draws itself after pop-in spin nears completion */
+.tickPath {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation: vtDrawTick 0.48s 0.72s cubic-bezier(0.25, 0.9, 0.3, 1) forwards;
+}
+
+@keyframes vtDrawTick {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* prefers-reduced-motion: show the finished static tick immediately */
+@media (prefers-reduced-motion: reduce) {
+  .orbitOuter,
+  .orbitInner,
+  .floatGroup,
+  .popGroup,
+  .shineSweep {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .shineSweep {
+    opacity: 0 !important;
+  }
+
+  .pulseRingOne,
+  .pulseRingTwo,
+  .sparkLine {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .tickPath {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}

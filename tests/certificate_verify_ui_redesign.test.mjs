@@ -3,76 +3,63 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  formatShortCredentialId,
-  getCredentialHeroPresentation,
   parseDifficultyCounts,
   parseSplitItems,
   parseLanguageAcceptance,
 } from '../src/components/certificates/heroPresentation.js';
+import {
+  VERIFIED_TICK_PATHS,
+  resolveVerifiedTickShape,
+} from '../src/components/certificates/verifiedTickShape.js';
 
 const ROOT = process.cwd();
 const read = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 
-describe('Certificate Verification UI Redesign Contracts', () => {
-  test('maps every Certificate model type plus unknown fallback cleanly without hardcoded sample names', () => {
-    const bronze = getCredentialHeroPresentation({
-      type: 'competition_bronze',
-      tier: 'bronze',
-      milestoneCount: 24,
-      certificateId: 'ALG-CMP-BR-2026-B400DC6F31B20D9776DA8A9D1B10DE74',
+describe('Certificate Verification UI — VerifiedTick & Detail Helpers', () => {
+  test('maps internship, competition (bronze/silver/gold), webinar, and unknown types to exact SVG paths', () => {
+    assert.deepEqual(resolveVerifiedTickShape('internship'), {
+      kind: 'internship',
+      path: VERIFIED_TICK_PATHS.internship,
     });
-    assert.equal(bronze.themeKey, 'competition_bronze');
-    assert.equal(bronze.tierWord, 'BRONZE');
-    assert.equal(bronze.badgeText, '24');
-    assert.equal(bronze.shortId, 'ID …1B10DE74');
-
-    const silver = getCredentialHeroPresentation({
-      type: 'competition_silver',
-      tier: 'silver',
-      milestoneCount: 105,
-      certificateId: 'ALG-CMP-SV-2026-7F31A9C0D2B84E65',
+    assert.deepEqual(resolveVerifiedTickShape('competition_bronze'), {
+      kind: 'competition',
+      path: VERIFIED_TICK_PATHS.competition,
     });
-    assert.equal(silver.themeKey, 'competition_silver');
-    assert.equal(silver.tierWord, 'SILVER');
-    assert.equal(silver.badgeText, '105');
-
-    const gold = getCredentialHeroPresentation({
-      type: 'competition_gold',
-      tier: 'gold',
-      milestoneCount: 210,
-      certificateId: 'ALG-CMP-GD-2026-0C94E7B1A58D36F2',
+    assert.deepEqual(resolveVerifiedTickShape('competition_silver'), {
+      kind: 'competition',
+      path: VERIFIED_TICK_PATHS.competition,
     });
-    assert.equal(gold.themeKey, 'competition_gold');
-    assert.equal(gold.tierWord, 'GOLD');
-    assert.equal(gold.badgeText, '210');
-
-    const webinar = getCredentialHeroPresentation({
-      type: 'webinar',
-      certificateId: 'ALG-WBN-2026-3A7D90E4',
+    assert.deepEqual(resolveVerifiedTickShape('competition_gold'), {
+      kind: 'competition',
+      path: VERIFIED_TICK_PATHS.competition,
     });
-    assert.equal(webinar.themeKey, 'webinar');
-    assert.equal(webinar.tierWord, 'ATTENDED');
-    assert.equal(webinar.badgeText, 'LIVE');
-
-    const internship = getCredentialHeroPresentation({
-      type: 'internship',
-      certificateId: 'ALGO-JAVA-2026-123456',
+    assert.deepEqual(resolveVerifiedTickShape('webinar'), {
+      kind: 'webinar',
+      path: VERIFIED_TICK_PATHS.webinar,
     });
-    assert.equal(internship.themeKey, 'internship');
-    assert.equal(internship.tierWord, 'COMPLETED');
-    assert.equal(internship.badgeText, 'INT');
-
-    const unknown = getCredentialHeroPresentation({
-      type: 'fellowship_honors',
-      certificateId: 'ALG-CUSTOM-42',
+    // Unknown & missing fallback safely to hexagon
+    assert.deepEqual(resolveVerifiedTickShape('fellowship_honors'), {
+      kind: 'competition',
+      path: VERIFIED_TICK_PATHS.competition,
     });
-    assert.equal(unknown.themeKey, 'default');
-    assert.equal(unknown.tierWord, 'VERIFIED');
-    assert.equal(unknown.kindLabel, 'FELLOWSHIP HONORS');
+    assert.deepEqual(resolveVerifiedTickShape(undefined), {
+      kind: 'competition',
+      path: VERIFIED_TICK_PATHS.competition,
+    });
 
-    assert.equal(formatShortCredentialId('SHORT1'), 'ID SHORT1');
-    assert.equal(formatShortCredentialId(''), 'ID VERIFIED');
+    assert.equal(
+      VERIFIED_TICK_PATHS.internship,
+      'M80 30l40 14v32c0 26-18 42-40 50-22-8-40-24-40-50V44z'
+    );
+    assert.equal(VERIFIED_TICK_PATHS.competition, 'M80 30l43 25v50l-43 25-43-25V55z');
+    assert.equal(
+      VERIFIED_TICK_PATHS.webinar,
+      'M80 28l13 11 17-2 5 16 15 9-6 16 6 16-15 9-5 16-17-2-13 11-13-11-17 2-5-16-15-9 6-16-6-16 15-9 5-16 17 2z'
+    );
+    assert.equal(VERIFIED_TICK_PATHS.tick, 'M58 81l15 15 31-32');
+  });
 
+  test('parses competition breakdown, topics, and language acceptance lines accurately', () => {
     assert.deepEqual(parseDifficultyCounts('Easy 42 · Medium 44 · Hard 14'), {
       easy: 42,
       medium: 44,
@@ -90,32 +77,58 @@ describe('Certificate Verification UI Redesign Contracts', () => {
     });
   });
 
-  test('removes preview-only elements, keeps real Navbar/Footer, and renders one credential with Copy & accessibility', () => {
+  test('removes old hero card & drag hint, renders VerifiedTick ONLY on valid state, and preserves safety & details', () => {
+    assert.equal(
+      fs.existsSync(path.join(ROOT, 'src/components/certificates/CredentialVerificationHeroCard.js')),
+      false,
+      'Old hero card file must be deleted'
+    );
+
     const verifyPage = read('pages/certificates/verify/[certificateId].js');
     const searchPage = read('pages/certificates/verify/index.js');
-    const heroCard = read('src/components/certificates/CredentialVerificationHeroCard.js');
-    const css = read('src/components/certificates/CertificateVerification.module.css');
+    const tickComponent = read('src/components/certificates/VerifiedTick.js');
+    const tickCss = read('src/components/certificates/VerifiedTick.module.css');
+    const pageCss = read('src/components/certificates/CertificateVerification.module.css');
 
-    // No preview switcher, tier ladder, or hardcoded sample name
-    for (const fileSrc of [verifyPage, searchPage, heroCard]) {
-      assert.equal(fileSrc.includes('Lakhansing Patil'), false, 'Must not hardcode Lakhansing Patil');
-      assert.equal(fileSrc.includes('role="tablist"'), false, 'Must not include preview tab switcher');
-      assert.equal(fileSrc.includes('CREDENTIAL REGISTRY</span>'), false, 'Must not include fake preview header');
-      assert.equal(fileSrc.includes('AlgoMania certificate page'), false, 'Must not reference preview HTML');
+    // Old card text & references removed
+    assert.equal(verifyPage.includes('CredentialVerificationHeroCard'), false);
+    assert.equal(verifyPage.includes('Drag the card to tilt it'), false);
+    assert.equal(pageCss.includes('cvSway'), false);
+
+    // VerifiedTick rendered ONLY inside the {isValid && (...)} branch
+    assert.match(verifyPage, /\{isValid && \(\s*<article[\s\S]*?<VerifiedTick type=\{certificate\.type\} \/>/);
+    const tickOccurrences = verifyPage.match(/<VerifiedTick/g) || [];
+    assert.equal(tickOccurrences.length, 1, 'VerifiedTick must render only once in the valid branch');
+
+    // Preview cleanup & real site layout preserved
+    for (const fileSrc of [verifyPage, searchPage, tickComponent]) {
+      assert.equal(fileSrc.includes('Lakhansing Patil'), false);
+      assert.equal(fileSrc.includes('role="tablist"'), false);
+      assert.equal(fileSrc.includes('CREDENTIAL REGISTRY</span>'), false);
     }
 
-    // Real site Navbar & Footer preserved
     assert.match(verifyPage, /<Navbar \/>/);
     assert.match(verifyPage, /<Footer \/>/);
     assert.match(searchPage, /<Navbar \/>/);
     assert.match(searchPage, /<Footer \/>/);
-
-    // Copy button, decorative aria-hidden, reduced-motion, and single-credential binding
     assert.match(verifyPage, /handleCopyId/);
     assert.match(verifyPage, /Copied ✓/);
-    assert.match(heroCard, /aria-hidden="true"/);
-    assert.match(css, /prefers-reduced-motion:\s*reduce/);
-    assert.match(css, /env\(safe-area-inset-bottom/);
     assert.match(verifyPage, /overflow-x-clip/);
+
+    // VerifiedTick SVG, palette, unique IDs, pause-offscreen & reduced-motion guarantees
+    assert.match(tickComponent, /viewBox="0 0 160 160"/);
+    assert.match(tickComponent, /aria-label="Verified credential"/);
+    assert.match(tickComponent, /useId\(\)/);
+    assert.match(tickComponent, /IntersectionObserver/);
+    assert.match(tickComponent, /#6FD0FF/);
+    assert.match(tickComponent, /#2383F5/);
+    assert.match(tickComponent, /#0B3FB0/);
+    assert.match(tickComponent, /#BFE6FF/);
+    assert.match(tickComponent, /#082E82/);
+    assert.match(tickComponent, /translate\(0 6\)/);
+    assert.match(tickComponent, /strokeWidth="11"/);
+    assert.match(tickCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(pageCss, /prefers-reduced-motion:\s*reduce/);
+    assert.match(pageCss, /env\(safe-area-inset-bottom/);
   });
 });
