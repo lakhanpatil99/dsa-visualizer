@@ -2,12 +2,18 @@ import React from 'react';
 import Link from 'next/link';
 import Logo from '../Logo';
 import { isSystemDesignLabEnabled } from '../../../lib/system-design/featureFlag';
-import { useHidePurchasesInApp } from '../../../lib/platform/appShell';
+import {
+  ANDROID_APP_ICON_DIMENSIONS,
+  ANDROID_APP_ICON_SRC,
+  ANDROID_APP_PLAY_STORE_URL,
+} from '../../../lib/platform/androidAppPromo';
+import { useHidePurchasesInApp, useIsAppShell } from '../../../lib/platform/appShell';
 
 export default function HomeFooter() {
   const hidePurchasesInApp = useHidePurchasesInApp();
+  const isAppShell = useIsAppShell();
   return (
-    <footer className="w-full bg-[#F8F5ED] border-t border-[#DED9CE] py-14 sm:py-16 text-[#24231F]">
+    <footer className="w-full bg-[#F8F5ED] border-t border-[#DED9CE] pt-14 pb-20 sm:py-16 text-[#24231F]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#DED9CE]">
           {/* Brand Info & Mission */}
@@ -186,11 +192,11 @@ export default function HomeFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#69665F] gap-4">
+        <div className="pt-8 pr-16 sm:pr-20 flex flex-col md:flex-row items-center justify-between text-xs text-[#69665F] gap-4">
           <div className="font-mono">
             © 2026–2027 AlgoMania. All rights reserved.
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] font-mono">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 text-[11px] font-mono">
             <Link href="/terms" className="hover:text-[#EF592A] transition-colors">Terms</Link>
             <Link href="/privacy" className="hover:text-[#EF592A] transition-colors">Privacy</Link>
             <Link href="/refund-policy" className="hover:text-[#EF592A] transition-colors">Refunds</Link>
@@ -211,6 +217,25 @@ export default function HomeFooter() {
               </svg>
               <span className="font-mono text-xs font-medium">LinkedIn</span>
             </a>
+            {!isAppShell && (
+              <a
+                href={ANDROID_APP_PLAY_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Get the AlgoMania Android app on Google Play"
+                className="inline-flex items-center gap-1.5 text-[#69665F] hover:text-[#28533D] transition-colors duration-150"
+              >
+                <img
+                  src={ANDROID_APP_ICON_SRC}
+                  alt=""
+                  width={ANDROID_APP_ICON_DIMENSIONS.width}
+                  height={ANDROID_APP_ICON_DIMENSIONS.height}
+                  aria-hidden="true"
+                  className="w-4 h-4 object-contain shrink-0 select-none"
+                />
+                <span className="font-mono text-xs font-medium whitespace-nowrap">Google Play</span>
+              </a>
+            )}
           </div>
         </div>
       </div>
