@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import Navbar from '../../../src/components/Navbar';
 import Footer from '../../../src/components/Footer';
 import { useBubbleSound } from '../../../src/audio/useBubbleSound';
+import { normalizeCertificateId } from '../../../lib/certificates/qrVerification';
 import styles from '../../../src/components/certificates/CertificateVerification.module.css';
 
 const QrCertificateScannerModal = dynamic(
@@ -33,10 +34,21 @@ export default function PublicCertificateSearch() {
   const router = useRouter();
   const [certificateInput, setCertificateInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verifyingId, setVerifyingId] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [verifyError, setVerifyError] = useState('');
   const pendingIdRef = useRef('');
+  const verifyLockRef = useRef(false);
+  const mountedRef = useRef(true);
   const navTimeoutRef = useRef(null);
+  const statusBannerRef = useRef(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!router?.events) return undefined;
@@ -48,14 +60,20 @@ export default function PublicCertificateSearch() {
     };
     const onDone = () => {
       clearPendingTimer();
+      verifyLockRef.current = false;
+      if (!mountedRef.current) return;
       setIsSubmitting(false);
+      setVerifyingId('');
     };
     const onError = () => {
       clearPendingTimer();
+      verifyLockRef.current = false;
+      if (!mountedRef.current) return;
       setIsSubmitting(false);
+      setVerifyingId('');
       setVerifyError(
         typeof window !== 'undefined' && window.navigator?.onLine === false
-          ? 'You appear to be offline. Reconnect and tap Verify credential or Retry.'
+          ? 'You appear to be offline. Reconnect and tap Retry or Scan again.'
           : 'Could not reach the verification registry. Check your connection and try again.'
       );
     };
@@ -68,35 +86,88 @@ export default function PublicCertificateSearch() {
     };
   }, [router]);
 
-  const navigateToCertificate = (rawId) => {
-    const cleanId = typeof rawId === 'string' ? rawId.trim().slice(0, 96) : '';
-    if (!cleanId) return;
+  const scrollToVerifyStatus = useCallback(() => {
+    if (typeof window === 'undefined' || !statusBannerRef.current) return;
+    try {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      statusBannerRef.current.scrollIntoView({
+        behavior: reduced ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    } catch {}
+  }, []);
 
-    setCertificateInput(cleanId);
-    setVerifyError('');
+  const verifyCredential = useCallback(
+    (rawId) => {
+      if (verifyLockRef.current) {
+        return;
+      }
 
-    if (typeof window !== 'undefined' && window.navigator?.onLine === false) {
-      pendingIdRef.current = cleanId;
-      setIsSubmitting(false);
-      setVerifyError('You appear to be offline. Reconnect and try again.');
-      return;
-    }
+      const trimmed = typeof rawId === 'string' ? rawId.trim().slice(0, 96) : '';
+      if (!trimmed) {
+        setVerifyError('Enter a Certificate ID or scan its QR code.');
+        return;
+      }
 
-    pendingIdRef.current = cleanId;
-    setIsSubmitting(true);
-    if (navTimeoutRef.current) {
-      window.clearTimeout(navTimeoutRef.current);
-    }
-    navTimeoutRef.current = window.setTimeout(() => {
-      setIsSubmitting(false);
-      setVerifyError('Verification timed out. Check your connection and try again.');
-    }, VERIFY_NAV_TIMEOUT_MS);
+      const normalizedId = normalizeCertificateId(trimmed);
+      if (!normalizedId) {
+        verifyLockRef.current = false;
+        setIsSubmitting(false);
+        setVerifyingId('');
+        setCertificateInput(trimmed);
+        setVerifyError('The certificate ID format is not valid. Check the code and try again.');
+        return;
+      }
 
-    router.push(`/certificates/verify/${encodeURIComponent(cleanId)}`).catch(() => {});
-  };
+      setCertificateInput(normalizedId);
+      setVerifyError('');
+      pendingIdRef.current = normalizedId;
+
+      if (typeof window !== 'undefined' && window.navigator?.onLine === false) {
+        verifyLockRef.current = false;
+        setIsSubmitting(false);
+        setVerifyingId('');
+        setVerifyError('You appear to be offline. Reconnect and try again.');
+        return;
+      }
+
+      verifyLockRef.current = true;
+      setVerifyingId(normalizedId);
+      setIsSubmitting(true);
+
+      if (navTimeoutRef.current) {
+        window.clearTimeout(navTimeoutRef.current);
+      }
+      navTimeoutRef.current = window.setTimeout(() => {
+        verifyLockRef.current = false;
+        if (!mountedRef.current) return;
+        setIsSubmitting(false);
+        setVerifyingId('');
+        setVerifyError('Verification timed out. Check your connection and try again.');
+      }, VERIFY_NAV_TIMEOUT_MS);
+
+      Promise.resolve()
+        .then(() => scrollToVerifyStatus())
+        .catch(() => {});
+
+      router.push(`/certificates/verify/${encodeURIComponent(normalizedId)}`).catch(() => {
+        if (navTimeoutRef.current) {
+          window.clearTimeout(navTimeoutRef.current);
+          navTimeoutRef.current = null;
+        }
+        verifyLockRef.current = false;
+        if (!mountedRef.current) return;
+        setIsSubmitting(false);
+        setVerifyingId('');
+        setVerifyError('Could not open verification record. Tap Retry or Scan again.');
+      });
+    },
+    [router, scrollToVerifyStatus]
+  );
 
   const handleOpenScanner = () => {
     bubbleDrop();
+    verifyLockRef.current = false;
     setVerifyError('');
     setScannerOpen(true);
   };
@@ -104,13 +175,14 @@ export default function PublicCertificateSearch() {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     bubbleDrop();
-    navigateToCertificate(certificateInput);
+    verifyLockRef.current = false;
+    verifyCredential(certificateInput);
   };
 
   const handleScannedCertificate = (scannedId) => {
     bubbleDrop();
     setScannerOpen(false);
-    navigateToCertificate(scannedId);
+    verifyCredential(scannedId);
   };
 
   return (
@@ -210,24 +282,48 @@ export default function PublicCertificateSearch() {
                   disabled={isSubmitting}
                   className="min-h-[46px] rounded-[14px] border-2 border-[#1f4d3a] bg-[#1f4d3a] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#173a2b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f15a29] focus-visible:ring-offset-2 disabled:opacity-60 cursor-pointer transition-colors"
                 >
-                  {isSubmitting ? 'Checking registry…' : 'Verify credential →'}
+                  {isSubmitting ? 'Verifying…' : 'Verify credential →'}
                 </button>
               </div>
-              {verifyError && (
-                <div
-                  role="alert"
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
-                >
-                  <span>{verifyError}</span>
-                  <button
-                    type="button"
-                    onClick={() => navigateToCertificate(pendingIdRef.current || certificateInput)}
-                    className="shrink-0 font-bold underline underline-offset-2 hover:text-[#f15a29] cursor-pointer text-left"
+              <div ref={statusBannerRef}>
+                {isSubmitting && verifyingId && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex items-center gap-3 rounded-xl border border-[#1f4d3a]/30 bg-[#eef5f0] dark:bg-[#16251e] px-3.5 py-2.5 text-xs font-semibold text-[#1f4d3a] dark:text-[#6fe0a8]"
                   >
-                    Try again
-                  </button>
-                </div>
-              )}
+                    <span className="h-4 w-4 shrink-0 rounded-full border-2 border-[#1f4d3a]/30 dark:border-[#6fe0a8]/30 border-t-[#f15a29] animate-spin motion-reduce:animate-none" />
+                    <span>Verifying {verifyingId}…</span>
+                  </div>
+                )}
+                {verifyError && (
+                  <div
+                    role="alert"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200"
+                  >
+                    <span>{verifyError}</span>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          verifyLockRef.current = false;
+                          verifyCredential(pendingIdRef.current || certificateInput);
+                        }}
+                        className="font-bold underline underline-offset-2 hover:text-[#f15a29] cursor-pointer"
+                      >
+                        Retry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleOpenScanner}
+                        className="font-bold underline underline-offset-2 hover:text-[#f15a29] cursor-pointer"
+                      >
+                        Scan again
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
               <p className="text-xs leading-relaxed text-[#5c544b] dark:text-[#a4b3aa]">
                 Enter the unique Credential ID printed on the certificate, or scan its QR code with your phone camera.
               </p>

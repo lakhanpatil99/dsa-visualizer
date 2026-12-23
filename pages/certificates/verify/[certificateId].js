@@ -79,6 +79,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
   const [isOffline, setIsOffline] = useState(false);
   const [enteredId, setEnteredId] = useState(certificateId || '');
   const [copiedId, setCopiedId] = useState(false);
+  const resultAnchorRef = React.useRef(null);
   const { bubbleDrop } = useBubbleSound();
 
   const isValid = verificationStatus === 'VALID' && certificate;
@@ -90,6 +91,15 @@ export default function CertificateVerificationPage({ certificateId, verificatio
     setEnteredId(certificateId || '');
     setIsRetrying(false);
     setCopiedId(false);
+    if (typeof window !== 'undefined' && resultAnchorRef.current) {
+      try {
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        resultAnchorRef.current.scrollIntoView({
+          behavior: reduced ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      } catch {}
+    }
   }, [certificateId, verificationStatus]);
 
   useEffect(() => {
@@ -188,7 +198,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
       </Head>
       <Navbar />
 
-      <main className="flex-1 w-full max-w-[640px] mx-auto px-4 sm:px-6 py-7 sm:py-12">
+      <main ref={resultAnchorRef} className="flex-1 w-full max-w-[640px] mx-auto px-4 sm:px-6 py-7 sm:py-12">
         <header className="mb-4 sm:mb-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#e8dfd0] dark:border-[#27402f] bg-white/90 dark:bg-[#16251e] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#1f4d3a] dark:text-[#6fe0a8]">
             <span className="h-2 w-2 rounded-full bg-[#f15a29]" aria-hidden="true" />
@@ -557,9 +567,10 @@ export default function CertificateVerificationPage({ certificateId, verificatio
             <div className="mt-5 flex flex-col sm:flex-row justify-center gap-3">
               <Link
                 href="/certificates/verify"
+                onClick={bubbleDrop}
                 className={`min-h-[44px] inline-flex items-center justify-center rounded-[14px] px-5 py-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f4d3a] ${styles.ctaButton}`}
               >
-                Try another ID
+                Scan again
               </Link>
               <button
                 type="button"

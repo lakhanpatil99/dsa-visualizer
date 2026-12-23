@@ -41,6 +41,26 @@ describe('Certificate QR Scanner — Parsing, Security & Lifecycle Contracts', (
         source: 'url',
       }
     );
+    assert.deepEqual(
+      parseCertificateQrPayload(
+        'https://www.algomania.in/certificates/verify/alg-cmp-gd-2026-99ab/?utm_source=qr&v=2#seal'
+      ),
+      {
+        ok: true,
+        certificateId: 'ALG-CMP-GD-2026-99AB',
+        source: 'url',
+      }
+    );
+    assert.deepEqual(
+      parseCertificateQrPayload(
+        'https://www.algomania.in/certificates/verify?certificateId=alg-int-2026-encoded%2D01'
+      ),
+      {
+        ok: true,
+        certificateId: 'ALG-INT-2026-ENCODED-01',
+        source: 'url',
+      }
+    );
     assert.equal(normalizeCertificateId('AB'), null);
     assert.equal(normalizeCertificateId('ALG-INT-2026-999999'), 'ALG-INT-2026-999999');
   });
@@ -112,6 +132,20 @@ describe('Certificate QR Scanner — Parsing, Security & Lifecycle Contracts', (
     assert.match(verifyIndex, /or enter ID/);
     assert.match(verifyIndex, /next\/dynamic/);
     assert.match(verifyIndex, /ssr:\s*false/);
+    assert.match(verifyIndex, /const verifyCredential = useCallback/);
+    assert.match(verifyIndex, /verifyCredential\(certificateInput\)/);
+    assert.match(verifyIndex, /verifyCredential\(scannedId\)/);
+    assert.match(verifyIndex, /verifyLockRef/);
+    assert.match(verifyIndex, /Verifying \{verifyingId\}/);
+    assert.match(verifyIndex, /Retry/);
+    assert.match(verifyIndex, /Scan again/);
+    assert.equal(verifyIndex.includes('.click()'), false, 'Must not click submit button programmatically');
+
+    const verifyResult = read('pages/certificates/verify/[certificateId].js');
+    assert.match(verifyResult, /Credential not found/);
+    assert.match(verifyResult, /Retry verification/);
+    assert.match(verifyResult, /Scan again/);
+    assert.match(verifyResult, /resultAnchorRef/);
 
     const modalSrc = read('src/components/certificates/QrCertificateScannerModal.js');
     assert.match(modalSrc, /import\('qr-scanner'\)/);
@@ -126,6 +160,10 @@ describe('Certificate QR Scanner — Parsing, Security & Lifecycle Contracts', (
     assert.match(modalSrc, /popstate/);
     assert.match(modalSrc, /visibilitychange/);
     assert.match(modalSrc, /routeChangeStart/);
+    assert.match(modalSrc, /clearModalHistoryFlag/);
+    assert.match(modalSrc, /history\.replaceState/);
+    assert.match(modalSrc, /CAMERA_PERMISSION_HELP_DELAY_MS/);
+    assert.match(modalSrc, /Waiting for camera permission\?/);
     assert.match(modalSrc, /hasFlash/);
     assert.match(modalSrc, /listCameras/);
     assert.equal(modalSrc.includes('type="file"'), false, 'No file/image upload allowed');
