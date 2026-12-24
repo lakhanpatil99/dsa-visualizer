@@ -14,8 +14,11 @@ export default function Footer() {
   const isAppShell = useIsAppShell();
   return (
     <footer
-      style={{ paddingBottom: 'calc(9.5rem + env(safe-area-inset-bottom, 0px))' }}
-      className="w-full bg-[#F8F5ED] dark:bg-[#1A1916] border-t border-[#DED9CE] dark:border-[#2E2C27] pt-12 sm:pt-16 text-[#24231F] dark:text-[#FFFDF8] transition-colors duration-200"
+      className={`w-full bg-[#F8F5ED] dark:bg-[#1A1916] border-t border-[#DED9CE] dark:border-[#2E2C27] pt-12 sm:pt-16 text-[#24231F] dark:text-[#FFFDF8] transition-colors duration-200 ${
+        isAppShell
+          ? 'pb-4 sm:pb-6'
+          : 'pb-[calc(3rem+env(safe-area-inset-bottom,0px))] sm:pb-16'
+      }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 pb-12 border-b border-[#DED9CE] dark:border-[#2E2C27]">
