@@ -5,11 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  APP_INITIAL_SUGGESTIONS,
   ASSISTANT_NAME,
   ASSISTANT_STATUS,
   FAQ_INTENTS,
   FALLBACK_RESPONSE,
+  getVisiblePopularQuestions,
   INITIAL_SUGGESTIONS,
+  POPULAR_QUESTION_CHIPS,
   SUPPORT_EMAIL,
   SUPPORT_MAILTO,
   WELCOME_GREETING,
@@ -275,4 +278,37 @@ test('Header visibility, stacking z-index, 44x44 touch targets, and mobile viewp
   assert.match(assistantCode, /handleMinimize/);
   assert.match(assistantCode, /handleClose/);
   assert.match(launcherCode, /Open AlgoMania Assistant/);
+});
+
+test('Popular questions display filter shows only 3 chips in exact order while all removed questions still answer when typed', () => {
+  const visibleWebChips = getVisiblePopularQuestions(INITIAL_SUGGESTIONS);
+  assert.deepEqual(visibleWebChips, [
+    'How can I get my certificate?',
+    'What are System Design Notes?',
+    'How can I verify my certificate?',
+  ]);
+  assert.equal(visibleWebChips.length, 3);
+  assert.deepEqual(POPULAR_QUESTION_CHIPS, visibleWebChips);
+
+  // Android app keeps current app-promotion / purchase-hiding rules
+  const visibleAppChips = getVisiblePopularQuestions(APP_INITIAL_SUGGESTIONS);
+  assert.deepEqual(visibleAppChips, ['How can I verify my certificate?']);
+
+  // ChatWindow displays filtered popular questions via getVisiblePopularQuestions
+  const chatWindowCode = fs.readFileSync(
+    path.join(ROOT, 'src', 'components', 'chatbot', 'ChatWindow.js'),
+    'utf8'
+  );
+  assert.match(chatWindowCode, /getVisiblePopularQuestions\s*\(/);
+
+  // All removed starter chip questions must still be answered locally when typed
+  const removedQuestions = INITIAL_SUGGESTIONS.filter(
+    (q) => !visibleWebChips.includes(q)
+  );
+  assert.equal(removedQuestions.length, 6);
+  for (const question of removedQuestions) {
+    const res = matchIntent(question);
+    assert.equal(res.isFallback, false, `Removed chip "${question}" must still answer when typed`);
+    assert.ok(res.answer && res.answer.length > 20, `Expected non-empty FAQ answer for "${question}"`);
+  }
 });

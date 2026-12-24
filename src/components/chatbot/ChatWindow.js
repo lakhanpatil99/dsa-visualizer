@@ -7,6 +7,7 @@ import {
   APP_WELCOME_HEADER,
   ASSISTANT_NAME,
   ASSISTANT_STATUS,
+  getVisiblePopularQuestions,
   INITIAL_SUGGESTIONS,
   WELCOME_GREETING,
   WELCOME_HEADER,
@@ -148,7 +149,9 @@ export default function ChatWindow({
   const hidePurchasesInApp = useHidePurchasesInApp();
   const activeWelcomeHeader = hidePurchasesInApp ? APP_WELCOME_HEADER : WELCOME_HEADER;
   const activeWelcomeGreeting = hidePurchasesInApp ? APP_WELCOME_GREETING : WELCOME_GREETING;
-  const activeInitialSuggestions = hidePurchasesInApp ? APP_INITIAL_SUGGESTIONS : INITIAL_SUGGESTIONS;
+  const activeInitialSuggestions = getVisiblePopularQuestions(
+    hidePurchasesInApp ? APP_INITIAL_SUGGESTIONS : INITIAL_SUGGESTIONS
+  );
   const [inputValue, setInputValue] = useState('');
   const [mobileViewportStyle, setMobileViewportStyle] = useState(null);
   const [showVoiceSettings, setShowVoiceSettings] = useState(false);
