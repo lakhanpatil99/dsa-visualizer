@@ -6,6 +6,7 @@ import { useAuth } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import PublicOnlyRoute from '../src/components/PublicOnlyRoute';
 import Logo from '../src/components/Logo';
+import LegalAgeConsentCheckbox from '../src/components/legal/LegalAgeConsentCheckbox';
 import {
   buildAuthHrefWithReturnUrl,
   buildVerifyEmailRedirectUrl,
@@ -19,6 +20,7 @@ export default function Register() {
     password: '',
     confirmPassword: ''
   });
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -67,6 +69,10 @@ export default function Register() {
 
     if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = 'Passwords do not match';
+    }
+
+    if (!legalAccepted) {
+      errors.legalAccepted = 'You must confirm you are 18 or older and agree to the Terms and Privacy Policy.';
     }
 
     setFieldErrors(errors);
@@ -139,12 +145,19 @@ export default function Register() {
 
   const handleGoogleSignIn = async () => {
     if (isSubmitting) return;
+    if (!legalAccepted) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        legalAccepted: 'You must confirm you are 18 or older and agree to the Terms and Privacy Policy before registering with Google.',
+      }));
+      return;
+    }
     setIsSubmitting(true);
     setServerError('');
     bubbleDrop();
 
     try {
-      const result = await loginWithGoogle();
+      const result = await loginWithGoogle({ legalAccepted: true });
       if (result.success) {
         authSuccess();
         const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
@@ -249,11 +262,25 @@ export default function Register() {
                   </div>
                 )}
 
+                {/* Age 18+ & Legal Policy Agreement (Required before Email or Google Registration) */}
+                <LegalAgeConsentCheckbox
+                  id="register-legal-consent"
+                  testId="register-legal-consent"
+                  checked={legalAccepted}
+                  onChange={(checked) => {
+                    setLegalAccepted(checked);
+                    if (checked && fieldErrors.legalAccepted) {
+                      setFieldErrors((prev) => ({ ...prev, legalAccepted: '' }));
+                    }
+                  }}
+                  error={fieldErrors.legalAccepted}
+                />
+
                 {/* Google Sign-in */}
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !legalAccepted}
                   className="w-full py-3 px-4 rounded-xl text-sm font-semibold text-[#24231F] bg-[#FFFDF8] hover:bg-[#F8F5ED] border border-[#DED9CE] hover:border-[#24231F] transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] shadow-2xs"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -419,7 +446,7 @@ export default function Register() {
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || !legalAccepted}
                     className="w-full py-3.5 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center space-x-2"
                   >
                     {isSubmitting ? (

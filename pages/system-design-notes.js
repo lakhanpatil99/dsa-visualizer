@@ -8,6 +8,7 @@ import { useAuth, AuthStates } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import NotesPurchaseSuccessModal from '../src/components/notes/NotesPurchaseSuccessModal';
 import PlaybookPreviewViewer from '../src/components/notes/PlaybookPreviewViewer';
+import LegalAgeConsentCheckbox from '../src/components/legal/LegalAgeConsentCheckbox';
 import {
   APP_UNAVAILABLE_NOTICE,
   shouldHidePurchasesInApp,
@@ -144,6 +145,8 @@ export default function SystemDesignNotesPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [networkNotice, setNetworkNotice] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [legalError, setLegalError] = useState('');
 
   const pendingPollRef = useRef(null);
   const pollAttemptsRef = useRef(0);
@@ -435,7 +438,13 @@ export default function SystemDesignNotesPage() {
       return;
     }
 
+    if (!legalAccepted) {
+      setLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before checkout.');
+      return;
+    }
+
     setErrorMessage('');
+    setLegalError('');
     setStatusMessage('');
     setNetworkNotice('');
     pollAttemptsRef.current = 0;
@@ -928,10 +937,21 @@ export default function SystemDesignNotesPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    <LegalAgeConsentCheckbox
+                      id="sdn-checkout-legal-consent"
+                      testId="sdn-checkout-legal-consent"
+                      darkSurface
+                      checked={legalAccepted}
+                      onChange={(checked) => {
+                        setLegalAccepted(checked);
+                        if (checked) setLegalError('');
+                      }}
+                      error={legalError}
+                    />
                     <button
                       type="button"
                       onClick={handleUnlockClick}
-                      disabled={isBusy || isEmailUnverified}
+                      disabled={isBusy || isEmailUnverified || !legalAccepted}
                       className="w-full min-h-[48px] px-6 py-3.5 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] disabled:opacity-60 disabled:cursor-not-allowed text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
                     >
                       {isBusy && (

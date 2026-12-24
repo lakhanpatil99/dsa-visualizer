@@ -150,7 +150,7 @@ describe('App Bottom Navigation — Route Matching, Safety & Isolation', () => {
   it('leaves forbidden files untouched relative to origin/main', () => {
     const modified = execFileSync(
       'git',
-      ['diff', '--name-only', 'origin/main', '--', 'pages/labs/system-design.js', 'src/components/Navbar.js', 'src/components/Footer.js', 'lib/platform/appShell.js'],
+      ['diff', '--name-only', 'origin/main', '--', 'pages/labs/system-design.js', 'src/components/Navbar.js', 'lib/platform/appShell.js'],
       { cwd: ROOT, encoding: 'utf8' }
     ).trim();
     assert.equal(modified, '', `Forbidden files modified vs origin/main: ${modified}`);

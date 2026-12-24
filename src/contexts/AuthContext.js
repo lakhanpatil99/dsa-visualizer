@@ -16,6 +16,7 @@ export const AuthStates = {
   AUTHENTICATING: 'AUTHENTICATING',
   AUTHENTICATED: 'AUTHENTICATED',
   EMAIL_VERIFICATION_REQUIRED: 'EMAIL_VERIFICATION_REQUIRED',
+  LEGAL_CONSENT_REQUIRED: 'LEGAL_CONSENT_REQUIRED',
   PROFILE_SYNCHRONIZING: 'PROFILE_SYNCHRONIZING',
   AUTH_ERROR: 'AUTH_ERROR'
 };
@@ -37,6 +38,7 @@ export const AuthProvider = ({ children }) => {
   const [idToken, setIdToken] = useState(null);
   const [authError, setAuthError] = useState(null);
   const lastActivityRef = useRef(Date.now());
+  const pendingLegalAcceptedRef = useRef(false);
 
   // Helper to retrieve fresh ID token on demand
   const getIdToken = useCallback(async (forceRefresh = false) => {
@@ -52,15 +54,24 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Synchronize user profile with MongoDB
-  const syncWithBackend = useCallback(async (user, token) => {
+  const syncWithBackend = useCallback(async (user, token, options = {}) => {
     try {
       setAuthState(AuthStates.PROFILE_SYNCHRONIZING);
-      const profile = await authService.syncUserWithBackend(token);
+      const legalAccepted =
+        options?.legalAccepted === true || pendingLegalAcceptedRef.current === true;
+      const profile = await authService.syncUserWithBackend(token, { legalAccepted });
+      pendingLegalAcceptedRef.current = false;
       setDbUser(profile);
       setAuthState(AuthStates.AUTHENTICATED);
       setAuthError(null);
       return profile;
     } catch (err) {
+      if (err?.code === 'LEGAL_CONSENT_REQUIRED' || err?.status === 428) {
+        setDbUser(null);
+        setAuthError(null);
+        setAuthState(AuthStates.LEGAL_CONSENT_REQUIRED);
+        throw err;
+      }
       console.error('Backend user sync failed:', err);
       // Fail-closed with recoverable state: do not create fake authenticated user on database failure
       setDbUser(null);
@@ -102,6 +113,9 @@ export const AuthProvider = ({ children }) => {
         setIdToken(token);
         await syncWithBackend(user, token);
       } catch (err) {
+        if (err?.code === 'LEGAL_CONSENT_REQUIRED' || err?.status === 428) {
+          return;
+        }
         console.error('Error during auth state change processing:', err);
         setAuthError(authService.getFriendlyAuthErrorMessage(err));
         setAuthState(AuthStates.AUTH_ERROR);
@@ -268,16 +282,19 @@ export const AuthProvider = ({ children }) => {
   }, [syncWithBackend]);
 
   // Google Login handler
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (options = {}) => {
     setAuthState(AuthStates.AUTHENTICATING);
     setAuthError(null);
+    pendingLegalAcceptedRef.current = options?.legalAccepted === true;
     try {
       const user = await authService.loginWithGoogle();
       setFirebaseUser(user);
 
       const token = await user.getIdToken();
       setIdToken(token);
-      await syncWithBackend(user, token);
+      await syncWithBackend(user, token, {
+        legalAccepted: options?.legalAccepted === true
+      });
 
       // Detect new Google user and trigger onboarding email (fire-and-forget).
       // New user detection: if creationTime equals lastSignInTime (within 10s),
@@ -308,12 +325,83 @@ export const AuthProvider = ({ children }) => {
         message: 'Signed in with Google successfully!'
       };
     } catch (err) {
+      pendingLegalAcceptedRef.current = false;
+      if (err?.code === 'LEGAL_CONSENT_REQUIRED' || err?.status === 428) {
+        return {
+          success: false,
+          code: 'LEGAL_CONSENT_REQUIRED',
+          message: err.message
+        };
+      }
       const msg = authService.getFriendlyAuthErrorMessage(err);
       setAuthError(msg);
       setAuthState(AuthStates.SIGNED_OUT);
       return { success: false, message: msg };
     }
   }, [syncWithBackend]);
+
+  // Complete first-time Google sign-in after ticking 18+ Terms & Privacy checkbox
+  const confirmGoogleLegalConsent = useCallback(async () => {
+    const activeUser = auth?.currentUser || firebaseUser;
+    if (!activeUser) {
+      return { success: false, message: 'No pending Google sign-in found.' };
+    }
+    try {
+      pendingLegalAcceptedRef.current = true;
+      const token = await activeUser.getIdToken(true);
+      setIdToken(token);
+      await syncWithBackend(activeUser, token, { legalAccepted: true });
+
+      try {
+        const metadata = activeUser.metadata;
+        const creationTime = new Date(metadata.creationTime).getTime();
+        const lastSignIn = new Date(metadata.lastSignInTime).getTime();
+        if (Math.abs(lastSignIn - creationTime) < 60000) {
+          fetch('/api/auth/onboarding/complete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ isNewUser: true })
+          }).catch(() => {});
+        }
+      } catch (_) {}
+
+      return { success: true, message: 'Account created successfully!' };
+    } catch (err) {
+      pendingLegalAcceptedRef.current = false;
+      return {
+        success: false,
+        message: err?.message || 'Could not complete sign-up. Please try again.'
+      };
+    }
+  }, [firebaseUser, syncWithBackend]);
+
+  // Cancel unconsented first-time Google sign-in cleanly
+  const cancelPendingGoogleSignup = useCallback(async () => {
+    pendingLegalAcceptedRef.current = false;
+    try {
+      if (auth?.currentUser) {
+        const token = await auth.currentUser.getIdToken();
+        try {
+          await authService.deleteUserAccount(token);
+        } catch (_) {
+          // Safe fallback: always sign out even if Firebase account deletion was skipped
+        }
+      }
+    } catch (_) {
+      // Ignore cleanup errors and sign out cleanly
+    }
+    try {
+      await authService.logoutUser();
+    } catch (_) {}
+    setFirebaseUser(null);
+    setDbUser(null);
+    setIdToken(null);
+    setAuthState(AuthStates.SIGNED_OUT);
+    setAuthError(null);
+  }, []);
 
   // Logout handler
   const logout = useCallback(async () => {
@@ -445,6 +533,8 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     loginWithGoogle,
+    confirmGoogleLegalConsent,
+    cancelPendingGoogleSignup,
     logout,
     refreshUser,
     resendVerification,

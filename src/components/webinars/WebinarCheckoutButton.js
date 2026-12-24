@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../contexts/AuthContext';
 import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
+import LegalAgeConsentCheckbox from '../legal/LegalAgeConsentCheckbox';
 
 const SESSION_KEY_PREFIX = 'algomania_webinar_checkout_';
 
@@ -34,6 +35,8 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [justUnlocked, setJustUnlocked] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [legalError, setLegalError] = useState('');
 
   const isPaid = purchase?.paymentStatus === 'paid' && purchase?.accessStatus === 'active';
   const sessionKey = webinar?.slug ? `${SESSION_KEY_PREFIX}${webinar.slug}` : null;
@@ -106,8 +109,14 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
       return;
     }
 
+    if (!legalAccepted) {
+      setLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before checkout.');
+      return;
+    }
+
     setBusy(true);
     setErrorMessage('');
+    setLegalError('');
     setStatusMessage('Preparing secure Razorpay checkout...');
 
     try {
@@ -264,11 +273,23 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
 
   return (
     <div className="space-y-3" aria-live="polite">
+      <LegalAgeConsentCheckbox
+        id={`webinar-legal-consent-${webinar?.slug || 'item'}`}
+        testId="webinar-checkout-legal-consent"
+        darkSurface
+        checked={legalAccepted}
+        onChange={(checked) => {
+          setLegalAccepted(checked);
+          if (checked) setLegalError('');
+        }}
+        error={legalError}
+      />
+
       <button
         type="button"
         onClick={handleCheckout}
-        disabled={busy || webinar.status !== 'published'}
-        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] disabled:opacity-60 text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
+        disabled={busy || webinar.status !== 'published' || !legalAccepted}
+        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
       >
         {busy ? (
           <span>Preparing secure checkout...</span>

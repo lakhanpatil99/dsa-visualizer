@@ -18,6 +18,7 @@ async function handler(req, res) {
     await dbConnect();
 
     const { firebaseUid, email, name, emailVerified, provider } = req.user;
+    const legalAccepted = req.body?.legalAccepted === true;
     const normalizedEmail = email ? email.toLowerCase().trim() : '';
 
     if (!firebaseUid) {
@@ -72,10 +73,19 @@ async function handler(req, res) {
       });
     }
 
-    // 3. Brand New User: Create new record
+    // 3. Brand New User: Require explicit 18+ / Terms & Privacy acceptance on first-time Google sign-in
+    if (provider === 'google.com' && !legalAccepted) {
+      return res.status(428).json({
+        success: false,
+        code: 'LEGAL_CONSENT_REQUIRED',
+        message: 'Please confirm you are 18 or older and agree to the Terms and Privacy Policy to create your account.'
+      });
+    }
+
     const baseUsername = name ? name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) : (normalizedEmail.split('@')[0] || 'user');
     const uniqueSuffix = firebaseUid.slice(-4);
     const generatedUsername = `${baseUsername}_${uniqueSuffix}`.slice(0, 30);
+    const consentTimestamp = legalAccepted ? new Date() : null;
 
     const newUser = new User({
       firebaseUid,
@@ -84,6 +94,8 @@ async function handler(req, res) {
       username: generatedUsername.length >= 3 ? generatedUsername : `user_${uniqueSuffix}`,
       emailVerified: !!emailVerified,
       providerId: provider || 'password',
+      legalConsentAcceptedAt: consentTimestamp,
+      age18ConfirmedAt: consentTimestamp,
       accountStatus: 'active',
       onboardingStatus: 'completed',
       lastLoginAt: new Date(),

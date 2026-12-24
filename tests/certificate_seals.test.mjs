@@ -165,11 +165,11 @@ describe('AlgoMania Certificate Seal Replacement & 4K Sharpness Suite', () => {
       const doc = await PDFDocument.load(pdfBytes);
       assert.equal(doc.getPageCount(), 1);
       const xObjects = doc.getPages()[0].node.Resources().lookup(PDFName.of('XObject'));
-      // AICTE + wordmark + MSME + QR + Om sig + Lakhansing sig + 2048px seal = 7 Image XObjects
-      assert.ok(xObjects.keys().length >= 7, `${type} PDF should embed the new seal PNG XObject alongside all brand assets`);
+      // wordmark + QR + Om sig + Lakhansing sig + 2048px seal = 5 Image XObjects
+      assert.ok(xObjects.keys().length >= 5, `${type} PDF should embed the new seal PNG XObject alongside all brand assets`);
     }
 
-    // Unknown type must preserve the 6 original XObjects (old vector medallion fallback, no broken asset)
+    // Unknown type must preserve the 4 original XObjects (wordmark + QR + 2 signatures, legacy vector medallion fallback)
     const fallbackBytes = await generateCertificatePdf({
       certificateId: 'ALG-UNKNOWN-FALLBACK-TEST',
       recipientName: 'Aarav Sharma',
@@ -179,7 +179,7 @@ describe('AlgoMania Certificate Seal Replacement & 4K Sharpness Suite', () => {
     });
     const fallbackDoc = await PDFDocument.load(fallbackBytes);
     const fallbackXObjects = fallbackDoc.getPages()[0].node.Resources().lookup(PDFName.of('XObject'));
-    assert.equal(fallbackXObjects.keys().length, 6, 'Unknown certificate type must keep the legacy vector medallion fallback');
+    assert.equal(fallbackXObjects.keys().length, 4, 'Unknown certificate type must keep the legacy vector medallion fallback');
   });
 
   it('enforces UI component contracts, cache busting (?v=2, cert-v5), and untouched payment/auth/verify logic', () => {

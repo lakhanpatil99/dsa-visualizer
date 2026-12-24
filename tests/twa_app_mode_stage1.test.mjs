@@ -194,7 +194,7 @@ describe('TWA Android App Mode (Stage 1) — Detection, Ad Gate, PWA Hardening &
 
     assert.equal(isPublicPageRoute('/account-deletion'), true);
     assert.match(read('pages/privacy.js'), /href="\/account-deletion"/);
-    assert.match(read('pages/account-deletion.js'), /Account &amp; Data Deletion/);
+    assert.match(read('pages/account-deletion.js'), /Account (?:&|&amp;) Data Deletion/);
   });
 
   it('keeps catalog items discoverable in app mode without prices/CTAs, and sanitizes FAQ replies without breaking browser mode', () => {

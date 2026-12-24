@@ -102,17 +102,22 @@ describe('Session Security — AuthContext Session Limits', () => {
 // ── Footer Cleanup ──────────────────────────────────────────────────────────
 
 describe('Footer Cleanup — No Framework Credits', () => {
-  it('Footer.js displays clean copyright without framework credits or founder tags', () => {
+  it('Footer.js displays clean 2025-2026 copyright and plain-text Udyam registration without AICTE/DPIIT/MSME badges', () => {
     const footerPath = path.resolve('src/components/Footer.js');
     const content = fs.readFileSync(footerPath, 'utf-8');
+    const legalConfig = fs.readFileSync(path.resolve('lib/legal/legalConfig.js'), 'utf-8');
 
     assert.ok(
       !content.includes('Next.js 14 + React 18'),
       'Footer should not display framework version text'
     );
     assert.ok(
-      content.includes('2026–2027 AlgoMania. All rights reserved.'),
-      'Footer should display 2026-2027 copyright claim'
+      content.includes('LEGAL_COPYRIGHT') || content.includes('© 2025–2026 AlgoMania. All rights reserved.'),
+      'Footer should display 2025-2026 copyright claim'
+    );
+    assert.ok(
+      legalConfig.includes('© 2025–2026 AlgoMania. All rights reserved.'),
+      'LEGAL_COPYRIGHT must be © 2025–2026 AlgoMania. All rights reserved.'
     );
     assert.ok(
       content.includes('https://www.linkedin.com/company/algomaniaa') || content.includes('https://www.linkedin.com/company/145453375'),
@@ -122,9 +127,13 @@ describe('Footer Cleanup — No Framework Credits', () => {
       content.includes('target="_blank"') && content.includes('rel="noopener noreferrer"'),
       'Footer LinkedIn link should safely open in a new tab'
     );
+    assert.ok(
+      content.includes('/account-deletion'),
+      'Footer should link to /account-deletion'
+    );
   });
 
-  it('HomeFooter.js displays clean copyright without framework credits or founder tags', () => {
+  it('HomeFooter.js displays clean 2025-2026 copyright and plain-text Udyam registration without AICTE/DPIIT/MSME badges', () => {
     const homeFooterPath = path.resolve('src/components/home/HomeFooter.js');
     const content = fs.readFileSync(homeFooterPath, 'utf-8');
 
@@ -133,8 +142,8 @@ describe('Footer Cleanup — No Framework Credits', () => {
       'HomeFooter should not display framework version text'
     );
     assert.ok(
-      content.includes('2026–2027 AlgoMania. All rights reserved.'),
-      'HomeFooter should display 2026-2027 copyright claim'
+      content.includes('LEGAL_COPYRIGHT') || content.includes('© 2025–2026 AlgoMania. All rights reserved.'),
+      'HomeFooter should display 2025-2026 copyright claim'
     );
     assert.ok(
       content.includes('https://www.linkedin.com/company/algomaniaa') || content.includes('https://www.linkedin.com/company/145453375'),
@@ -145,25 +154,23 @@ describe('Footer Cleanup — No Framework Credits', () => {
       'HomeFooter LinkedIn link should safely open in a new tab'
     );
     assert.ok(
-      content.includes('/msme.png') &&
-        content.includes('/All_India_Council_for_Technical_Education_logo.png') &&
-        content.includes('/dpiit_logo-aWFNcRfa.png'),
-      'HomeFooter should display official MSME, AICTE, and Startup India logos'
+      content.includes('LEGAL_UDYAM_TEXT') &&
+        !content.includes('/msme.png') &&
+        !content.includes('/All_India_Council_for_Technical_Education_logo.png') &&
+        !content.includes('/dpiit_logo-aWFNcRfa.png'),
+      'HomeFooter should show plain-text Udyam registration without AICTE/DPIIT/MSME logo images'
     );
     assert.ok(
-      !content.includes('MSME Recognized Organization') && !content.includes('Govt. of India Registered'),
-      'HomeFooter should show only clean logos without extra MSME text lines'
+      content.includes('/account-deletion'),
+      'HomeFooter should link to /account-deletion'
     );
     const footerContent = fs.readFileSync(path.resolve('src/components/Footer.js'), 'utf-8');
     assert.ok(
-      footerContent.includes('/msme.png') &&
-        footerContent.includes('/All_India_Council_for_Technical_Education_logo.png') &&
-        footerContent.includes('/dpiit_logo-aWFNcRfa.png'),
-      'Footer should display official MSME, AICTE, and Startup India logos'
-    );
-    assert.ok(
-      !footerContent.includes('MSME Recognized Organization') && !footerContent.includes('Govt. of India Registered'),
-      'Footer should show only clean logos without extra MSME text lines'
+      footerContent.includes('LEGAL_UDYAM_TEXT') &&
+        !footerContent.includes('/msme.png') &&
+        !footerContent.includes('/All_India_Council_for_Technical_Education_logo.png') &&
+        !footerContent.includes('/dpiit_logo-aWFNcRfa.png'),
+      'Footer should show plain-text Udyam registration without AICTE/DPIIT/MSME logo images'
     );
   });
 });

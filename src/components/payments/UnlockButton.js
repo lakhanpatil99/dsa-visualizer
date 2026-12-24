@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useAuth, AuthStates } from '../../contexts/AuthContext';
 import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../../lib/platform/appShell';
 import UnlockSuccessCelebration from './UnlockSuccessCelebration';
+import LegalAgeConsentCheckbox from '../legal/LegalAgeConsentCheckbox';
 
 const CHECKOUT_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 const BROADCAST_CHANNEL_NAME = 'algomania_pay_unlock_channel';
@@ -134,6 +135,8 @@ export default function UnlockButton({
   const [statusMessage, setStatusMessage] = useState('');
   const [showCelebration, setShowCelebration] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [legalError, setLegalError] = useState('');
 
   const pollTimerRef = useRef(null);
   const pollingActiveRef = useRef(false);
@@ -449,6 +452,13 @@ export default function UnlockButton({
       return;
     }
 
+    if (!legalAccepted) {
+      setLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before checkout.');
+      return;
+    }
+
+    setLegalError('');
+
     if (!acquireTabCheckoutLock(productId)) {
       setStatusMessage(
         'Checkout is already open in another tab. Finish there or wait a moment before retrying.'
@@ -624,30 +634,43 @@ export default function UnlockButton({
           {APP_UNAVAILABLE_NOTICE}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={handleStartCheckout}
-          disabled={isBusy}
-          className="w-full py-3.5 px-5 rounded-xl bg-[#F15A29] hover:bg-[#dc4c1e] text-white font-bold text-sm shadow-lg shadow-[#F15A29]/25 hover:shadow-[#F15A29]/40 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65 flex items-center justify-center gap-2"
-        >
-          {isBusy && (
-            <span
-              className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          )}
-          <span>
-            {phase === 'preparing'
-              ? 'Preparing secure checkout...'
-              : phase === 'confirming'
-              ? 'Confirming your payment...'
-              : phase === 'network_wait'
-              ? 'We got your payment, finalising...'
-              : phase === 'failed'
-              ? 'Try again — Rs. 30'
-              : `Unlock for Rs. ${product?.amountInr || 30}`}
-          </span>
-        </button>
+        <div className="space-y-3">
+          <LegalAgeConsentCheckbox
+            id={`unlock-legal-consent-${productId || 'item'}`}
+            testId="unlock-checkout-legal-consent"
+            darkSurface
+            checked={legalAccepted}
+            onChange={(checked) => {
+              setLegalAccepted(checked);
+              if (checked) setLegalError('');
+            }}
+            error={legalError}
+          />
+          <button
+            type="button"
+            onClick={handleStartCheckout}
+            disabled={isBusy || !legalAccepted}
+            className="w-full py-3.5 px-5 rounded-xl bg-[#F15A29] hover:bg-[#dc4c1e] text-white font-bold text-sm shadow-lg shadow-[#F15A29]/25 hover:shadow-[#F15A29]/40 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {isBusy && (
+              <span
+                className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            )}
+            <span>
+              {phase === 'preparing'
+                ? 'Preparing secure checkout...'
+                : phase === 'confirming'
+                ? 'Confirming your payment...'
+                : phase === 'network_wait'
+                ? 'We got your payment, finalising...'
+                : phase === 'failed'
+                ? 'Try again — Rs. 30'
+                : `Unlock for Rs. ${product?.amountInr || 30}`}
+            </span>
+          </button>
+        </div>
       )}
 
       {/* Live status updates for screen readers & calm feedback */}

@@ -58,16 +58,9 @@ export default function WebinarCertificateShowcase({
                 borderColor: theme.colors.secondary,
               }}
             >
-              {/* Header Triad: AICTE - AlgoMania - MSME */}
+              {/* Header: Wordmark + Plain-Text Udyam Registration */}
               <div className="flex items-center justify-between gap-2">
-                <img
-                  src="/All_India_Council_for_Technical_Education_logo.png"
-                  alt="AICTE Logo"
-                  width={36}
-                  height={36}
-                  className="h-8 w-8 object-contain"
-                />
-                <div className="text-center">
+                <div className="text-left">
                   <span
                     className="text-sm sm:text-base font-serif font-extrabold tracking-tight"
                     style={{ color: theme.colors.primary }}
@@ -75,13 +68,9 @@ export default function WebinarCertificateShowcase({
                     Algo<span style={{ color: '#F15A29' }}>Mania</span>
                   </span>
                 </div>
-                <img
-                  src="/msme.png"
-                  alt="MSME Logo"
-                  width={56}
-                  height={36}
-                  className="h-8 w-auto object-contain"
-                />
+                <span className="text-[9px] font-mono text-[#6E564F] text-right">
+                  Udyam (MSME) registered: UDYAM-MH-23-0455092
+                </span>
               </div>
 
               {/* Ribbon */}
@@ -174,7 +163,7 @@ export default function WebinarCertificateShowcase({
             </h2>
 
             <p className="text-xs sm:text-sm text-[#57544D] dark:text-[#B8B3A8] leading-relaxed">
-              Every verified live attendee receives an official AlgoMania Certificate of Participation featuring our AICTE/MSME institutional header, authorized signatures, and a public QR verification URL.
+              Every verified live attendee receives an official AlgoMania Certificate of Participation featuring Udyam (MSME) registration (UDYAM-MH-23-0455092), authorized signatures, and a public QR verification URL.
             </p>
           </div>
 

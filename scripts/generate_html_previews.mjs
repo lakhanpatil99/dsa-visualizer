@@ -19,12 +19,6 @@ const sigBase64 = fs.readFileSync(path.join(publicDir, 'LakhansingSignature.png'
 const omSigBase64 = fs.existsSync(path.join(publicDir, 'om_dandagvhalsignature.png'))
   ? fs.readFileSync(path.join(publicDir, 'om_dandagvhalsignature.png')).toString('base64')
   : '';
-const msmeBase64 = fs.existsSync(path.join(publicDir, 'msme.png'))
-  ? fs.readFileSync(path.join(publicDir, 'msme.png')).toString('base64')
-  : '';
-const aicteBase64 = fs.existsSync(path.join(publicDir, 'All_India_Council_for_Technical_Education_logo.png'))
-  ? fs.readFileSync(path.join(publicDir, 'All_India_Council_for_Technical_Education_logo.png')).toString('base64')
-  : '';
 
 function getInlineSealImgHtml(cert) {
   const sealSrc = getSealSrc(cert.type, cert.tier, Boolean(cert.isSample));
@@ -104,9 +98,8 @@ async function renderCertificateCard(cert) {
 
         <!-- Top Header -->
         <div style="position: relative; display: flex; justify-content: center; align-items: center; padding: 0 8px; min-height: 48px;">
-          ${aicteBase64 ? `<img src="data:image/png;base64,${aicteBase64}" style="position: absolute; left: 8px; height: 48px; width: 48px; object-fit: contain;" />` : ''}
           <img src="data:image/png;base64,${logoBase64}" style="height: 44px; width: auto; object-fit: contain; transform: translateY(6px);" />
-          ${msmeBase64 ? `<img src="data:image/png;base64,${msmeBase64}" style="position: absolute; right: 8px; height: 48px; width: auto; object-fit: contain;" />` : ''}
+          <span style="position: absolute; right: 8px; font-family: monospace; font-size: 9px; color: #6E564F;">Udyam (MSME) registered: UDYAM-MH-23-0455092</span>
         </div>
 
         <!-- Category Ribbon Cartouche -->
