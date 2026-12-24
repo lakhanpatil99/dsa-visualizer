@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../contexts/AuthContext';
@@ -37,6 +37,7 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
   const [justUnlocked, setJustUnlocked] = useState(false);
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [legalError, setLegalError] = useState('');
+  const legalCheckboxRef = useRef(null);
 
   const isPaid = purchase?.paymentStatus === 'paid' && purchase?.accessStatus === 'active';
   const sessionKey = webinar?.slug ? `${SESSION_KEY_PREFIX}${webinar.slug}` : null;
@@ -110,7 +111,9 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
     }
 
     if (!legalAccepted) {
-      setLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before checkout.');
+      setLegalError('Please tick the box to continue');
+      legalCheckboxRef.current?.focus();
+      legalCheckboxRef.current?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
 
@@ -274,6 +277,7 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
   return (
     <div className="space-y-3" aria-live="polite">
       <LegalAgeConsentCheckbox
+        ref={legalCheckboxRef}
         id={`webinar-legal-consent-${webinar?.slug || 'item'}`}
         testId="webinar-checkout-legal-consent"
         darkSurface
@@ -288,7 +292,7 @@ export default function WebinarCheckoutButton({ webinar, purchase, onUnlocked })
       <button
         type="button"
         onClick={handleCheckout}
-        disabled={busy || webinar.status !== 'published' || !legalAccepted}
+        disabled={busy || webinar.status !== 'published'}
         className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#F15A29] hover:bg-[#d94d20] disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
       >
         {busy ? (

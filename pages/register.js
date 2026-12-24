@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -35,6 +35,7 @@ export default function Register() {
   const emailId = useId();
   const passwordId = useId();
   const confirmPasswordId = useId();
+  const legalCheckboxRef = useRef(null);
 
   // Password strength evaluation
   const passwordCriteria = {
@@ -72,7 +73,7 @@ export default function Register() {
     }
 
     if (!legalAccepted) {
-      errors.legalAccepted = 'You must confirm you are 18 or older and agree to the Terms and Privacy Policy.';
+      errors.legalAccepted = 'Please tick the box to continue';
     }
 
     setFieldErrors(errors);
@@ -99,7 +100,13 @@ export default function Register() {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (!validateForm()) return;
+    const isValid = validateForm();
+    if (!legalAccepted) {
+      legalCheckboxRef.current?.focus();
+      legalCheckboxRef.current?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
+    if (!isValid) return;
 
     setIsSubmitting(true);
     setServerError('');
@@ -148,8 +155,10 @@ export default function Register() {
     if (!legalAccepted) {
       setFieldErrors((prev) => ({
         ...prev,
-        legalAccepted: 'You must confirm you are 18 or older and agree to the Terms and Privacy Policy before registering with Google.',
+        legalAccepted: 'Please tick the box to continue',
       }));
+      legalCheckboxRef.current?.focus();
+      legalCheckboxRef.current?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
     setIsSubmitting(true);
@@ -195,7 +204,7 @@ export default function Register() {
         </header>
 
         {/* Main 2-Column Area */}
-        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10 pb-24 sm:py-14">
           <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* LEFT COLUMN: Visual Brand & Features */}
             <div className="hidden lg:flex lg:col-span-5 flex-col space-y-6 pr-2">
@@ -230,11 +239,6 @@ export default function Register() {
                   </div>
                 ))}
               </div>
-
-              <div className="p-4 rounded-xl bg-[#F6DDD0]/50 border border-[#EF592A]/20 text-xs text-[#24231F] font-medium flex items-center space-x-2">
-                <span>🔒</span>
-                <span>We enforce verified email authentication to protect your progress and learning history.</span>
-              </div>
             </div>
 
             {/* RIGHT COLUMN: Modern Registration Form Card */}
@@ -262,45 +266,8 @@ export default function Register() {
                   </div>
                 )}
 
-                {/* Age 18+ & Legal Policy Agreement (Required before Email or Google Registration) */}
-                <LegalAgeConsentCheckbox
-                  id="register-legal-consent"
-                  testId="register-legal-consent"
-                  checked={legalAccepted}
-                  onChange={(checked) => {
-                    setLegalAccepted(checked);
-                    if (checked && fieldErrors.legalAccepted) {
-                      setFieldErrors((prev) => ({ ...prev, legalAccepted: '' }));
-                    }
-                  }}
-                  error={fieldErrors.legalAccepted}
-                />
-
-                {/* Google Sign-in */}
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  disabled={isSubmitting || !legalAccepted}
-                  className="w-full py-3 px-4 rounded-xl text-sm font-semibold text-[#24231F] bg-[#FFFDF8] hover:bg-[#F8F5ED] border border-[#DED9CE] hover:border-[#24231F] transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] shadow-2xs"
-                >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                  </svg>
-                  <span>Register with Google</span>
-                </button>
-
-                <div className="relative flex items-center justify-center">
-                  <div className="w-full border-t border-[#DED9CE]"></div>
-                  <span className="absolute bg-[#FFFDF8] px-3 text-[11px] uppercase tracking-wider text-[#69665F] font-mono">
-                    Or register with email
-                  </span>
-                </div>
-
                 {/* Form Fields */}
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   {/* Full Name */}
                   <div>
                     <label htmlFor={nameId} className="block text-xs font-mono font-bold uppercase tracking-wider text-[#24231F] mb-1.5">
@@ -443,11 +410,26 @@ export default function Register() {
                     )}
                   </div>
 
+                  {/* Age 18+ & Legal Policy Agreement */}
+                  <LegalAgeConsentCheckbox
+                    ref={legalCheckboxRef}
+                    id="register-legal-consent"
+                    testId="register-legal-consent"
+                    checked={legalAccepted}
+                    onChange={(checked) => {
+                      setLegalAccepted(checked);
+                      if (checked && fieldErrors.legalAccepted) {
+                        setFieldErrors((prev) => ({ ...prev, legalAccepted: '' }));
+                      }
+                    }}
+                    error={fieldErrors.legalAccepted}
+                  />
+
                   {/* Submit Button */}
                   <button
                     type="submit"
-                    disabled={isSubmitting || !legalAccepted}
-                    className="w-full py-3.5 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center space-x-2"
+                    disabled={isSubmitting}
+                    className="w-full py-3.5 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center space-x-2 cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
@@ -462,6 +444,30 @@ export default function Register() {
                     )}
                   </button>
                 </form>
+
+                {/* "or" Divider */}
+                <div className="relative flex items-center justify-center">
+                  <div className="w-full border-t border-[#DED9CE]"></div>
+                  <span className="absolute bg-[#FFFDF8] px-3 text-xs text-[#69665F]">
+                    or
+                  </span>
+                </div>
+
+                {/* Register with Google */}
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={isSubmitting}
+                  className="w-full py-3 px-4 rounded-xl text-sm font-semibold text-[#24231F] bg-[#FFFDF8] hover:bg-[#F8F5ED] border border-[#DED9CE] hover:border-[#24231F] transition-all flex items-center justify-center space-x-3 disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99] shadow-2xs cursor-pointer"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                  </svg>
+                  <span>Register with Google</span>
+                </button>
 
                 {/* Explicit Navigation to Login */}
                 <div className="pt-2 text-center text-sm text-[#69665F] border-t border-[#DED9CE]">

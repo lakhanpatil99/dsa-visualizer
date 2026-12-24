@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -36,6 +36,7 @@ export default function Login() {
 
   const emailId = useId();
   const passwordId = useId();
+  const googleConsentRef = useRef(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -107,7 +108,8 @@ export default function Login() {
 
   const handleConfirmFirstTimeGoogle = async () => {
     if (!googleLegalChecked) {
-      setGoogleConsentError('Please tick the box to confirm you are 18 or older and agree to continue.');
+      setGoogleConsentError('Please tick the box to continue');
+      googleConsentRef.current?.focus();
       return;
     }
     setIsSubmitting(true);
@@ -246,6 +248,7 @@ export default function Login() {
                       You are signing in with Google for the first time. Before creating your AlgoMania account, please confirm:
                     </p>
                     <LegalAgeConsentCheckbox
+                      ref={googleConsentRef}
                       id="login-google-legal-consent"
                       testId="login-first-google-consent"
                       checked={googleLegalChecked}
@@ -259,8 +262,8 @@ export default function Login() {
                       <button
                         type="button"
                         onClick={handleConfirmFirstTimeGoogle}
-                        disabled={isSubmitting || !googleLegalChecked}
-                        className="flex-1 min-h-[44px] py-3 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        disabled={isSubmitting}
+                        className="flex-1 min-h-[44px] py-3 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                       >
                         {isSubmitting ? 'Creating Account...' : 'Agree & Create Account'}
                       </button>

@@ -109,9 +109,10 @@ describe('Legal Configuration & Policy Accuracy', () => {
     }
 
     const layoutSrc = read('src/components/legal/LegalDocumentLayout.js');
-    assert.match(layoutSrc, /<details/);
-    assert.match(layoutSrc, /View more/);
-    assert.match(layoutSrc, /Table of Contents/);
+    assert.match(layoutSrc, /max-w-\[720px\]/);
+    assert.match(layoutSrc, /text-left/);
+    assert.match(layoutSrc, /Last updated:/);
+    assert.doesNotMatch(layoutSrc, /<details|View more|Table of Contents|relatedLinks/);
   });
 
   it('removes DPIIT/AICTE logos and wording from footers, contact page, and certificate modules', () => {
@@ -281,6 +282,9 @@ describe('18+ Terms & Privacy Checkbox & First-Time Google Gate', () => {
     assert.match(registerSrc, /useState\(false\)/);
     assert.match(registerSrc, /LegalAgeConsentCheckbox/);
     assert.match(registerSrc, /if \(!legalAccepted\)/);
+    assert.match(registerSrc, /Please tick the box to continue/);
+    assert.doesNotMatch(registerSrc, /We enforce verified email authentication/);
+    assert.doesNotMatch(registerSrc, /disabled=\{isSubmitting \|\| !legalAccepted\}/);
 
     const loginSrc = read('pages/login.js');
     assert.match(loginSrc, /LEGAL_CONSENT_REQUIRED/);

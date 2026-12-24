@@ -1,77 +1,107 @@
-import React from 'react';
+import React, { forwardRef, useId } from 'react';
 import Link from 'next/link';
 
 /**
- * Shared unticked 18+ & legal policy consent checkbox for sign-up,
- * first-time Google sign-in, internship application, and payment checkout.
+ * Clean, box-free unticked 18+ & legal policy consent checkbox shared across
+ * registration, first-time Google sign-in, internship application, and checkout.
  */
-export default function LegalAgeConsentCheckbox({
-  id,
-  checked,
-  onChange,
-  error = '',
-  className = '',
-  darkSurface = false,
-  testId = 'legal-age-consent-checkbox',
-}) {
-  const inputId = id || 'legal-age-consent';
-  const labelColor = darkSurface
+const LegalAgeConsentCheckbox = forwardRef(function LegalAgeConsentCheckbox(
+  {
+    id,
+    checked,
+    onChange,
+    error = '',
+    className = '',
+    darkSurface = false,
+    testId = 'legal-age-consent-checkbox',
+  },
+  ref
+) {
+  const generatedId = useId();
+  const inputId = id || `legal-age-consent-${generatedId}`;
+  const textId = `${inputId}-text`;
+  const errorId = `${inputId}-error`;
+
+  const textColor = darkSurface
     ? 'text-[#24231F] dark:text-[#EAE7DF]'
     : 'text-[#24231F]';
   const linkColor = darkSurface
     ? 'text-[#EF592A] hover:text-[#d64b20] dark:text-[#FF855E]'
     : 'text-[#EF592A] hover:text-[#d64b20]';
 
+  const handleWrapperClick = (e) => {
+    if (e.target.closest('a') || e.target.closest('label') || e.target.tagName === 'INPUT') {
+      return;
+    }
+    onChange(!checked);
+    if (ref && typeof ref === 'object' && ref.current) {
+      ref.current.focus();
+    }
+  };
+
   return (
-    <div className={`space-y-1.5 ${className}`}>
-      <label
-        htmlFor={inputId}
-        className={`flex items-start gap-3 min-h-[44px] py-1.5 px-3 rounded-xl border cursor-pointer select-none transition-colors ${
-          error
-            ? 'border-red-500 bg-red-50/70 dark:bg-red-950/20'
-            : darkSurface
-            ? 'border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1C1B18] hover:border-[#EF592A]/60'
-            : 'border-[#DED9CE] bg-[#FAF8F3] hover:border-[#EF592A]/60'
-        }`}
+    <div className={`space-y-1.5 text-left ${className}`}>
+      <div
+        onClick={handleWrapperClick}
+        className="flex items-start gap-[10px]"
       >
         <input
+          ref={ref}
           id={inputId}
           data-testid={testId}
           type="checkbox"
           checked={Boolean(checked)}
           onChange={(e) => onChange(e.target.checked)}
+          aria-labelledby={textId}
           aria-invalid={error ? 'true' : 'false'}
-          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#C7C1B5] text-[#EF592A] focus:ring-[#EF592A] cursor-pointer"
+          aria-describedby={error ? errorId : undefined}
+          className="mt-[2px] h-[18px] w-[18px] shrink-0 rounded border border-[#9E978B] dark:border-[#69665F] accent-[#EF592A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EF592A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFFDF8] dark:focus-visible:ring-offset-[#24231F] cursor-pointer"
         />
-        <span className={`text-xs leading-relaxed ${labelColor}`}>
-          I am 18 or older and agree to the{' '}
+        <span
+          id={textId}
+          className={`text-[14px] leading-[1.45] select-none ${textColor}`}
+        >
+          <label htmlFor={inputId} className="cursor-pointer">
+            I am 18 or older and agree to the{' '}
+          </label>
           <Link
             href="/terms"
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className={`font-semibold underline ${linkColor}`}
+            className={`font-medium underline ${linkColor}`}
           >
             Terms
-          </Link>{' '}
-          and{' '}
+          </Link>
+          <label htmlFor={inputId} className="cursor-pointer">
+            {' '}
+            and{' '}
+          </label>
           <Link
             href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className={`font-semibold underline ${linkColor}`}
+            className={`font-medium underline ${linkColor}`}
           >
             Privacy Policy
           </Link>
+          <label htmlFor={inputId} className="cursor-pointer">
+            .
+          </label>
         </span>
-      </label>
+      </div>
 
       {error && (
-        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+        <p
+          id={errorId}
+          role="alert"
+          aria-live="polite"
+          className="text-xs font-medium text-red-600 dark:text-red-400"
+        >
           {error}
         </p>
       )}
     </div>
   );
-}
+});
+
+export default LegalAgeConsentCheckbox;

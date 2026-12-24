@@ -142,6 +142,7 @@ export default function UnlockButton({
   const pollingActiveRef = useRef(false);
   const checkoutOpenRef = useRef(false);
   const channelRef = useRef(null);
+  const legalCheckboxRef = useRef(null);
 
   useEffect(() => {
     setUnlocked(Boolean(initialUnlocked));
@@ -453,7 +454,9 @@ export default function UnlockButton({
     }
 
     if (!legalAccepted) {
-      setLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before checkout.');
+      setLegalError('Please tick the box to continue');
+      legalCheckboxRef.current?.focus();
+      legalCheckboxRef.current?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
 
@@ -636,6 +639,7 @@ export default function UnlockButton({
       ) : (
         <div className="space-y-3">
           <LegalAgeConsentCheckbox
+            ref={legalCheckboxRef}
             id={`unlock-legal-consent-${productId || 'item'}`}
             testId="unlock-checkout-legal-consent"
             darkSurface
@@ -649,8 +653,8 @@ export default function UnlockButton({
           <button
             type="button"
             onClick={handleStartCheckout}
-            disabled={isBusy || !legalAccepted}
-            className="w-full py-3.5 px-5 rounded-xl bg-[#F15A29] hover:bg-[#dc4c1e] text-white font-bold text-sm shadow-lg shadow-[#F15A29]/25 hover:shadow-[#F15A29]/40 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            disabled={isBusy}
+            className="w-full py-3.5 px-5 rounded-xl bg-[#F15A29] hover:bg-[#dc4c1e] text-white font-bold text-sm shadow-lg shadow-[#F15A29]/25 hover:shadow-[#F15A29]/40 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-65 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
           >
             {isBusy && (
               <span

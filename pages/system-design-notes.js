@@ -150,6 +150,7 @@ export default function SystemDesignNotesPage() {
 
   const pendingPollRef = useRef(null);
   const pollAttemptsRef = useRef(0);
+  const legalCheckboxRef = useRef(null);
 
   const isUnlocked =
     purchase?.entitlementStatus === 'UNLOCKED' &&
@@ -439,7 +440,9 @@ export default function SystemDesignNotesPage() {
     }
 
     if (!legalAccepted) {
-      setLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before checkout.');
+      setLegalError('Please tick the box to continue');
+      legalCheckboxRef.current?.focus();
+      legalCheckboxRef.current?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
 
@@ -938,6 +941,7 @@ export default function SystemDesignNotesPage() {
                 ) : (
                   <div className="space-y-3">
                     <LegalAgeConsentCheckbox
+                      ref={legalCheckboxRef}
                       id="sdn-checkout-legal-consent"
                       testId="sdn-checkout-legal-consent"
                       darkSurface
@@ -951,8 +955,8 @@ export default function SystemDesignNotesPage() {
                     <button
                       type="button"
                       onClick={handleUnlockClick}
-                      disabled={isBusy || isEmailUnverified || !legalAccepted}
-                      className="w-full min-h-[48px] px-6 py-3.5 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] disabled:opacity-60 disabled:cursor-not-allowed text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2"
+                      disabled={isBusy || isEmailUnverified}
+                      className="w-full min-h-[48px] px-6 py-3.5 rounded-xl bg-[#EF592A] hover:bg-[#d64b20] disabled:opacity-60 disabled:cursor-not-allowed text-[#FFFDF8] text-sm font-bold shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] motion-reduce:transform-none flex items-center justify-center space-x-2 cursor-pointer"
                     >
                       {isBusy && (
                         <span className="w-4 h-4 border-2 border-[#FFFDF8]/40 border-t-[#FFFDF8] rounded-full animate-spin" />

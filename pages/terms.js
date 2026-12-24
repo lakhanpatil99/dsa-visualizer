@@ -256,22 +256,8 @@ export default function TermsPage() {
     <LegalDocumentLayout
       title="Terms & Conditions — AlgoMania"
       metaDescription="AlgoMania Terms & Conditions covering 18+ eligibility, digital licences, internships, webinars, certificates, AI disclaimer, and Indian law."
-      eyebrow="Platform Terms"
       heading="Terms & Conditions"
-      summaryPoints={[
-        `Operated by ${LEGAL_OWNER_NAME} trading as ${LEGAL_BUSINESS_NAME} (${LEGAL_UDYAM_TEXT}), ${LEGAL_JURISDICTION}.`,
-        'You must be 18 or older to create an account or pay for any product or program.',
-        'All paid playbooks and trackers are licensed for single-user personal study only—resale or sharing is prohibited.',
-        'AI assistant answers can contain mistakes; completing tracks or certificates does not guarantee jobs or placements.',
-        `Copyright © 2025–2026 AlgoMania. Disputes governed by Indian law (courts in ${LEGAL_JURISDICTION}, without limiting mandatory consumer rights).`,
-      ]}
       sections={sections}
-      relatedLinks={[
-        { href: '/privacy', label: 'Privacy Policy' },
-        { href: '/refund-policy', label: 'Refund & Cancellation Policy' },
-        { href: '/account-deletion', label: 'Account & Data Deletion' },
-        { href: '/contact', label: 'Contact Us' },
-      ]}
     />
   );
 }

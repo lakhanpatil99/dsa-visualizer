@@ -266,24 +266,51 @@ export default function PrivacyPolicyPage() {
     {
       id: 'retention',
       title: 'Data Retention',
-      preview: 'Active accounts, 8-year tax/accounting records, and certificate records.',
       body: (
-        <ul className="list-disc pl-5 space-y-1.5">
-          <li>
-            <strong>Account &amp; Learning Progress:</strong> Retained while your account stays
-            active until you delete your account or submit an erasure request.
-          </li>
-          <li>
-            <strong>Payment, Order &amp; Invoice Records:</strong> Transaction references, order
-            amounts, dates, and refund records are retained for{' '}
-            <strong>{LEGAL_TIMELINES.taxRetention}</strong> as required by tax and accounting laws
-            and to defend payment disputes or chargebacks.
-          </li>
-          <li>
-            <strong>Issued Certificates:</strong> Retained in the verification registry so earned
-            credentials remain verifiable unless revoked or removed upon verified email request.
-          </li>
-        </ul>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-[15px] leading-[1.6]">
+            <thead>
+              <tr className="border-b border-[#DED9CE] dark:border-[#383630]">
+                <th className="py-2.5 pr-4 font-semibold text-[#0B3018] dark:text-[#FFFDF8]">
+                  Record Category
+                </th>
+                <th className="py-2.5 font-semibold text-[#0B3018] dark:text-[#FFFDF8]">
+                  Retention Period &amp; Purpose
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#DED9CE]/70 dark:divide-[#383630]/70">
+              <tr>
+                <td className="py-3 pr-4 align-top font-medium">
+                  Account &amp; Learning Progress
+                </td>
+                <td className="py-3 align-top">
+                  Retained while your account stays active until you delete your account or submit
+                  an erasure request.
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3 pr-4 align-top font-medium">
+                  Payment, Order &amp; Invoice Records
+                </td>
+                <td className="py-3 align-top">
+                  Transaction references, order amounts, dates, and refund records are retained for{' '}
+                  <strong>{LEGAL_TIMELINES.taxRetention}</strong> as required by tax and accounting
+                  laws and to defend payment disputes or chargebacks.
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3 pr-4 align-top font-medium">
+                  Issued Certificates
+                </td>
+                <td className="py-3 align-top">
+                  Retained in the verification registry so earned credentials remain verifiable
+                  unless revoked or removed upon verified email request.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       ),
     },
     {
@@ -358,21 +385,20 @@ export default function PrivacyPolicyPage() {
     {
       id: 'grievance-officer',
       title: 'Grievance Officer & Escalation',
-      preview: 'Direct contact details, 48-hour acknowledgement, and 30-day resolution SLA.',
       body: (
-        <div className="space-y-2">
+        <>
           <p>
             For any privacy inquiry, data access/erasure request, or grievance, contact our Grievance
             Officer:
           </p>
-          <ul className="list-none space-y-1 text-sm bg-[#FAF8F3] dark:bg-[#1D1C19] p-4 rounded-xl border border-[#DED9CE] dark:border-[#383630]">
-            <li>
+          <address className="not-italic space-y-1 text-[16px] leading-[1.75]">
+            <div>
               <strong>Name:</strong> {LEGAL_GRIEVANCE_OFFICER.name}
-            </li>
-            <li>
+            </div>
+            <div>
               <strong>Business:</strong> {LEGAL_BUSINESS_NAME} ({LEGAL_UDYAM_TEXT})
-            </li>
-            <li>
+            </div>
+            <div>
               <strong>Email:</strong>{' '}
               <a
                 href={`mailto:${LEGAL_GRIEVANCE_OFFICER.email}`}
@@ -380,21 +406,21 @@ export default function PrivacyPolicyPage() {
               >
                 {LEGAL_GRIEVANCE_OFFICER.email}
               </a>
-            </li>
-            <li>
+            </div>
+            <div>
               <strong>Address:</strong> {LEGAL_GRIEVANCE_OFFICER.address}
-            </li>
-            <li>
+            </div>
+            <div>
               <strong>Response Timelines:</strong> Acknowledged within{' '}
               <strong>{LEGAL_GRIEVANCE_OFFICER.acknowledgementSla}</strong> and resolved within{' '}
               <strong>{LEGAL_GRIEVANCE_OFFICER.resolutionSla}</strong>.
-            </li>
-          </ul>
+            </div>
+          </address>
           <p>
             If your concern is not resolved satisfactorily within {LEGAL_GRIEVANCE_OFFICER.resolutionSla}
             , you may escalate your complaint to the Data Protection Board of India.
           </p>
-        </div>
+        </>
       ),
     },
     {
@@ -415,22 +441,8 @@ export default function PrivacyPolicyPage() {
     <LegalDocumentLayout
       title="Privacy Policy — AlgoMania"
       metaDescription="AlgoMania Privacy Policy detailing personal data collection, device permissions, 18+ eligibility, retention, account deletion, and DPDP Act compliance."
-      eyebrow="Privacy & Data Protection"
       heading="Privacy Policy"
-      summaryPoints={[
-        `${LEGAL_BUSINESS_NAME} (www.algomania.in and the AlgoMania Android app) is operated by sole proprietor ${LEGAL_OWNER_NAME} (${LEGAL_UDYAM_TEXT}).`,
-        'Strictly for individuals aged 18 years or older.',
-        'Collects only account identity, learning progress, code submissions, optional internship/webinar info, and Razorpay reference IDs (never card numbers or UPI PINs).',
-        'Camera (QR scanner) and Microphone (assistant voice) activate only when you tap them; camera QR scans are decoded locally on your device without uploading video or photos.',
-        `Delete your account anytime in Account Settings or request manual removal via ${LEGAL_CONTACT_EMAIL} (processed within ${LEGAL_TIMELINES.deletionEmailSla}).`,
-      ]}
       sections={sections}
-      relatedLinks={[
-        { href: '/terms', label: 'Terms & Conditions' },
-        { href: '/refund-policy', label: 'Refund & Cancellation Policy' },
-        { href: '/account-deletion', label: 'Account & Data Deletion' },
-        { href: '/contact', label: 'Contact Us' },
-      ]}
     />
   );
 }

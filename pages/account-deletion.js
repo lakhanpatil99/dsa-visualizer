@@ -126,21 +126,8 @@ export default function AccountDeletionPage() {
     <LegalDocumentLayout
       title="Account & Data Deletion — AlgoMania"
       metaDescription="Public instructions to delete your AlgoMania account in-app or by email without logging in, and what data is deleted, anonymised, or retained."
-      eyebrow="Privacy & Account Controls"
       heading="Account & Data Deletion"
-      summaryPoints={[
-        'Publicly accessible without signing in on both www.algomania.in and the AlgoMania Android app.',
-        'Self-service deletion inside Account Settings requires recent sign-in confirmation before removing any data.',
-        `Cannot sign in or uninstalled the app? Email ${LEGAL_CONTACT_EMAIL} from your registered email—handled within ${LEGAL_TIMELINES.deletionEmailSla}.`,
-        'Earned certificates stay publicly verifiable after deletion unless you ask us via email to permanently remove them.',
-      ]}
       sections={sections}
-      relatedLinks={[
-        { href: '/account', label: 'Open Account Settings' },
-        { href: '/privacy', label: 'Privacy Policy' },
-        { href: '/terms', label: 'Terms & Conditions' },
-        { href: '/contact', label: 'Contact Us' },
-      ]}
     />
   );
 }

@@ -106,6 +106,8 @@ export default function InternshipApplicationWizard() {
   const [applicationLegalError, setApplicationLegalError] = useState('');
   const [checkoutLegalAccepted, setCheckoutLegalAccepted] = useState(false);
   const [checkoutLegalError, setCheckoutLegalError] = useState('');
+  const applicationConsentRef = useRef(null);
+  const checkoutConsentRef = useRef(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -336,7 +338,9 @@ export default function InternshipApplicationWizard() {
       return;
     }
     if (!applicationLegalAccepted) {
-      setApplicationLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy.');
+      setApplicationLegalError('Please tick the box to continue');
+      applicationConsentRef.current?.focus();
+      applicationConsentRef.current?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
 
@@ -413,7 +417,9 @@ export default function InternshipApplicationWizard() {
   const handleInitiatePayment = async () => {
     if (paymentLoading || !submittedApplication) return;
     if (!checkoutLegalAccepted) {
-      setCheckoutLegalError('Please confirm you are 18 or older and agree to the Terms and Privacy Policy before paying.');
+      setCheckoutLegalError('Please tick the box to continue');
+      checkoutConsentRef.current?.focus();
+      checkoutConsentRef.current?.scrollIntoView?.({ block: 'nearest' });
       return;
     }
     setPaymentLoading(true);
@@ -1271,6 +1277,7 @@ export default function InternshipApplicationWizard() {
 
               <div className="mt-4">
                 <LegalAgeConsentCheckbox
+                  ref={applicationConsentRef}
                   id="internship-apply-legal-consent"
                   testId="internship-apply-legal-consent"
                   darkSurface
@@ -1294,7 +1301,7 @@ export default function InternshipApplicationWizard() {
               </button>
               <button
                 type="button"
-                disabled={loading || !applicationLegalAccepted}
+                disabled={loading}
                 onClick={handleSubmitApplication}
                 className="px-6 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-xs flex items-center space-x-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -1371,6 +1378,7 @@ export default function InternshipApplicationWizard() {
               </div>
 
               <LegalAgeConsentCheckbox
+                ref={checkoutConsentRef}
                 id="internship-checkout-legal-consent"
                 testId="internship-checkout-legal-consent"
                 darkSurface
@@ -1405,7 +1413,7 @@ export default function InternshipApplicationWizard() {
 
                 <button
                   type="button"
-                  disabled={paymentLoading || !checkoutLegalAccepted}
+                  disabled={paymentLoading}
                   onClick={handleInitiatePayment}
                   className="w-full sm:w-auto px-8 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-md flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-transform active:scale-95"
                 >

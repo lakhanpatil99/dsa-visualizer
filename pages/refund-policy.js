@@ -150,21 +150,8 @@ export default function RefundPolicyPage() {
     <LegalDocumentLayout
       title="Refund & Cancellation Policy — AlgoMania"
       metaDescription="AlgoMania Refund & Cancellation Policy covering delivered digital goods, automated duplicate-charge refunds, cancelled webinars, rejected internships, and timelines."
-      eyebrow="Billing & Refunds"
       heading="Refund & Cancellation Policy"
-      summaryPoints={[
-        'Delivered digital goods (System Design Notes and Cold Email Tracker) are non-refundable once unlocked, except where defective, undeliverable, or required by law.',
-        'Automated duplicate-payment refunds run on our backend for Digital Products and Live Webinars; double bank debits for Internship fees are handled manually upon email request.',
-        'Cancelled webinars (not rescheduled) and internship applications rejected prior to onboarding receive a full refund.',
-        `Manual refund requests sent to ${LEGAL_CONTACT_EMAIL} are reviewed within ${LEGAL_TIMELINES.refundReview}; approved refunds normally settle within ${LEGAL_TIMELINES.refundSettlement}.`,
-      ]}
       sections={sections}
-      relatedLinks={[
-        { href: '/terms', label: 'Terms & Conditions' },
-        { href: '/privacy', label: 'Privacy Policy' },
-        { href: '/account-deletion', label: 'Account & Data Deletion' },
-        { href: '/contact', label: 'Contact Us' },
-      ]}
     />
   );
 }
