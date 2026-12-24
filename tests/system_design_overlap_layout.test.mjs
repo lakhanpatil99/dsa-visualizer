@@ -10,6 +10,7 @@ import {
   ZOOM_CONTROLS_WIDTH,
   ZOOM_PANEL_GAP,
   canOpenBriefAndAssistantTogether,
+  formatReferenceSolutionBannerText,
   getCanvasFitViewPadding,
   getDesktopBottomBarBounds,
   getDesktopZoomControlsMarginLeft,
@@ -121,5 +122,22 @@ describe('System Design Lab — Overlap Prevention & Responsive Layout', () => {
     assert.match(shellSrc, /env\(safe-area-inset-top/);
     assert.match(shellSrc, /env\(safe-area-inset-bottom/);
     assert.equal(shouldHideBottomNav('/labs/system-design'), true);
+  });
+
+  test('Reference solution banner shows dynamic saved time or falls back cleanly when unsaved/failed without overlapping Restore button', () => {
+    assert.equal(
+      formatReferenceSolutionBannerText('10:40 AM'),
+      'Reference solution. Your design was saved at 10:40 AM.'
+    );
+    assert.equal(formatReferenceSolutionBannerText(null), 'Reference solution.');
+    assert.equal(formatReferenceSolutionBannerText(undefined), 'Reference solution.');
+    assert.equal(formatReferenceSolutionBannerText('   '), 'Reference solution.');
+
+    const shellSrc = read('src/components/system-design/SystemDesignLabShell.js');
+    assert.equal(shellSrc.includes('Viewing Reference Solution'), false);
+    assert.match(shellSrc, /formatReferenceSolutionBannerText\(saveStamp\)/);
+    assert.match(shellSrc, /setSaveStamp\(null\)/);
+    assert.match(shellSrc, /data-testid="reference-solution-banner-text"/);
+    assert.match(shellSrc, /shrink-0 min-h-\[44px\][\s\S]*Restore my design/);
   });
 });

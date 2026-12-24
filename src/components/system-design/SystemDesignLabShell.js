@@ -41,6 +41,7 @@ import {
 import {
   canOpenBriefAndAssistantTogether,
   DESKTOP_BREAKPOINT,
+  formatReferenceSolutionBannerText,
   getCanvasFitViewPadding,
   getDesktopBottomBarBounds,
 } from '../../../lib/system-design/canvasLayout';
@@ -230,6 +231,8 @@ export default function SystemDesignLabShell() {
     const ok = saveProblemDiagram(problem.id, { nodes, edges });
     if (ok) {
       setSaveStamp(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    } else {
+      setSaveStamp(null);
     }
   }, [hydrated, problem.id, nodes, edges]);
 
@@ -1238,13 +1241,16 @@ export default function SystemDesignLabShell() {
             </>
           ) : (
             <>
-              <span className="font-semibold text-[#24231F] dark:text-[#FFFDF8]">
-                Viewing Reference Solution · saved locally {saveStamp || 'now'}
+              <span
+                data-testid="reference-solution-banner-text"
+                className="min-w-0 font-semibold text-[#24231F] dark:text-[#FFFDF8] break-words"
+              >
+                {formatReferenceSolutionBannerText(saveStamp)}
               </span>
               <button
                 type="button"
                 onClick={handleRestoreStudentDesign}
-                className="min-h-[44px] px-3.5 rounded-xl bg-[#28533D] text-white font-bold hover:bg-[#1f4230] transition-colors"
+                className="shrink-0 min-h-[44px] px-3.5 rounded-xl bg-[#28533D] text-white font-bold hover:bg-[#1f4230] transition-colors"
               >
                 Restore my design
               </button>
