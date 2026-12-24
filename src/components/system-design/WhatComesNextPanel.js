@@ -222,7 +222,7 @@ export default function WhatComesNextPanel({
               <button
                 type="button"
                 onClick={() => setShowAllNodes((v) => !v)}
-                className="font-bold text-[#EF592A] hover:underline min-h-[32px] px-1"
+                className="font-bold text-[#EF592A] hover:underline min-h-[44px] px-2"
               >
                 {showAllNodes ? 'Scoped only' : 'Show all (48)'}
               </button>
@@ -244,7 +244,7 @@ export default function WhatComesNextPanel({
                       : LLD_PALETTE[0];
                     chooseNode(block, entityName);
                   }}
-                  className="min-h-[34px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-mono font-semibold text-[#24231F] dark:text-[#EAE7DF] hover:border-[#EF592A]"
+                  className="min-h-[44px] px-3 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs font-mono font-semibold text-[#24231F] dark:text-[#EAE7DF] hover:border-[#EF592A]"
                 >
                   + {entityName}
                 </button>
@@ -254,7 +254,7 @@ export default function WhatComesNextPanel({
         </div>
 
         {/* Body (Categories or Nodes List) */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 pb-[max(1rem,env(safe-area-inset-bottom,0px))] space-y-1.5">
           {showingCategories ? (
             categoryItems.map((cat, idx) => {
               const highlighted = idx === activeIdx;
@@ -304,7 +304,7 @@ export default function WhatComesNextPanel({
                 <button
                   type="button"
                   onClick={() => setShowAllNodes(true)}
-                  className="min-h-[40px] px-3 rounded-xl border border-[#EF592A] text-[#EF592A] font-bold"
+                  className="min-h-[44px] px-3 rounded-xl border border-[#EF592A] text-[#EF592A] font-bold"
                 >
                   Search all 48 nodes
                 </button>
