@@ -39,6 +39,12 @@ import {
   resolveSystemDesignTrackParam,
 } from '../../../lib/navigation/deepLink';
 import {
+  canOpenBriefAndAssistantTogether,
+  DESKTOP_BREAKPOINT,
+  getCanvasFitViewPadding,
+  getDesktopBottomBarBounds,
+} from '../../../lib/system-design/canvasLayout';
+import {
   buildWalkthroughSteps,
   validateArchitecture,
 } from '../../../lib/system-design/validatorEngine';
@@ -94,7 +100,9 @@ export default function SystemDesignLabShell() {
   const [activeLldRelation, setActiveLldRelation] = useState('has');
   const [confirmAction, setConfirmAction] = useState(null); // null | 'clear' | 'reset' | 'solution'
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [arrowHintOpen, setArrowHintOpen] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
+  const [viewportWidth, setViewportWidth] = useState(1366);
   const [validationResult, setValidationResult] = useState(null);
   const [revealedHintsCount, setRevealedHintsCount] = useState(0);
 
@@ -104,11 +112,42 @@ export default function SystemDesignLabShell() {
   const [walkthroughStepIdx, setWalkthroughStepIdx] = useState(-1);
 
   const fitViewFnRef = useRef(null);
+  const arrowHintRef = useRef(null);
   const isUndoRedoRef = useRef(false);
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
   nodesRef.current = nodes;
   edgesRef.current = edges;
+
+  // Track viewport width cleanly for responsive bottom-sheet mutual exclusion & panel clearances
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const updateWidth = () => setViewportWidth(window.innerWidth);
+    updateWidth();
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  // Auto-dismiss transient canvas status toast after 3 seconds
+  useEffect(() => {
+    if (!statusNotice) return undefined;
+    const timer = window.setTimeout(() => {
+      setStatusNotice('');
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [statusNotice]);
+
+  // Close arrow guidance popover on outside click/tap
+  useEffect(() => {
+    if (!arrowHintOpen || typeof document === 'undefined') return undefined;
+    const onPointerDown = (e) => {
+      if (arrowHintRef.current && !arrowHintRef.current.contains(e.target)) {
+        setArrowHintOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [arrowHintOpen]);
 
   // Sync deep-link query ?track=&problem=
   useEffect(() => {
@@ -642,21 +681,58 @@ export default function SystemDesignLabShell() {
     [connectMode, connectSourceId, commitGraphChange, problem.track, activeLldRelation]
   );
 
-  const selectOnlyNode = useCallback((nodeId) => {
-    setNodes((prev) => prev.map((n) => ({ ...n, selected: n.id === nodeId })));
-    setEdges((prev) => prev.map((e) => (e.selected ? { ...e, selected: false } : e)));
-  }, []);
+  const selectOnlyNode = useCallback(
+    (nodeId) => {
+      setNodes((prev) => prev.map((n) => ({ ...n, selected: n.id === nodeId })));
+      setEdges((prev) => prev.map((e) => (e.selected ? { ...e, selected: false } : e)));
+      setArrowHintOpen(false);
+      if (!connectMode && typeof window !== 'undefined' && window.innerWidth < DESKTOP_BREAKPOINT) {
+        setBriefOpen(false);
+        setMoreMenuOpen(false);
+      }
+    },
+    [connectMode]
+  );
 
-  const selectOnlyEdge = useCallback((edgeId) => {
-    setEdges((prev) => prev.map((e) => ({ ...e, selected: e.id === edgeId })));
-    setNodes((prev) => prev.map((n) => (n.selected ? { ...n, selected: false } : n)));
-  }, []);
+  const selectOnlyEdge = useCallback(
+    (edgeId) => {
+      setEdges((prev) => prev.map((e) => ({ ...e, selected: e.id === edgeId })));
+      setNodes((prev) => prev.map((n) => (n.selected ? { ...n, selected: false } : n)));
+      setArrowHintOpen(false);
+      if (!connectMode && typeof window !== 'undefined' && window.innerWidth < DESKTOP_BREAKPOINT) {
+        setBriefOpen(false);
+        setMoreMenuOpen(false);
+      }
+    },
+    [connectMode]
+  );
 
   const clearSelection = useCallback(() => {
     setNodes((prev) => (prev.some((n) => n.selected) ? prev.map((n) => ({ ...n, selected: false })) : prev));
     setEdges((prev) => (prev.some((e) => e.selected) ? prev.map((e) => ({ ...e, selected: false })) : prev));
     setMoreMenuOpen(false);
   }, []);
+
+  const handleToggleBrief = useCallback(() => {
+    setArrowHintOpen(false);
+    setBriefOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        const currentW =
+          typeof window !== 'undefined' ? window.innerWidth : viewportWidth;
+        if (currentW < DESKTOP_BREAKPOINT) {
+          clearSelection();
+          setAddPanelState(null);
+          setResultsOpen(false);
+          setMoreMenuOpen(false);
+        }
+        if (!canOpenBriefAndAssistantTogether(currentW) && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('algomania:assistant-close'));
+        }
+      }
+      return next;
+    });
+  }, [clearSelection, viewportWidth]);
 
   const updateSelectedNodeField = useCallback((field, value) => {
     setNodes((prev) =>
@@ -747,8 +823,13 @@ export default function SystemDesignLabShell() {
         setShowShortcuts(false);
         setConfirmAction(null);
         setMoreMenuOpen(false);
+        setArrowHintOpen(false);
         setResultsOpen(false);
         setAddPanelState(null);
+        if (typeof window !== 'undefined' && window.innerWidth < DESKTOP_BREAKPOINT) {
+          setBriefOpen(false);
+          clearSelection();
+        }
       } else if (!mod && e.key.toLowerCase() === 'f') {
         if (fitViewFnRef.current) fitViewFnRef.current();
       }
@@ -763,6 +844,7 @@ export default function SystemDesignLabShell() {
     handleDeleteSelected,
     selectedNodeIds.length,
     selectedEdgeIds.length,
+    clearSelection,
   ]);
 
   // Bidirectional mutual exclusion with global AlgoMania Assistant (reused from _app.js)
@@ -776,15 +858,24 @@ export default function SystemDesignLabShell() {
         setResultsOpen(false);
         setPickerOpen(false);
         setMoreMenuOpen(false);
+        setArrowHintOpen(false);
+        if (!canOpenBriefAndAssistantTogether(window.innerWidth)) {
+          setBriefOpen(false);
+          clearSelection();
+        }
       }
     };
     window.addEventListener('algomania:assistant-state', onAssistantState);
     return () => window.removeEventListener('algomania:assistant-state', onAssistantState);
-  }, []);
+  }, [clearSelection]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (addPanelState || resultsOpen || pickerOpen) {
+      setArrowHintOpen(false);
+      if (window.innerWidth < DESKTOP_BREAKPOINT) {
+        setBriefOpen(false);
+      }
       window.dispatchEvent(new CustomEvent('algomania:assistant-close'));
     }
   }, [addPanelState, resultsOpen, pickerOpen]);
@@ -794,12 +885,72 @@ export default function SystemDesignLabShell() {
     [allProblems, solvedMap]
   );
 
+  const entityEditorOpen = Boolean(
+    (selectedNode || (selectedEdge && problem.track === 'lld')) &&
+      !connectMode &&
+      !addPanelState &&
+      !resultsOpen &&
+      !assistantOpen &&
+      !pickerOpen
+  );
+
+  const mobileSheetOpen = Boolean(
+    briefOpen ||
+      entityEditorOpen ||
+      addPanelState ||
+      resultsOpen ||
+      pickerOpen ||
+      assistantOpen
+  );
+
+  const bottomBarBounds = useMemo(
+    () =>
+      getDesktopBottomBarBounds({
+        viewportWidth,
+        briefOpen,
+        entityEditorOpen,
+        addPanelOpen: Boolean(addPanelState),
+        resultsOpen,
+        assistantOpen,
+      }),
+    [viewportWidth, briefOpen, entityEditorOpen, addPanelState, resultsOpen, assistantOpen]
+  );
+
+  const fitViewPadding = useMemo(
+    () =>
+      getCanvasFitViewPadding({
+        viewportWidth,
+        briefOpen,
+        entityEditorOpen,
+        addPanelOpen: Boolean(addPanelState),
+        resultsOpen,
+        assistantOpen,
+        walkthroughOpen: walkthroughSteps.length > 0,
+      }),
+    [
+      viewportWidth,
+      briefOpen,
+      entityEditorOpen,
+      addPanelState,
+      resultsOpen,
+      assistantOpen,
+      walkthroughSteps.length,
+    ]
+  );
+
+  const hideMiniMap = Boolean(
+    addPanelState ||
+      resultsOpen ||
+      assistantOpen ||
+      (entityEditorOpen && viewportWidth < 1024)
+  );
+
   return (
     <div className="w-full h-full flex-1 min-h-0 flex flex-col overflow-hidden overflow-x-clip">
-      {/* Slim 56px Studio Header Bar */}
-      <header className="h-14 shrink-0 w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-2 sm:px-4 flex items-center justify-between gap-2 z-30">
+      {/* Slim 56px Studio Header Bar (respects safe-area cutouts) */}
+      <header className="min-h-14 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] shrink-0 w-full border-b border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] px-2 sm:px-4 pl-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))] flex items-center justify-between gap-1.5 sm:gap-2 z-30">
         {/* Left: Back + Problem Picker */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden">
           <Link
             href="/algorithms"
             aria-label="Back to catalog"
@@ -813,12 +964,12 @@ export default function SystemDesignLabShell() {
             type="button"
             onClick={() => setPickerOpen(true)}
             data-testid="problem-picker-btn"
-            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left min-w-0"
+            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] hover:border-[#EF592A] transition-colors text-left min-w-0 flex-1 sm:flex-initial max-w-full"
           >
             <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-[#F6DDD0] dark:bg-[#EF592A]/20 text-[#EF592A] shrink-0">
               {problem.track.toUpperCase()}
             </span>
-            <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate max-w-[60px] xs:max-w-[95px] sm:max-w-[200px] md:max-w-[260px]">
+            <h1 className="text-xs sm:text-sm font-bold text-[#24231F] dark:text-[#FFFDF8] truncate min-w-0 flex-1 sm:flex-initial sm:max-w-[200px] md:max-w-[260px]">
               {problem.title}
             </h1>
             <span className="hidden sm:inline text-[11px] font-mono text-[#69665F] dark:text-[#A09D95] shrink-0">
@@ -1156,42 +1307,100 @@ export default function SystemDesignLabShell() {
             activeWalkthroughStep?.edgeId ? [activeWalkthroughStep.edgeId] : []
           }
           highlightedEdgeIds={validationResult?.highlightedEdgeIds || []}
+          isBriefOpen={briefOpen}
+          hideZoomControls={mobileSheetOpen}
+          hideMiniMap={hideMiniMap}
+          walkthroughActive={walkthroughSteps.length > 0}
+          fitViewPadding={fitViewPadding}
         />
 
-        {/* TOP-LEFT OVERLAY: Collapsible Problem Brief + Status Chips */}
-        <div className="pointer-events-none absolute top-3 left-3 z-30 flex flex-col items-start gap-2 max-w-[calc(100%-84px)]">
-          <div className="flex flex-wrap items-center gap-2">
-            <ProblemBriefCard
-              problem={problem}
-              isOpen={briefOpen}
-              onToggle={() => setBriefOpen((v) => !v)}
-            />
-
-            <span className="hidden sm:inline-flex px-2.5 py-1.5 rounded-full text-[11px] font-mono bg-[#FFFDF8]/92 dark:bg-[#24231F]/92 border border-[#DED9CE] dark:border-[#383630] text-[#69665F] dark:text-[#A09D95] shadow-xs">
-              {problem.track === 'lld'
-                ? 'Arrows show dependency direction (Class → dependency / interface)'
-                : 'Arrows show request or data flow direction (Caller → Target)'}
-            </span>
-
-            {connectMode && (
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm">
-                {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
-              </span>
-            )}
-
-            {statusNotice && (
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-xs">
-                {statusNotice}
-              </span>
-            )}
-          </div>
+        {/* TOP-LEFT OVERLAY: Collapsible Problem Brief (desktop side panel, mobile bottom sheet) */}
+        <div
+          className={`pointer-events-none absolute top-3 left-3 ${
+            briefOpen
+              ? 'bottom-3 right-3 md:right-auto z-50 md:z-30'
+              : `z-30 ${mobileSheetOpen ? 'hidden md:flex' : 'flex'}`
+          } flex-col items-start`}
+        >
+          <ProblemBriefCard
+            problem={problem}
+            isOpen={briefOpen}
+            onToggle={handleToggleBrief}
+          />
         </div>
 
-        {/* TOP-RIGHT OVERLAY: Floating '+' Add Node Button */}
-        <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
+        {/* TOP-CENTER TOAST: Auto-dismisses after 3s, screen-reader live, never blocks pointer clicks */}
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          style={{ '--sd-toast-left': briefOpen ? '374px' : '112px' }}
+          className="pointer-events-none select-none absolute top-[64px] sm:top-3 left-3 right-3 md:left-[var(--sd-toast-left)] md:right-[148px] z-20 flex justify-center"
+        >
+          {statusNotice ? (
+            <span
+              data-testid="canvas-status-toast"
+              className="max-w-full truncate px-3 py-1.5 rounded-full text-[11px] font-mono bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 border border-[#DED9CE] dark:border-[#383630] text-[#24231F] dark:text-[#FFFDF8] shadow-sm"
+            >
+              {statusNotice}
+            </span>
+          ) : null}
+        </div>
+
+        {/* TOP-RIGHT OVERLAY: Canvas Arrow Guidance 'i' Popover + '+' Add Node Button */}
+        <div
+          className={`absolute top-3 right-3 z-30 ${
+            addPanelState || resultsOpen || assistantOpen
+              ? 'hidden'
+              : mobileSheetOpen
+              ? 'hidden md:flex'
+              : 'flex'
+          } items-center gap-2`}
+        >
+          <div ref={arrowHintRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setArrowHintOpen((v) => !v)}
+              aria-expanded={arrowHintOpen}
+              aria-controls="canvas-arrow-hint-popover"
+              aria-label="Arrow direction help"
+              title="Arrow direction help"
+              data-testid="arrow-hint-btn"
+              className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border text-sm font-bold shadow-sm transition-colors ${
+                arrowHintOpen
+                  ? 'border-[#28533D] bg-[#28533D] text-[#FFFDF8]'
+                  : 'border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 text-[#24231F] dark:text-[#FFFDF8] hover:border-[#EF592A]'
+              }`}
+            >
+              <span aria-hidden="true" className="text-base leading-none">
+                ⓘ
+              </span>
+            </button>
+
+            {arrowHintOpen && (
+              <div
+                id="canvas-arrow-hint-popover"
+                role="dialog"
+                aria-label="Arrow direction help"
+                data-testid="arrow-hint-popover"
+                className="absolute top-full right-0 mt-2 md:top-0 md:mt-0 md:right-full md:mr-2 w-[min(264px,calc(100vw-24px))] rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] p-3 shadow-xl text-xs text-[#24231F] dark:text-[#EAE7DF] z-40"
+              >
+                <div className="font-mono font-bold uppercase text-[10px] tracking-wider text-[#EF592A] mb-1">
+                  Connection Direction
+                </div>
+                <p className="leading-relaxed text-[#69665F] dark:text-[#A09D95]">
+                  {problem.track === 'lld'
+                    ? 'Arrows show dependency direction (Class → dependency / interface).'
+                    : 'Arrows show request or data flow direction (Caller → Target).'}
+                </p>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() => {
+              setArrowHintOpen(false);
               setResultsOpen(false);
               setMoreMenuOpen(false);
               setAddPanelState({ mode: 'free' });
@@ -1208,7 +1417,10 @@ export default function SystemDesignLabShell() {
 
         {/* Empty Canvas Guidance */}
         {nodes.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+          <div
+            style={{ '--sd-empty-left': briefOpen ? '362px' : '0px' }}
+            className="pointer-events-none absolute inset-0 md:pl-[var(--sd-empty-left)] z-10 flex items-center justify-center p-6"
+          >
             <div className="max-w-xs text-center rounded-2xl bg-[#FFFDF8]/92 dark:bg-[#24231F]/92 border border-[#DED9CE] dark:border-[#383630] p-4 shadow-sm space-y-2">
               <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#EF592A]">
                 Clean Studio Canvas
@@ -1225,45 +1437,66 @@ export default function SystemDesignLabShell() {
           </div>
         )}
 
-        {/* Compact Selected Node / Edge Floating Inspector (only when item selected & drawers closed) */}
-        {(selectedNode || (selectedEdge && problem.track === 'lld')) &&
-          !addPanelState &&
-          !resultsOpen && (
-            <div className="absolute bottom-20 lg:bottom-4 right-3 z-30 w-[min(300px,calc(100vw-24px))] rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8]/96 dark:bg-[#24231F]/96 shadow-xl p-3 space-y-2.5 text-xs">
-              {selectedNode ? (
-                <>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold uppercase text-[10px] tracking-wider text-[#EF592A]">
-                      {selectedNode.data?.lld ? 'OOP Entity' : 'Node Inspector'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={clearSelection}
-                      aria-label="Close inspector"
-                      className="min-w-[32px] min-h-[32px] rounded-lg text-[#69665F] hover:text-[#24231F] dark:hover:text-[#FFFDF8]"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  {selectedNode.data?.lld ? (
+        {/* Selected Node / Edge Inspector: mobile bottom sheet (< 768px) or non-overlapping desktop card */}
+        {entityEditorOpen && (
+          <div
+            role="dialog"
+            aria-modal="false"
+            aria-label={selectedNode ? (selectedNode.data?.lld ? 'OOP Entity' : 'Node Inspector') : 'OOP Relation'}
+            className={`fixed inset-0 z-50 flex flex-col justify-end bg-[#1A1916]/55 backdrop-blur-xs md:inset-auto md:block md:bg-transparent md:backdrop-blur-none ${
+              walkthroughSteps.length > 0 ? 'md:bottom-[180px]' : 'md:bottom-[76px]'
+            } lg:bottom-4 md:right-3 md:z-30`}
+          >
+            <button
+              type="button"
+              aria-label="Close inspector"
+              onClick={clearSelection}
+              className="flex-1 w-full md:hidden cursor-default"
+            />
+
+            <div
+              data-testid="entity-editor-panel"
+              className="w-full max-h-[78dvh] md:max-h-[min(360px,calc(100dvh-260px))] rounded-t-3xl md:rounded-2xl md:w-[276px] lg:w-[288px] border-t md:border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8] dark:bg-[#24231F] md:bg-[#FFFDF8]/96 md:dark:bg-[#24231F]/96 shadow-2xl md:shadow-xl flex flex-col min-h-0 overflow-hidden text-xs"
+            >
+              <div className="px-3.5 py-2 border-b border-[#DED9CE] dark:border-[#383630] flex items-center justify-between gap-2 shrink-0 bg-[#FAF8F3] dark:bg-[#1D1C19]">
+                <span className={`font-mono font-bold uppercase text-[10px] tracking-wider ${
+                  selectedNode ? 'text-[#EF592A]' : 'text-[#28533D] dark:text-[#84E1B0]'
+                }`}>
+                  {selectedNode ? (selectedNode.data?.lld ? 'OOP Entity' : 'Node Inspector') : 'OOP Relation'}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  aria-label="Close inspector"
+                  data-testid="close-entity-editor-btn"
+                  className="min-w-[44px] min-h-[44px] -my-1 -mr-1.5 inline-flex items-center justify-center rounded-xl text-[#69665F] hover:text-[#24231F] dark:hover:text-[#FFFDF8]"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto p-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] md:pb-3.5 space-y-2.5">
+                {selectedNode ? (
+                  selectedNode.data?.lld ? (
                     <>
                       <input
                         type="text"
                         value={selectedNode.data.lld.name || ''}
                         onChange={(e) => updateSelectedLldField('name', e.target.value)}
                         aria-label="Entity name"
-                        className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-bold"
+                        className="w-full min-h-[44px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-bold"
                       />
-                      <div className="grid grid-cols-3 gap-1">
+                      <div className="grid grid-cols-3 gap-1.5">
                         {['class', 'interface', 'enum'].map((k) => (
                           <button
                             key={k}
                             type="button"
                             onClick={() => updateSelectedLldField('kind', k)}
-                            className={`min-h-[36px] rounded-lg text-[10px] font-mono font-bold uppercase border ${selectedNode.data.lld.kind === k
+                            className={`min-h-[44px] rounded-lg text-[10px] font-mono font-bold uppercase border ${
+                              selectedNode.data.lld.kind === k
                                 ? 'bg-[#EF592A] text-white border-[#EF592A]'
                                 : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] border-[#DED9CE] dark:border-[#383630]'
-                              }`}
+                            }`}
                           >
                             {k}
                           </button>
@@ -1279,7 +1512,8 @@ export default function SystemDesignLabShell() {
                           )
                         }
                         placeholder="Methods (one per line)"
-                        className="w-full px-2.5 py-1.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-mono text-[11px]"
+                        aria-label="Entity methods"
+                        className="w-full min-h-[56px] px-2.5 py-2 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-mono text-[11px]"
                       />
                     </>
                   ) : (
@@ -1289,7 +1523,7 @@ export default function SystemDesignLabShell() {
                         value={selectedNode.data?.label || ''}
                         onChange={(e) => updateSelectedNodeField('label', e.target.value)}
                         aria-label="Node label"
-                        className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-bold"
+                        className="w-full min-h-[44px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] font-bold"
                       />
                       <input
                         type="text"
@@ -1297,27 +1531,12 @@ export default function SystemDesignLabShell() {
                         onChange={(e) => updateSelectedNodeField('note', e.target.value)}
                         placeholder="Optional note (TTL, shard key...)"
                         aria-label="Node note"
-                        className="w-full min-h-[40px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]"
+                        className="w-full min-h-[44px] px-2.5 rounded-lg border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19]"
                       />
                     </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold uppercase text-[10px] tracking-wider text-[#28533D] dark:text-[#84E1B0]">
-                      OOP Relation
-                    </span>
-                    <button
-                      type="button"
-                      onClick={clearSelection}
-                      aria-label="Close inspector"
-                      className="min-w-[32px] min-h-[32px] rounded-lg text-[#69665F]"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1">
+                  )
+                ) : (
+                  <div className="grid grid-cols-2 gap-1.5">
                     {LLD_EDGE_RELATIONS.map((rel) => {
                       const active = (selectedEdge.data?.relation || 'has') === rel.id;
                       return (
@@ -1325,23 +1544,38 @@ export default function SystemDesignLabShell() {
                           key={rel.id}
                           type="button"
                           onClick={() => updateSelectedEdgeRelation(rel.id)}
-                          className={`min-h-[38px] rounded-lg font-mono font-bold border ${active
+                          className={`min-h-[44px] rounded-lg font-mono font-bold border ${
+                            active
                               ? 'bg-[#28533D] text-white border-[#28533D]'
                               : 'bg-[#FAF8F3] dark:bg-[#1D1C19] text-[#69665F] border-[#DED9CE] dark:border-[#383630]'
-                            }`}
+                          }`}
                         >
                           {rel.label}
                         </button>
                       );
                     })}
                   </div>
-                </>
-              )}
+                )}
+              </div>
             </div>
-          )}
+          </div>
+        )}
 
-        {/* BOTTOM-CENTER FLOATING BAR: Walkthrough Playback OR Quick Action Controls */}
-        <div className="pointer-events-none absolute bottom-3 left-2 right-2 sm:left-16 sm:right-20 z-20 flex flex-col items-center gap-2">
+        {/* BOTTOM-CENTER FLOATING BAR: Connect Status + Walkthrough Playback + Utility Pill */}
+        <div
+          style={{
+            '--sd-bar-left': `${bottomBarBounds.leftPx}px`,
+            '--sd-bar-right': `${bottomBarBounds.rightPx}px`,
+          }}
+          className={`pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-3 right-3 sm:right-20 md:left-[var(--sd-bar-left)] md:right-[var(--sd-bar-right)] z-20 ${
+            mobileSheetOpen ? 'hidden md:flex' : 'flex'
+          } flex-col items-center gap-2`}
+        >
+          {connectMode && (
+            <span className="pointer-events-auto px-3 py-1 rounded-full text-xs font-bold bg-[#EF592A] text-[#FFFDF8] shadow-sm text-center max-w-full">
+              {connectSourceId ? 'Now tap a target node →' : 'Connect Mode: Tap source node'}
+            </span>
+          )}
           {/* Guided Walkthrough Bar (Play, Pause, Next, Back + Large Phone-Readable Caption) */}
           {walkthroughSteps.length > 0 && (
             <div className="pointer-events-auto max-w-xl w-full sm:w-auto rounded-2xl border border-[#28533D]/35 dark:border-[#84E1B0]/35 bg-[#FFFDF8]/96 dark:bg-[#24231F]/96 shadow-xl p-2.5 sm:px-3.5 space-y-2">
@@ -1403,15 +1637,15 @@ export default function SystemDesignLabShell() {
             </div>
           )}
 
-          {/* Compact Canvas Utility Pill (Undo, Redo, Connect, Fit) */}
-          <div className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 shadow-md">
+          {/* Compact Canvas Utility Pill (Undo, Redo, Connect, Results) */}
+          <div className="pointer-events-auto max-w-full inline-flex flex-wrap items-center justify-center gap-1 p-1 rounded-2xl border border-[#DED9CE] dark:border-[#383630] bg-[#FFFDF8]/95 dark:bg-[#24231F]/95 shadow-md">
             <button
               type="button"
               onClick={handleUndo}
               disabled={history.past.length === 0}
               aria-label="Undo"
               title="Undo (Ctrl+Z)"
-              className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-35 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] transition-colors"
+              className="min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-35 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] transition-colors"
             >
               Undo
             </button>
@@ -1421,7 +1655,7 @@ export default function SystemDesignLabShell() {
               disabled={history.future.length === 0}
               aria-label="Redo"
               title="Redo (Ctrl+Y)"
-              className="min-h-[44px] px-3 rounded-xl text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-35 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] transition-colors"
+              className="min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-[#24231F] dark:text-[#FFFDF8] disabled:opacity-35 hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19] transition-colors"
             >
               Redo
             </button>
@@ -1432,7 +1666,7 @@ export default function SystemDesignLabShell() {
                 setConnectSourceId(null);
               }}
               aria-pressed={connectMode}
-              className={`min-h-[44px] px-3 rounded-xl text-xs font-bold transition-colors ${connectMode
+              className={`min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-colors ${connectMode
                   ? 'bg-[#28533D] text-[#FFFDF8]'
                   : 'text-[#24231F] dark:text-[#FFFDF8] hover:bg-[#FAF8F3] dark:hover:bg-[#1D1C19]'
                 }`}
@@ -1443,7 +1677,7 @@ export default function SystemDesignLabShell() {
               <button
                 type="button"
                 onClick={() => setResultsOpen(true)}
-                className={`min-h-[44px] px-3 rounded-xl text-xs font-bold ${validationResult.passed
+                className={`min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-bold ${validationResult.passed
                     ? 'bg-[#E4E9DD] text-[#28533D] dark:bg-[#28382F] dark:text-[#84E1B0]'
                     : 'bg-[#F6DDD0] text-[#EF592A] dark:bg-[#EF592A]/20'
                   }`}
