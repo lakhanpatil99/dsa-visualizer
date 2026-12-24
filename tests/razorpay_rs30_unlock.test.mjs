@@ -719,9 +719,11 @@ describe('AlgoMania Pay Rs. 30 Digital Unlock Suite (Razorpay Test Mode)', () =>
     assert.match(previewCard, /Weekly Plan/);
     assert.doesNotMatch(previewCard, /sourcefuse|perennialsys|akanksha/i);
 
+    const legalConfigSrc = read('lib/legal/legalConfig.js');
+    assert.match(legalConfigSrc, /teamalgomania@gmail\.com/);
     for (const p of ['pages/contact.js', 'pages/privacy.js', 'pages/refund-policy.js']) {
       const content = read(p);
-      assert.match(content, /teamalgomania@gmail\.com/);
+      assert.match(content, /teamalgomania@gmail\.com|LEGAL_CONTACT_EMAIL/);
       assert.doesNotMatch(content, /support@algomania\.in/);
     }
 

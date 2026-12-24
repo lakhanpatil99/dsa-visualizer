@@ -587,27 +587,16 @@ export default function CertificatePreviewModal({
                   style={{ borderColor: theme.colors.accent }}
                 ></div>
 
-                {/* 1. Header Section: Logos */}
+                {/* 1. Header Section: Wordmark + Plain-Text Udyam Registration */}
                 <div className="relative flex items-center justify-center px-3 min-h-[48px]">
-                  <img
-                    src="/All_India_Council_for_Technical_Education_logo.png"
-                    alt="AICTE Logo"
-                    className="absolute left-3 h-12 w-12 object-contain"
-                    loading="eager"
-                    decoding="sync"
-                  />
                   <img
                     src="/brand/algomania-logo.png"
                     alt="AlgoMania Wordmark"
                     className="h-11 w-auto object-contain translate-y-1.5"
                   />
-                  <img
-                    src="/msme.png"
-                    alt="MSME Government of India Logo"
-                    className="absolute right-3 h-12 w-auto object-contain"
-                    loading="eager"
-                    decoding="sync"
-                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-mono text-[#6E564F]">
+                    Udyam (MSME) registered: UDYAM-MH-23-0455092
+                  </span>
                 </div>
 
                 {/* 2. Shaped Category Ribbon / Cartouche */}

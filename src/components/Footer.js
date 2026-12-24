@@ -7,6 +7,7 @@ import {
   ANDROID_APP_ICON_SRC,
   ANDROID_APP_PLAY_STORE_URL,
 } from '../../lib/platform/androidAppPromo';
+import { LEGAL_COPYRIGHT, LEGAL_UDYAM_TEXT } from '../../lib/legal/legalConfig';
 import { useHidePurchasesInApp, useIsAppShell } from '../../lib/platform/appShell';
 
 export default function Footer() {
@@ -31,26 +32,8 @@ export default function Footer() {
             <div className="pt-1 text-[11px] font-mono text-[#69665F] dark:text-[#8E8B83]">
               Curated for software engineers, computer science students, and interview preparation.
             </div>
-            <div className="pt-2 flex flex-wrap items-center gap-6 sm:gap-8">
-              <div className="-ml-4 sm:-ml-5 -mr-5 sm:-mr-6 dark:mx-0 inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
-                <img
-                  src="/msme.png"
-                  alt="MSME — Ministry of Micro, Small & Medium Enterprises"
-                  className="h-14 sm:h-16 w-auto object-contain select-none"
-                />
-              </div>
-              <img
-                src="/All_India_Council_for_Technical_Education_logo.png"
-                alt="AICTE — All India Council for Technical Education"
-                className="h-14 sm:h-16 w-14 sm:w-16 object-contain select-none shrink-0"
-              />
-              <div className="inline-flex items-center justify-center dark:bg-[#FFFDF8] dark:px-2.5 dark:py-1.5 dark:rounded-xl transition-colors shrink-0">
-                <img
-                  src="/dpiit_logo-aWFNcRfa.png"
-                  alt="DPIIT Startup India — Department for Promotion of Industry and Internal Trade"
-                  className="h-10 sm:h-12 w-auto object-contain select-none"
-                />
-              </div>
+            <div className="pt-2 text-xs font-mono text-[#4A4740] dark:text-[#C4C0B6]">
+              {LEGAL_UDYAM_TEXT}
             </div>
           </div>
 
@@ -201,6 +184,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/account-deletion" className="hover:text-[#EF592A] transition-colors">
+                  Delete Account
+                </Link>
+              </li>
+              <li>
                 <Link href="/login" className="hover:text-[#EF592A] transition-colors">
                   Sign In
                 </Link>
@@ -217,13 +205,14 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-wrap items-center justify-center md:justify-between text-xs text-[#69665F] dark:text-[#8E8B83] gap-x-6 gap-y-2">
           <div className="w-full md:w-auto text-center md:text-left md:whitespace-nowrap font-mono">
-            © 2026–2027 AlgoMania. All rights reserved.
+            {LEGAL_COPYRIGHT}
           </div>
           <div className="flex flex-col md:flex-row md:flex-nowrap items-center justify-center md:justify-end gap-x-4 gap-y-0.5 text-[11px] font-mono">
-            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-0.5 px-10 md:px-0">
               <Link href="/terms" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Terms</Link>
               <Link href="/privacy" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Privacy</Link>
               <Link href="/refund-policy" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Refunds</Link>
+              <Link href="/account-deletion" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Account Deletion</Link>
               <Link href="/contact" className="min-h-[44px] inline-flex items-center hover:text-[#EF592A] transition-colors whitespace-nowrap">Contact</Link>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">

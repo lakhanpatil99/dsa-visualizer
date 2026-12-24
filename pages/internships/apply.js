@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Navbar from '../../src/components/Navbar';
 import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
+import LegalAgeConsentCheckbox from '../../src/components/legal/LegalAgeConsentCheckbox';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
 import {
   APP_UNAVAILABLE_NOTICE,
@@ -101,6 +102,12 @@ export default function InternshipApplicationWizard() {
   const [paymentOrderData, setPaymentOrderData] = useState(null);
   const [paymentVerificationResult, setPaymentVerificationResult] = useState(null);
   const [dismissNotice, setDismissNotice] = useState('');
+  const [applicationLegalAccepted, setApplicationLegalAccepted] = useState(false);
+  const [applicationLegalError, setApplicationLegalError] = useState('');
+  const [checkoutLegalAccepted, setCheckoutLegalAccepted] = useState(false);
+  const [checkoutLegalError, setCheckoutLegalError] = useState('');
+  const applicationConsentRef = useRef(null);
+  const checkoutConsentRef = useRef(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -330,9 +337,16 @@ export default function InternshipApplicationWizard() {
       router.push('/login?redirect=/internships/apply');
       return;
     }
+    if (!applicationLegalAccepted) {
+      setApplicationLegalError('Please tick the box to continue');
+      applicationConsentRef.current?.focus();
+      applicationConsentRef.current?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
 
     setLoading(true);
     setErrorMessage('');
+    setApplicationLegalError('');
 
     try {
       const token = await getFreshAuthToken();
@@ -402,8 +416,15 @@ export default function InternshipApplicationWizard() {
   // ── Step 4: Initiate Razorpay Order & Open Checkout ────────────────
   const handleInitiatePayment = async () => {
     if (paymentLoading || !submittedApplication) return;
+    if (!checkoutLegalAccepted) {
+      setCheckoutLegalError('Please tick the box to continue');
+      checkoutConsentRef.current?.focus();
+      checkoutConsentRef.current?.scrollIntoView?.({ block: 'nearest' });
+      return;
+    }
     setPaymentLoading(true);
     setErrorMessage('');
+    setCheckoutLegalError('');
     setDismissNotice('');
 
     const correlationId = `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -1253,6 +1274,21 @@ export default function InternshipApplicationWizard() {
                   Registration becomes active upon confirmed payment. Verified completion unlock criteria apply.
                 </div>
               </div>
+
+              <div className="mt-4">
+                <LegalAgeConsentCheckbox
+                  ref={applicationConsentRef}
+                  id="internship-apply-legal-consent"
+                  testId="internship-apply-legal-consent"
+                  darkSurface
+                  checked={applicationLegalAccepted}
+                  onChange={(checked) => {
+                    setApplicationLegalAccepted(checked);
+                    if (checked) setApplicationLegalError('');
+                  }}
+                  error={applicationLegalError}
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-between pt-2">
@@ -1267,7 +1303,7 @@ export default function InternshipApplicationWizard() {
                 type="button"
                 disabled={loading}
                 onClick={handleSubmitApplication}
-                className="px-6 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-xs flex items-center space-x-2 cursor-pointer disabled:opacity-50"
+                className="px-6 py-2.5 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-xs flex items-center space-x-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? <span>Saving Application...</span> : <span>Proceed to Registration Fee (₹99) →</span>}
               </button>
@@ -1341,6 +1377,19 @@ export default function InternshipApplicationWizard() {
                 </p>
               </div>
 
+              <LegalAgeConsentCheckbox
+                ref={checkoutConsentRef}
+                id="internship-checkout-legal-consent"
+                testId="internship-checkout-legal-consent"
+                darkSurface
+                checked={checkoutLegalAccepted}
+                onChange={(checked) => {
+                  setCheckoutLegalAccepted(checked);
+                  if (checked) setCheckoutLegalError('');
+                }}
+                error={checkoutLegalError}
+              />
+
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                 <div className="flex items-center space-x-2">
@@ -1366,7 +1415,7 @@ export default function InternshipApplicationWizard() {
                   type="button"
                   disabled={paymentLoading}
                   onClick={handleInitiatePayment}
-                  className="w-full sm:w-auto px-8 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-md flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 transition-transform active:scale-95"
+                  className="w-full sm:w-auto px-8 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-md flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-transform active:scale-95"
                 >
                   {paymentLoading ? (
                     <>

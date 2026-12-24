@@ -1,4 +1,4 @@
-import { useState, useId } from 'react';
+import { useState, useId, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -6,6 +6,7 @@ import { useAuth } from '../src/contexts/AuthContext';
 import { useBubbleSound } from '../src/audio/useBubbleSound';
 import PublicOnlyRoute from '../src/components/PublicOnlyRoute';
 import Logo from '../src/components/Logo';
+import LegalAgeConsentCheckbox from '../src/components/legal/LegalAgeConsentCheckbox';
 import {
   buildAuthHrefWithReturnUrl,
   buildVerifyEmailRedirectUrl,
@@ -20,13 +21,22 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [googleLegalChecked, setGoogleLegalChecked] = useState(false);
+  const [googleConsentError, setGoogleConsentError] = useState('');
 
   const router = useRouter();
-  const { login, loginWithGoogle } = useAuth();
+  const {
+    authState,
+    login,
+    loginWithGoogle,
+    confirmGoogleLegalConsent,
+    cancelPendingGoogleSignup,
+  } = useAuth();
   const { bubbleDrop, authSuccess } = useBubbleSound();
 
   const emailId = useId();
   const passwordId = useId();
+  const googleConsentRef = useRef(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -83,11 +93,49 @@ export default function Login() {
         authSuccess();
         const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
         router.push(safeReturnUrl);
+      } else if (result.code === 'LEGAL_CONSENT_REQUIRED') {
+        setGoogleLegalChecked(false);
+        setGoogleConsentError('');
       } else {
         setErrorMessage(result.message || 'Google sign-in failed.');
       }
     } catch (err) {
       setErrorMessage(err.message || 'Unable to sign in with Google. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmFirstTimeGoogle = async () => {
+    if (!googleLegalChecked) {
+      setGoogleConsentError('Please tick the box to continue');
+      googleConsentRef.current?.focus();
+      return;
+    }
+    setIsSubmitting(true);
+    setGoogleConsentError('');
+    setErrorMessage('');
+    try {
+      const result = await confirmGoogleLegalConsent();
+      if (result.success) {
+        authSuccess();
+        const safeReturnUrl = sanitizeReturnUrl(router.query.returnUrl, '/');
+        router.push(safeReturnUrl);
+      } else {
+        setGoogleConsentError(result.message || 'Could not complete account creation.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCancelFirstTimeGoogle = async () => {
+    setIsSubmitting(true);
+    setGoogleLegalChecked(false);
+    setGoogleConsentError('');
+    setErrorMessage('');
+    try {
+      await cancelPendingGoogleSignup();
     } finally {
       setIsSubmitting(false);
     }
@@ -194,6 +242,43 @@ export default function Login() {
                   </div>
                 )}
 
+                {authState === 'LEGAL_CONSENT_REQUIRED' ? (
+                  <div className="space-y-4">
+                    <p className="text-xs sm:text-sm text-[#4A4740] leading-relaxed">
+                      You are signing in with Google for the first time. Before creating your AlgoMania account, please confirm:
+                    </p>
+                    <LegalAgeConsentCheckbox
+                      ref={googleConsentRef}
+                      id="login-google-legal-consent"
+                      testId="login-first-google-consent"
+                      checked={googleLegalChecked}
+                      onChange={(checked) => {
+                        setGoogleLegalChecked(checked);
+                        if (checked) setGoogleConsentError('');
+                      }}
+                      error={googleConsentError}
+                    />
+                    <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleConfirmFirstTimeGoogle}
+                        disabled={isSubmitting}
+                        className="flex-1 min-h-[44px] py-3 px-4 rounded-xl text-sm font-semibold bg-[#EF592A] hover:bg-[#d64b20] text-[#FFFDF8] shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        {isSubmitting ? 'Creating Account...' : 'Agree & Create Account'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCancelFirstTimeGoogle}
+                        disabled={isSubmitting}
+                        className="min-h-[44px] py-3 px-4 rounded-xl text-xs font-mono font-bold text-[#69665F] hover:text-[#24231F] border border-[#DED9CE] bg-[#FFFDF8] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
                 {/* Google Sign-in Button */}
                 <button
                   type="button"
@@ -304,6 +389,8 @@ export default function Login() {
                     Create account
                   </Link>
                 </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

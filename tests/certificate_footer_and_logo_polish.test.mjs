@@ -10,13 +10,15 @@ const ROOT = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 describe('Certificates — Logo Vertical Polish & Clickable Verification Footer', () => {
-  it('moves the central AlgoMania logo downward 7pt (y=509) without resizing or moving AICTE/MSME', () => {
+  it('moves the central AlgoMania logo downward 7pt (y=509) and uses plain-text Udyam registration without AICTE/MSME logos', () => {
     assert.equal(CERTIFICATE_LAYOUT.header.logo.y, 509);
     assert.equal(CERTIFICATE_LAYOUT.header.logo.width, 195);
-    assert.equal(CERTIFICATE_LAYOUT.header.aicte.y, 518);
-    assert.equal(CERTIFICATE_LAYOUT.header.aicte.size, 48);
-    assert.equal(CERTIFICATE_LAYOUT.header.msme.y, 518);
-    assert.equal(CERTIFICATE_LAYOUT.header.msme.height, 48);
+    assert.equal(CERTIFICATE_LAYOUT.header.aicte, undefined);
+    assert.equal(CERTIFICATE_LAYOUT.header.msme, undefined);
+    assert.equal(
+      CERTIFICATE_LAYOUT.header.udyamText.text,
+      'Udyam (MSME) registered: UDYAM-MH-23-0455092'
+    );
 
     const ribbonTop = CERTIFICATE_LAYOUT.ribbon.centerY + CERTIFICATE_LAYOUT.ribbon.height / 2;
     assert.ok(

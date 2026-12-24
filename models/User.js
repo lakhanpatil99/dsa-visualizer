@@ -43,6 +43,14 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  legalConsentAcceptedAt: {
+    type: Date,
+    default: null
+  },
+  age18ConfirmedAt: {
+    type: Date,
+    default: null
+  },
   accountStatus: {
     type: String,
     enum: ['active', 'pending', 'suspended'],

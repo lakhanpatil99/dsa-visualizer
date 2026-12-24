@@ -1,39 +1,157 @@
 import React from 'react';
-import Head from 'next/head';
 import Link from 'next/link';
-import Navbar from '../src/components/Navbar';
-import Footer from '../src/components/Footer';
+import LegalDocumentLayout from '../src/components/legal/LegalDocumentLayout';
+import { LEGAL_CONTACT_EMAIL, LEGAL_TIMELINES } from '../lib/legal/legalConfig';
 
 export default function RefundPolicyPage() {
-  return (
-    <div className="min-h-screen flex flex-col bg-[#F7F3EB] dark:bg-[#181714] text-[#24231F] dark:text-[#EAE7DF]">
-      <Head>
-        <title>Refund &amp; Cancellation Policy — AlgoMania</title>
-      </Head>
-      <Navbar />
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 className="text-3xl font-serif font-bold text-[#0B3018] dark:text-[#FFFDF8]">
-          Refund &amp; Cancellation Policy
-        </h1>
-        <p className="text-xs font-mono text-[#F15A29] font-semibold">
-          Digital product. Instant access after payment.
+  const sections = [
+    {
+      id: 'digital-content',
+      title: 'General Rule for Delivered Digital Content',
+      preview: 'Non-refundable once unlocked/delivered unless defective, undeliverable, or required by law.',
+      body: (
+        <p>
+          System Design Notes (₹15) and the 1600+ Cold Email Outreach Tracker (₹30) grant immediate
+          digital access as soon as Razorpay confirms payment. Once unlocked or downloaded,
+          completed orders are non-refundable except where required by law or in the specific cases
+          below.
         </p>
-        <section className="space-y-4 text-sm leading-relaxed text-[#4A4740] dark:text-[#C4C0B6]">
-          <h2 className="text-base font-bold text-[#0B3018] dark:text-[#FFFDF8]">1. Digital Downloads</h2>
+      ),
+    },
+    {
+      id: 'duplicate-payments',
+      title: 'Duplicate Charges (Automated vs. Manual Handling)',
+      preview: 'Automated duplicate refunds run for Digital Products and Live Webinars; manual verification for Internships.',
+      body: (
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Digital Products &amp; Live Webinars:</strong> If a network interruption or
+            double payment results in two captured payments for the exact same product or webinar on
+            your account, our payment verification system automatically detects the extra captured
+            payment and triggers a full refund through Razorpay. If a temporary gateway error
+            prevents automatic initiation, the record is flagged and refunded manually once you
+            write to us.
+          </li>
+          <li>
+            <strong>Mentored Internship Registration (₹99):</strong> Our checkout prevents creating
+            duplicate paid applications beforehand, so no automated duplicate-refund call runs for
+            internship fees. If a bank or UPI double debit still occurs, email{' '}
+            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="underline text-[#EF592A]">
+              {LEGAL_CONTACT_EMAIL}
+            </a>{' '}
+            with both payment IDs for manual verification and a full refund.
+          </li>
+        </ul>
+      ),
+    },
+    {
+      id: 'failed-or-undelivered',
+      title: 'Failed Payments & Paid-but-Not-Delivered Access',
+      preview: 'How to check status and receive full unlock or refund.',
+      body: (
+        <>
           <p>
-            Because digital PDFs and XLSX templates grant immediate access upon successful payment verification, completed purchases are generally non-refundable once unlocked and downloaded.
+            If money was debited from your bank or UPI app while the payment stayed failed or
+            pending, or if a confirmed payment did not unlock your item:
           </p>
-          <h2 className="text-base font-bold text-[#0B3018] dark:text-[#FFFDF8]">2. Duplicate Charges &amp; Technical Failures</h2>
+          <ol className="list-decimal pl-5 space-y-1.5">
+            <li>
+              Check{' '}
+              <Link href="/my-downloads" className="underline text-[#EF592A]">
+                My Downloads
+              </Link>
+              ,{' '}
+              <Link href="/my-webinars" className="underline text-[#EF592A]">
+                My Live Webinars
+              </Link>
+              , or{' '}
+              <Link href="/internships/my-applications" className="underline text-[#EF592A]">
+                My Applications
+              </Link>{' '}
+              and run the status check button if shown. Uncaptured authorizations normally reverse
+              automatically through your bank or Razorpay within{' '}
+              <strong>{LEGAL_TIMELINES.refundSettlement}</strong>.
+            </li>
+            <li>
+              If payment was confirmed as captured and access cannot be delivered or repaired
+              promptly, we will issue a <strong>100% refund</strong> upon verification.
+            </li>
+          </ol>
+        </>
+      ),
+    },
+    {
+      id: 'cancellations-and-rejections',
+      title: 'Cancelled Webinars & Rejected Internship Applications',
+      preview: 'Full refund when AlgoMania cancels a webinar or rejects an internship application.',
+      body: (
+        <ul className="list-disc pl-5 space-y-2">
+          <li>
+            <strong>Cancelled Live Webinars:</strong> If AlgoMania cancels a scheduled live webinar
+            and cannot offer a suitable replacement session, enrolled paid participants receive a{' '}
+            <strong>full refund</strong>. Please email{' '}
+            <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="underline text-[#EF592A]">
+              {LEGAL_CONTACT_EMAIL}
+            </a>{' '}
+            with your order reference if a manual refund needs processing. Refunding a webinar
+            revokes webinar access and any associated participation certificate.
+          </li>
+          <li>
+            <strong>Rejected or Cancelled Internship Applications:</strong> If AlgoMania rejects
+            your internship application prior to mentoring/onboarding or cancels a programme track,
+            your ₹99 registration fee is eligible for a <strong>full refund</strong> processed
+            manually via email support. Once an application is approved and onboarding begins, the
+            registration fee is non-refundable unless required by law.
+          </li>
+        </ul>
+      ),
+    },
+    {
+      id: 'how-to-request',
+      title: 'How to Request a Refund',
+      preview: 'Email teamalgomania@gmail.com with your Order or Payment ID.',
+      body: (
+        <p>
+          Send an email from your registered email address to{' '}
+          <a
+            href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=Refund%20Request`}
+            className="underline text-[#EF592A] font-semibold"
+          >
+            {LEGAL_CONTACT_EMAIL}
+          </a>{' '}
+          with the subject <strong>&ldquo;Refund Request&rdquo;</strong>, your Razorpay Order ID or
+          Payment ID, transaction date, and a short description of what happened.
+        </p>
+      ),
+    },
+    {
+      id: 'timelines-and-rights',
+      title: 'Review & Bank Settlement Timelines',
+      preview: 'Reviewed in 2 business days; bank/UPI credit usually 5–7 business days.',
+      body: (
+        <>
           <p>
-            If you are accidentally charged twice for the same digital product, our system automatically initiates a full refund via Razorpay for the duplicate payment. If a payment succeeds without unlocking your file due to a network drop, check{' '}
-            <Link href="/my-downloads" className="underline text-[#0B3018] dark:text-[#88C49F]">
-              My Downloads
-            </Link>{' '}
-            or contact teamalgomania@gmail.com with your Order ID and we will resolve or refund within 5–7 business days.
+            Eligible manual refund requests are reviewed within{' '}
+            <strong>{LEGAL_TIMELINES.refundReview}</strong>. Once approved and initiated, funds
+            usually credit back to your original payment method within{' '}
+            <strong>{LEGAL_TIMELINES.refundSettlement}</strong>, depending on your bank or UPI
+            provider.
           </p>
-        </section>
-      </main>
-      <Footer />
-    </div>
+          <p>
+            Nothing in this policy limits your statutory rights under India&apos;s Consumer
+            Protection Act, 2019.
+          </p>
+        </>
+      ),
+    },
+  ];
+
+  return (
+    <LegalDocumentLayout
+      title="Refund & Cancellation Policy — AlgoMania"
+      metaDescription="AlgoMania Refund & Cancellation Policy covering delivered digital goods, automated duplicate-charge refunds, cancelled webinars, rejected internships, and timelines."
+      heading="Refund & Cancellation Policy"
+      sections={sections}
+    />
   );
 }

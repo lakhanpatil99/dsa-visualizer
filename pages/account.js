@@ -9,13 +9,35 @@ import ProtectedRoute from '../src/components/ProtectedRoute';
 import * as authService from '../lib/authService';
 
 export default function AccountSettings() {
-  const { user, token, logout } = useAuth();
+  const { user, firebaseUser, token, getIdToken, logout } = useAuth();
   const [displayName, setDisplayName] = useState(user?.displayName || user?.name || '');
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [needsReauth, setNeedsReauth] = useState(false);
+  const [reauthPassword, setReauthPassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
   const router = useRouter();
+
+  const isGoogleAccount = Boolean(
+    firebaseUser?.providerData?.some((p) => p?.providerId === 'google.com')
+  );
+
+  const openDeleteModal = () => {
+    setDeleteError('');
+    setReauthPassword('');
+    setNeedsReauth(false);
+    setShowDeleteModal(true);
+  };
+
+  const closeDeleteModal = () => {
+    if (isDeletingAccount) return;
+    setShowDeleteModal(false);
+    setNeedsReauth(false);
+    setReauthPassword('');
+    setDeleteError('');
+  };
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -34,18 +56,60 @@ export default function AccountSettings() {
     }
   };
 
-  const handleDeleteAccount = async () => {
+  const handleDeleteAccount = async (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
     setIsDeletingAccount(true);
+    setDeleteError('');
     setFeedback({ type: '', text: '' });
 
     try {
-      await authService.deleteUserAccount(token);
+      let activeToken = token;
+
+      if (needsReauth) {
+        if (isGoogleAccount) {
+          activeToken = await authService.reauthenticateWithGoogle();
+        } else {
+          if (!reauthPassword) {
+            setDeleteError('Please enter your current password to confirm deletion.');
+            setIsDeletingAccount(false);
+            return;
+          }
+          activeToken = await authService.reauthenticateWithPassword(reauthPassword);
+        }
+        setNeedsReauth(false);
+        setReauthPassword('');
+      } else if (typeof getIdToken === 'function') {
+        activeToken = (await getIdToken(true)) || token;
+      }
+
+      await authService.deleteUserAccount(activeToken);
       await logout();
       router.push('/');
     } catch (err) {
-      setFeedback({ type: 'error', text: err.message || 'Failed to delete account.' });
+      const code = err?.code || '';
+      if (code === 'REAUTH_REQUIRED' || code === 'auth/requires-recent-login') {
+        setNeedsReauth(true);
+        setDeleteError(
+          isGoogleAccount
+            ? 'For your security, verify your Google sign-in below before any data is removed.'
+            : 'For your security, enter your password below to confirm your recent login before any data is removed.'
+        );
+        setIsDeletingAccount(false);
+        return;
+      }
+
+      if (
+        code === 'auth/wrong-password' ||
+        code === 'auth/invalid-credential' ||
+        code === 'auth/invalid-login-credentials'
+      ) {
+        setDeleteError('Incorrect password. Please try again.');
+        setIsDeletingAccount(false);
+        return;
+      }
+
+      setDeleteError(err?.message || 'Account deletion could not complete. Please click Retry.');
       setIsDeletingAccount(false);
-      setShowDeleteModal(false);
     }
   };
 
@@ -130,13 +194,21 @@ export default function AccountSettings() {
           {/* Danger Zone */}
           <div className="bg-[#FFFDF8] dark:bg-[#24231F] border border-[#FDEDEA] dark:border-[#3D251D] rounded-2xl p-6 sm:p-8 space-y-4">
             <h2 className="text-base font-black tracking-tight text-[#EF592A]">Danger Zone</h2>
-            <p className="text-xs text-[#69665F] dark:text-[#A09D95]">
-              Permanently delete your AlgoMania account and all stored algorithm milestones and cloud telemetry.
+            <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+              Permanently delete your AlgoMania account, profile, saved progress, and coding submissions. Earned certificates stay publicly verifiable unless you ask{' '}
+              <a href="mailto:teamalgomania@gmail.com" className="underline text-[#EF592A]">
+                teamalgomania@gmail.com
+              </a>{' '}
+              to remove them.{' '}
+              <Link href="/account-deletion" className="underline font-semibold text-[#0B3018] dark:text-[#88C49F]">
+                Read full Account &amp; Data Deletion policy
+              </Link>
+              .
             </p>
             <button
               type="button"
-              onClick={() => setShowDeleteModal(true)}
-              className="px-4 py-2 rounded-xl font-mono text-xs font-bold bg-[#FDEDEA] text-[#C93B14] border border-[#EF592A]/30 hover:bg-[#EF592A] hover:text-[#FFFDF8] transition-all"
+              onClick={openDeleteModal}
+              className="px-4 py-2 min-h-[44px] rounded-xl font-mono text-xs font-bold bg-[#FDEDEA] text-[#C93B14] border border-[#EF592A]/30 hover:bg-[#EF592A] hover:text-[#FFFDF8] transition-all cursor-pointer"
             >
               Delete Account
             </button>
@@ -144,29 +216,77 @@ export default function AccountSettings() {
 
           {showDeleteModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-              <div className="bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl">
+              <form
+                onSubmit={handleDeleteAccount}
+                className="bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] rounded-2xl p-6 max-w-md w-full space-y-4 shadow-xl"
+              >
                 <h3 className="text-lg font-black text-[#EF592A]">Confirm Account Deletion</h3>
-                <p className="text-xs text-[#69665F] dark:text-[#A09D95] leading-relaxed">
-                  This action is irreversible. Your Firebase authentication credentials and MongoDB progress data will be deleted immediately.
-                </p>
-                <div className="flex items-center justify-end space-x-2 pt-2">
+                <div className="text-xs text-[#4A4740] dark:text-[#C4C0B6] leading-relaxed space-y-2">
+                  <p>
+                    This permanently deletes your sign-in access, profile, learning progress, coding submissions, onboarding email logs, and unpaid internship applications.
+                  </p>
+                  <p>
+                    <strong>Important:</strong> Earned certificates remain publicly verifiable after deletion (removal is available by emailing{' '}
+                    <span className="font-semibold">teamalgomania@gmail.com</span>). Payment records are retained for 8 years as required by tax and accounting laws, while digital/webinar access is revoked.
+                  </p>
+                </div>
+
+                {deleteError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl text-xs bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200"
+                  >
+                    {deleteError}
+                  </div>
+                )}
+
+                {needsReauth && !isGoogleAccount && (
+                  <div>
+                    <label
+                      htmlFor="reauth-password-input"
+                      className="block text-xs font-mono font-bold text-[#69665F] dark:text-[#A09D95] mb-1"
+                    >
+                      Current Password
+                    </label>
+                    <input
+                      id="reauth-password-input"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      value={reauthPassword}
+                      onChange={(e) => setReauthPassword(e.target.value)}
+                      placeholder="Enter your password to confirm"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#DED9CE] dark:border-[#383630] bg-[#FAF8F3] dark:bg-[#1D1C19] text-xs outline-none focus:border-[#EF592A]"
+                    />
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowDeleteModal(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-mono font-bold border"
+                    onClick={closeDeleteModal}
+                    disabled={isDeletingAccount}
+                    className="px-4 py-2 min-h-[40px] rounded-xl text-xs font-mono font-bold border border-[#DED9CE] dark:border-[#383630] cursor-pointer disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
-                    type="button"
-                    onClick={handleDeleteAccount}
+                    type="submit"
                     disabled={isDeletingAccount}
-                    className="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-[#EF592A] text-white"
+                    className="px-4 py-2 min-h-[40px] rounded-xl text-xs font-mono font-bold bg-[#EF592A] hover:bg-[#d94d20] text-white cursor-pointer disabled:opacity-60"
                   >
-                    {isDeletingAccount ? 'Deleting...' : 'Yes, Delete My Account'}
+                    {isDeletingAccount
+                      ? 'Deleting...'
+                      : needsReauth
+                      ? isGoogleAccount
+                        ? 'Verify with Google & Delete'
+                        : 'Verify Password & Delete'
+                      : deleteError
+                      ? 'Retry Deletion'
+                      : 'Yes, Delete My Account'}
                   </button>
                 </div>
-              </div>
+              </form>
             </div>
           )}
         </main>
