@@ -32,6 +32,29 @@ export default function HomeFooter() {
             <div className="pt-2 text-[11px] font-mono text-[#69665F]">
               <span>Curated for students, engineers, and technical interviews.</span>
             </div>
+            <div className="pt-2 flex flex-wrap items-center gap-6 sm:gap-8">
+              <img
+                src="/msme.png"
+                alt="MSME — Ministry of Micro, Small & Medium Enterprises"
+                width={709}
+                height={450}
+                className="-ml-4 sm:-ml-5 -mr-5 sm:-mr-6 h-14 sm:h-16 w-auto object-contain select-none shrink-0"
+              />
+              <img
+                src="/All_India_Council_for_Technical_Education_logo.png"
+                alt="AICTE — All India Council for Technical Education"
+                width={316}
+                height={316}
+                className="h-14 sm:h-16 w-14 sm:w-16 object-contain select-none shrink-0"
+              />
+              <img
+                src="/dpiit_logo-aWFNcRfa.png"
+                alt="DPIIT Startup India — Department for Promotion of Industry and Internal Trade"
+                width={860}
+                height={361}
+                className="h-10 sm:h-12 w-auto object-contain select-none shrink-0"
+              />
+            </div>
             <div className="pt-2 text-xs font-mono text-[#4A4740]">
               {LEGAL_UDYAM_TEXT}
             </div>

@@ -115,10 +115,9 @@ describe('Legal Configuration & Policy Accuracy', () => {
     assert.doesNotMatch(layoutSrc, /<details|View more|Table of Contents|relatedLinks/);
   });
 
-  it('removes DPIIT/AICTE logos and wording from footers, contact page, and certificate modules', () => {
+  it('removes DPIIT/AICTE logos and wording from global footer, contact page, and certificate modules while preserving HomeFooter logos above Udyam text', () => {
     const targets = [
       'src/components/Footer.js',
-      'src/components/home/HomeFooter.js',
       'pages/contact.js',
       'lib/certificates/certificateLayout.js',
       'lib/certificates/PdfCertificateGenerator.js',
@@ -131,6 +130,14 @@ describe('Legal Configuration & Policy Accuracy', () => {
       const src = read(file);
       assert.doesNotMatch(src, /All_India_Council|dpiit_logo|msme\.png|\bAICTE\b|\bDPIIT\b/i, `${file} must not reference AICTE, DPIIT, or MSME images`);
     }
+
+    const homeFooterSrc = read('src/components/home/HomeFooter.js');
+    const msmePos = homeFooterSrc.indexOf('src="/msme.png"');
+    const aictePos = homeFooterSrc.indexOf('src="/All_India_Council_for_Technical_Education_logo.png"');
+    const dpiitPos = homeFooterSrc.indexOf('src="/dpiit_logo-aWFNcRfa.png"');
+    const udyamPos = homeFooterSrc.indexOf('{LEGAL_UDYAM_TEXT}');
+    assert.ok(msmePos !== -1 && aictePos > msmePos && dpiitPos > aictePos && udyamPos > dpiitPos, 'HomeFooter must show MSME, AICTE, DPIIT logos in order above LEGAL_UDYAM_TEXT');
+    assert.doesNotMatch(homeFooterSrc, /\b(approved|certified|recognised|recognized)\b/i);
 
     for (const linkHolder of ['src/components/Footer.js', 'src/components/home/HomeFooter.js', 'pages/account.js', 'pages/contact.js']) {
       assert.match(read(linkHolder), /\/account-deletion/, `${linkHolder} must link to /account-deletion`);

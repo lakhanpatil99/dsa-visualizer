@@ -133,7 +133,7 @@ describe('Footer Cleanup — No Framework Credits', () => {
     );
   });
 
-  it('HomeFooter.js displays clean 2025-2026 copyright and plain-text Udyam registration without AICTE/DPIIT/MSME badges', () => {
+  it('HomeFooter.js displays clean 2025-2026 copyright, plain-text Udyam registration, and restored MSME/AICTE/DPIIT logos while Footer.js omits logos', () => {
     const homeFooterPath = path.resolve('src/components/home/HomeFooter.js');
     const content = fs.readFileSync(homeFooterPath, 'utf-8');
 
@@ -155,10 +155,10 @@ describe('Footer Cleanup — No Framework Credits', () => {
     );
     assert.ok(
       content.includes('LEGAL_UDYAM_TEXT') &&
-        !content.includes('/msme.png') &&
-        !content.includes('/All_India_Council_for_Technical_Education_logo.png') &&
-        !content.includes('/dpiit_logo-aWFNcRfa.png'),
-      'HomeFooter should show plain-text Udyam registration without AICTE/DPIIT/MSME logo images'
+        content.includes('src="/msme.png"') &&
+        content.includes('src="/All_India_Council_for_Technical_Education_logo.png"') &&
+        content.includes('src="/dpiit_logo-aWFNcRfa.png"'),
+      'HomeFooter should restore MSME, AICTE, and DPIIT logo images alongside plain-text Udyam registration'
     );
     assert.ok(
       content.includes('/account-deletion'),
