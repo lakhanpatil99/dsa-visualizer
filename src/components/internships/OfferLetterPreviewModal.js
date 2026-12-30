@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   buildOfferLetterClauses,
   SAMPLE_SPECIMEN_OFFER,
@@ -16,15 +16,43 @@ export default function OfferLetterPreviewModal({
   const [pdfBlobUrl, setPdfBlobUrl] = useState(null);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [pdfError, setPdfError] = useState('');
+  const pushedHistoryRef = useRef(false);
+  const closingFromPopstateRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') onCloseRef.current?.();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+
+    // Support browser/Android Back button closing the modal cleanly without leaving the page
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({ amOfferPreviewOpen: true }, '');
+      pushedHistoryRef.current = true;
+    }
+    const onPopState = () => {
+      if (!pushedHistoryRef.current) return;
+      pushedHistoryRef.current = false;
+      closingFromPopstateRef.current = true;
+      onCloseRef.current?.();
+    };
+    window.addEventListener('popstate', onPopState);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('popstate', onPopState);
+      if (pushedHistoryRef.current && !closingFromPopstateRef.current) {
+        pushedHistoryRef.current = false;
+        try {
+          window.history.back();
+        } catch {}
+      }
+      closingFromPopstateRef.current = false;
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || mode !== 'unlocked' || !applicationId) {
@@ -116,7 +144,7 @@ export default function OfferLetterPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-2 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'unlocked' ? 'Internship Offer Letter' : 'Sample Internship Offer Letter Preview'}
@@ -124,40 +152,40 @@ export default function OfferLetterPreviewModal({
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl bg-[#FFFDF8] dark:bg-[#161E1A] border border-[#DED9CE] dark:border-[#2B3D32] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-4xl max-h-[92dvh] flex flex-col rounded-2xl bg-[#FFFDF8] dark:bg-[#161E1A] border border-[#DED9CE] dark:border-[#2B3D32] shadow-2xl overflow-hidden">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#DED9CE] dark:border-[#2B3D32] bg-[#FAF8F3] dark:bg-[#111915]">
-          <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-[#DED9CE] dark:border-[#2B3D32] bg-[#FAF8F3] dark:bg-[#111915]">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-xs sm:text-base font-bold text-[#24231F] dark:text-[#FFFDF8] truncate">
               {mode === 'unlocked'
                 ? `Internship Offer Letter · ${offerId || ''}`
                 : 'Sample Preview · Internship Offer Letter (2 Pages)'}
             </h3>
-            <p className="text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+            <p className="text-[10px] sm:text-[11px] font-mono text-[#69665F] dark:text-[#A09D95] truncate">
               {mode === 'unlocked'
                 ? 'Official A4 Portrait PDF (2 pages)'
                 : 'Watermarked specimen preview with sample data only'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {mode === 'sample' && (
               <div className="flex items-center rounded-lg border border-[#DED9CE] dark:border-[#2B3D32] bg-white dark:bg-[#1A2420] overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.15).toFixed(2))))}
-                  className="px-2.5 py-1.5 text-xs font-mono font-bold text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#FAF8F3] dark:hover:bg-[#24322B] cursor-pointer"
+                  onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+                  className="min-h-[36px] min-w-[32px] px-2 text-xs font-mono font-bold text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#FAF8F3] dark:hover:bg-[#24322B] cursor-pointer"
                   aria-label="Zoom out"
                 >
                   −
                 </button>
-                <span className="px-2 text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
+                <span className="px-1.5 text-[11px] font-mono text-[#69665F] dark:text-[#A09D95]">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.15).toFixed(2))))}
-                  className="px-2.5 py-1.5 text-xs font-mono font-bold text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#FAF8F3] dark:hover:bg-[#24322B] cursor-pointer"
+                  onClick={() => setZoom((z) => Math.min(1.45, Number((z + 0.15).toFixed(2))))}
+                  className="min-h-[36px] min-w-[32px] px-2 text-xs font-mono font-bold text-[#24231F] dark:text-[#EAE7DF] hover:bg-[#FAF8F3] dark:hover:bg-[#24322B] cursor-pointer"
                   aria-label="Zoom in"
                 >
                   +
@@ -169,7 +197,7 @@ export default function OfferLetterPreviewModal({
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                className="px-3.5 py-1.5 rounded-lg bg-[#EF592A] hover:bg-[#d64b20] text-white text-xs font-bold cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#EF592A] hover:bg-[#d64b20] text-white text-xs font-bold cursor-pointer"
               >
                 Download PDF ↓
               </button>
@@ -178,7 +206,8 @@ export default function OfferLetterPreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg border border-[#DED9CE] dark:border-[#2B3D32] text-xs font-bold text-[#24231F] dark:text-[#EAE7DF] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+              aria-label="Close modal"
+              className="min-h-[36px] px-3 py-1.5 rounded-lg border border-[#DED9CE] dark:border-[#2B3D32] text-xs font-bold text-[#24231F] dark:text-[#EAE7DF] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
             >
               Close ✕
             </button>
@@ -234,15 +263,16 @@ export default function OfferLetterPreviewModal({
           ) : (
             /* Sample Locked Preview: 2 portrait sheets using specimen data + public/offer-seal-sample-v2.png + SPECIMEN watermark + NO real signatures or QR */
             <div
-              className="mx-auto space-y-6 origin-top transition-transform"
+              className="mx-auto space-y-6 transition-transform"
               style={{
                 width: 'min(100%, 720px)',
                 transform: `scale(${zoom})`,
+                transformOrigin: zoom > 1 ? 'top left' : 'top center',
                 marginBottom: zoom > 1 ? `${(zoom - 1) * 900}px` : undefined,
               }}
             >
               {/* PAGE 1 */}
-              <div className="relative bg-white text-[#1C1A17] shadow-lg rounded-sm p-6 sm:p-10 font-serif text-[11px] sm:text-[13px] leading-relaxed overflow-hidden select-none">
+              <div className="relative bg-white text-[#1C1A17] shadow-lg rounded-sm p-4 sm:p-10 font-serif text-[11px] sm:text-[13px] leading-relaxed overflow-hidden select-none">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -257,9 +287,9 @@ export default function OfferLetterPreviewModal({
                   <img
                     src="/brand/algomania-logo.png"
                     alt="AlgoMania"
-                    className="h-8 sm:h-9 w-auto object-contain"
+                    className="h-[50px] sm:h-[58px] w-auto object-contain"
                   />
-                  <div className="text-right text-[9.5px] sm:text-[10.5px] leading-snug text-[#5A554E]">
+                  <div className="text-right text-[9.5px] sm:text-[10.5px] leading-snug text-[#5A554E] ml-auto">
                     <p className="font-bold text-[#1C1A17]">
                       Udyam (MSME) registered: UDYAM-MH-23-0455092
                     </p>
@@ -315,7 +345,7 @@ export default function OfferLetterPreviewModal({
               </div>
 
               {/* PAGE 2 */}
-              <div className="relative bg-white text-[#1C1A17] shadow-lg rounded-sm p-6 sm:p-10 font-serif text-[11px] sm:text-[13px] leading-relaxed overflow-hidden select-none">
+              <div className="relative bg-white text-[#1C1A17] shadow-lg rounded-sm p-4 sm:p-10 font-serif text-[11px] sm:text-[13px] leading-relaxed overflow-hidden select-none">
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -329,9 +359,9 @@ export default function OfferLetterPreviewModal({
                   <img
                     src="/brand/algomania-logo.png"
                     alt="AlgoMania"
-                    className="h-8 sm:h-9 w-auto object-contain"
+                    className="h-[50px] sm:h-[58px] w-auto object-contain"
                   />
-                  <div className="text-right text-[9.5px] sm:text-[10.5px] leading-snug text-[#5A554E]">
+                  <div className="text-right text-[9.5px] sm:text-[10.5px] leading-snug text-[#5A554E] ml-auto">
                     <p className="font-bold text-[#1C1A17]">
                       Udyam (MSME) registered: UDYAM-MH-23-0455092
                     </p>

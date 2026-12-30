@@ -717,4 +717,33 @@ describe('Internship Offer Letter — Full Flow, Security, PDF, Verification & L
     assert.equal(HAD_REAL_RZP, false);
     assert.equal(HAD_REAL_DB, false);
   });
+
+  test('[OL-20] /internships offer preview section, 1.6x logo sizing, modal Back/Esc/zoom & app-mode rules', () => {
+    const indexSrc = readFile('pages/internships/index.js');
+    const modalSrc = readFile('src/components/internships/OfferLetterPreviewModal.js');
+    const pdfSrc = readFile('lib/internships/PdfOfferLetterGenerator.js');
+
+    const certIdx = indexSrc.indexOf('Your Achievement. Officially Recognized.');
+    const offerSecIdx = indexSrc.indexOf('Preview Your Offer Letter.');
+    assert.ok(certIdx !== -1 && offerSecIdx > certIdx, 'Offer preview section must sit below Certificate preview section');
+
+    const offerSectionSlice = indexSrc.slice(offerSecIdx);
+    assert.ok(indexSrc.includes('INTERNSHIP OFFER LETTER'));
+    assert.ok(indexSrc.includes('An optional 2-page letter for approved applicants, with your internship details and a QR code for verification.'));
+    assert.ok(indexSrc.includes('1. Apply and get approved:'));
+    assert.ok(indexSrc.includes('pay the ₹99 registration fee and wait for approval.'));
+    assert.ok(indexSrc.includes('2. Unlock your letter:'));
+    assert.ok(indexSrc.includes('optional ₹59, only after approval.'));
+    assert.ok(indexSrc.includes('PREVIEW SAMPLE OFFER LETTER'));
+    assert.ok(offerSectionSlice.includes('SPECIMEN'));
+    assert.equal(/officially recognized|government approved/i.test(offerSectionSlice), false);
+    assert.ok(offerSectionSlice.includes('hidePurchasesInApp'));
+
+    // 1.6x logo & Back/Esc/z-index in modal + PDF generator
+    assert.ok(pdfSrc.includes('const logoHeight = 58;'));
+    assert.ok(modalSrc.includes('h-[50px] sm:h-[58px]'));
+    assert.ok(modalSrc.includes("addEventListener('popstate'"));
+    assert.ok(modalSrc.includes("e.key === 'Escape'"));
+    assert.ok(modalSrc.includes('z-[80]'));
+  });
 });

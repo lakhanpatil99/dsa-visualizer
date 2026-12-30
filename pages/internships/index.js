@@ -334,6 +334,132 @@ export default function InternshipsPortal() {
             </div>
           </div>
         </div>
+
+        {/* Dedicated "Preview Your Offer Letter." Section */}
+        <section
+          aria-labelledby="offer-letter-preview-heading"
+          className="mt-8 p-6 sm:p-12 rounded-3xl bg-[#FFFDF8] dark:bg-[#24231F] border border-[#DED9CE] dark:border-[#383630] shadow-xs"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#EF592A]/15 text-[#EF592A] text-xs font-mono font-bold uppercase tracking-wider">
+                <span>INTERNSHIP OFFER LETTER</span>
+              </div>
+              <h2
+                id="offer-letter-preview-heading"
+                className="text-2xl sm:text-3xl font-serif font-bold text-[#24231F] dark:text-[#FFFDF8]"
+              >
+                Preview Your Offer Letter.
+              </h2>
+              <p className="text-xs sm:text-sm text-[#69665F] dark:text-[#A09D95] leading-relaxed">
+                An optional 2-page letter for approved applicants, with your internship details and a QR code for verification.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630]">
+                  <div className="text-xs font-bold text-[#28533D] dark:text-[#88C49F] mb-1">
+                    1. Apply and get approved:
+                  </div>
+                  <div className="text-[11px] text-[#69665F] dark:text-[#A09D95]">
+                    {hidePurchasesInApp
+                      ? 'Submit your internship track application and wait for approval.'
+                      : 'pay the ₹99 registration fee and wait for approval.'}
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630]">
+                  <div className="text-xs font-bold text-[#28533D] dark:text-[#88C49F] mb-1">
+                    2. Unlock your letter:
+                  </div>
+                  <div className="text-[11px] text-[#69665F] dark:text-[#A09D95]">
+                    {hidePurchasesInApp
+                      ? 'Access letters already unlocked on your account after approval.'
+                      : 'optional ₹59, only after approval.'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setOfferPreviewOpen(true)}
+                  className="px-6 py-3 rounded-xl bg-[#28533D] hover:bg-[#1f4230] text-[#FFFDF8] text-xs font-bold uppercase tracking-wider shadow-xs transition-transform hover:scale-[1.02] cursor-pointer"
+                >
+                  PREVIEW SAMPLE OFFER LETTER
+                </button>
+              </div>
+            </div>
+
+            {/* Right side: small portrait thumbnail of Page 1 */}
+            <div className="lg:col-span-5 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setOfferPreviewOpen(true)}
+                aria-label="Preview sample Internship Offer Letter"
+                className="relative text-left cursor-pointer group p-4 rounded-2xl bg-[#FAF7EE] border-4 border-[#28533D]/60 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-[1.02] max-w-[260px] w-full aspect-[210/297] flex flex-col"
+              >
+                <span className="absolute top-3 right-3 z-10 px-2 py-0.5 rounded-md bg-[#EF592A] text-white text-[9px] font-mono font-bold uppercase tracking-wider">
+                  SAMPLE PREVIEW
+                </span>
+
+                <div className="relative flex-1 p-3.5 border border-dashed border-[#28533D]/40 rounded-xl bg-[#FFFDF8] text-[#1C1A17] flex flex-col justify-between overflow-hidden">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                  >
+                    <span className="-rotate-35 text-2xl font-sans font-black tracking-[0.22em] text-[#7A1E24]/15">
+                      SPECIMEN
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 relative z-[1]">
+                    <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#DED9CE]">
+                      <img
+                        src="/brand/algomania-logo.png"
+                        alt="AlgoMania"
+                        className="h-6 w-auto object-contain"
+                      />
+                      <div className="text-right text-[6px] leading-tight text-[#5A554E] mt-0.5">
+                        <p className="font-bold text-[#1C1A17]">UDYAM-MH-23-0455092</p>
+                        <p>Nashik 422010</p>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between text-[6px] text-[#69665F]">
+                      <span>30 Dec 2026</span>
+                      <span>APP-SPECIMEN</span>
+                    </div>
+
+                    <div className="text-center text-[9px] font-serif font-bold tracking-wide text-[#7A1E24] pt-0.5">
+                      OFFER OF INTERNSHIP
+                    </div>
+
+                    <div className="font-serif text-[7px] leading-snug space-y-1 pt-1">
+                      <p>To,</p>
+                      <p className="font-bold text-[8px]">Aarav Sharma (specimen name)</p>
+                      <p className="text-[#69665F] text-[6.5px]">
+                        Subject: Offer of a remote internship as Java Engineering Intern
+                      </p>
+                      <p className="text-[#4A4740] text-[6.5px] pt-1">
+                        1. Role and responsibilities. Mentored sprints, code reviews and project milestones.
+                      </p>
+                      <p className="text-[#4A4740] text-[6.5px]">
+                        2. Time commitment. 10 to 20 hours per week, max 48 hours.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="relative z-[1] pt-2 border-t border-[#DED9CE] flex items-center justify-between text-[7.5px]">
+                    <span className="font-mono text-[#8C887E]">Page 1 of 2</span>
+                    <span className="font-bold text-[#EF592A] group-hover:underline">
+                      Click to Expand ↗
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Interactive Sample Certificate Preview Modal */}
