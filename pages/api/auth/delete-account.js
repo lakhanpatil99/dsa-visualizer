@@ -3,6 +3,7 @@ import admin from '../../../lib/firebaseAdmin';
 import User from '../../../models/User';
 import Progress from '../../../models/Progress';
 import InternshipApplication from '../../../models/InternshipApplication';
+import InternshipOfferLetter from '../../../models/InternshipOfferLetter';
 import CompetitionSubmission from '../../../models/CompetitionSubmission';
 import CompetitionAchievement from '../../../models/CompetitionAchievement';
 import OnboardingEvent from '../../../models/OnboardingEvent';
@@ -39,6 +40,7 @@ async function handler(req, res) {
         User,
         Progress,
         InternshipApplication,
+        InternshipOfferLetter,
         CompetitionSubmission,
         CompetitionAchievement,
         OnboardingEvent,

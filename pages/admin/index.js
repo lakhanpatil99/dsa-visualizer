@@ -122,9 +122,48 @@ export default function AdminPortal() {
     }
   };
 
+  const handleRevokeOfferLetter = async (offerId, explicitReason) => {
+    const cleanReason = typeof explicitReason === 'string' ? explicitReason.trim() : '';
+    if (!offerId || !cleanReason) {
+      setErrorMsg('A revocation reason is required to revoke an Internship Offer Letter.');
+      return;
+    }
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/admin/revoke-offer-letter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          offerId: offerId.trim(),
+          reason: cleanReason,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setActionMsg(`Offer Letter ${data.offerLetter.offerId} has been revoked.`);
+        fetchApplications();
+      } else {
+        setErrorMsg(data.message || 'Offer letter revocation failed.');
+      }
+    } catch {
+      setErrorMsg('Offer letter revocation failed.');
+    }
+  };
+
   const handleRevokeCertificate = async (e) => {
     e.preventDefault();
-    if (!revokeCertId.trim()) return;
+    const targetId = revokeCertId.trim();
+    if (!targetId) return;
+    if (/^ALG-OFR-/i.test(targetId)) {
+      const reason = revokeReason.trim() || 'Administrative revocation';
+      await handleRevokeOfferLetter(targetId, reason);
+      setRevokeCertId('');
+      setRevokeReason('');
+      return;
+    }
     try {
       const token = await user.getIdToken();
       const res = await fetch('/api/admin/revoke-certificate', {
@@ -243,6 +282,7 @@ export default function AdminPortal() {
                       <th className="p-4">Domain / Duration</th>
                       <th className="p-4">Payment</th>
                       <th className="p-4">Status</th>
+                      <th className="p-4">Offer Letter</th>
                       <th className="p-4">Actions</th>
                     </tr>
                   </thead>
@@ -273,6 +313,26 @@ export default function AdminPortal() {
                           <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#FAF8F3] border border-[#DED9CE]">
                             {app.status}
                           </span>
+                        </td>
+                        <td className="p-4">
+                          {app.offerLetter ? (
+                            <div className="space-y-1">
+                              <div className="font-mono font-bold text-[10px] text-[#24231F] dark:text-[#FFFDF8]">
+                                {app.offerLetter.offerId}
+                              </div>
+                              <span
+                                className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                                  app.offerLetter.status === 'VALID'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-red-100 text-red-800'
+                                }`}
+                              >
+                                {app.offerLetter.status}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-[#69665F]">Not issued</span>
+                          )}
                         </td>
                         <td className="p-4">
                           <div className="flex flex-wrap gap-1.5">
@@ -316,6 +376,22 @@ export default function AdminPortal() {
                               <span className="text-[10px] text-[#28533D] font-mono font-bold">
                                 Issued: {app.certificateId}
                               </span>
+                            )}
+                            {app.offerLetter?.status === 'VALID' && (
+                              <button
+                                onClick={() => {
+                                  const reason =
+                                    typeof window !== 'undefined'
+                                      ? window.prompt(`Enter revocation reason for ${app.offerLetter.offerId}:`, 'Administrative revocation')
+                                      : 'Administrative revocation';
+                                  if (reason && reason.trim()) {
+                                    handleRevokeOfferLetter(app.offerLetter.offerId, reason);
+                                  }
+                                }}
+                                className="px-2.5 py-1 bg-red-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                              >
+                                Revoke Offer
+                              </button>
                             )}
                           </div>
                         </td>
@@ -408,7 +484,7 @@ export default function AdminPortal() {
             <form onSubmit={handleRevokeCertificate} className="space-y-4">
               <div>
                 <label className="block text-xs font-mono font-bold text-[#69665F] mb-1">
-                  Certificate ID (e.g. ALG-2026-XXXXX) *
+                  Credential or Offer ID (e.g. ALG-2026-XXXXX or ALG-OFR-2026-XXXXX) *
                 </label>
                 <input
                   type="text"

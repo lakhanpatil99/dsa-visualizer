@@ -77,6 +77,13 @@ export default function TermsPage() {
             issuance.
           </li>
           <li>
+            <strong>Optional Internship Offer Letter (₹59 fee):</strong> Following verified ₹99
+            registration payment and approval of your internship application, you may optionally
+            purchase and download a PDF Internship Offer Letter summarizing the accepted track,
+            remote internship terms, and dates. An Internship Offer Letter is not proof of
+            completion.
+          </li>
+          <li>
             <strong>Competitions Arena:</strong> Coding practice challenges granting Bronze (20
             solved), Silver (100 solved), and Gold (200 solved) achievement certificates.
           </li>
@@ -107,13 +114,15 @@ export default function TermsPage() {
       preview: 'Issuance criteria, public lookup, and grounds for revocation.',
       body: (
         <p>
-          Certificates are issued only after verifying completion criteria and payment status where
-          applicable. Each credential carries a unique ID verifiable publicly on{' '}
+          Certificates and Internship Offer Letters are issued only after verifying eligibility
+          criteria and payment status where applicable. Each credential carries a unique ID
+          verifiable publicly on{' '}
           <Link href="/certificates/verify" className="underline text-[#EF592A]">
             Verify a Certificate
           </Link>
-          . AlgoMania may revoke any certificate issued in error, obtained through plagiarism or
-          fraudulent details, or affected by a payment refund or chargeback.
+          . AlgoMania may revoke any certificate or Internship Offer Letter issued in error,
+          obtained through plagiarism or fraudulent details, or affected by a payment refund or
+          chargeback.
         </p>
       ),
     },

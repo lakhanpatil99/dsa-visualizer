@@ -7,6 +7,7 @@ import { useAuth } from '../../src/contexts/AuthContext';
 import { DEFAULT_INTERNSHIP_PROGRAMS } from '../../lib/internships/internshipData';
 import { getSampleInternshipCertificateData } from '../../lib/internships/projectDetails';
 import CertificatePreviewModal from '../../src/components/certificates/CertificatePreviewModal';
+import OfferLetterPreviewModal from '../../src/components/internships/OfferLetterPreviewModal';
 import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
 
 export default function InternshipsPortal() {
@@ -14,6 +15,7 @@ export default function InternshipsPortal() {
   const hidePurchasesInApp = useHidePurchasesInApp();
   const [programs, setPrograms] = useState(DEFAULT_INTERNSHIP_PROGRAMS);
   const [selectedDomain, setSelectedDomain] = useState('all');
+  const [offerPreviewOpen, setOfferPreviewOpen] = useState(false);
 
   // Sample Certificate Preview Modal
   const [sampleModal, setSampleModal] = useState({
@@ -175,10 +177,18 @@ export default function InternshipsPortal() {
                 {/* Fee & Duration Box */}
                 <div className="p-3.5 rounded-xl bg-[#FAF8F3] dark:bg-[#1A1916] border border-[#DED9CE] dark:border-[#383630] text-xs space-y-1.5">
                   {!hidePurchasesInApp && (
-                    <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
-                      <span>Registration Fee:</span>
-                      <span className="font-mono font-bold text-[#28533D] dark:text-[#88C49F]">₹99 One-Time</span>
-                    </div>
+                    <>
+                      <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
+                        <span>Registration Fee:</span>
+                        <span className="font-mono font-bold text-[#28533D] dark:text-[#88C49F]">₹99 One-Time</span>
+                      </div>
+                      <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
+                        <span>Optional Offer Letter:</span>
+                        <span className="font-mono font-bold text-[#24231F] dark:text-[#FFFDF8]">
+                          ₹59 (after ₹99 &amp; approval)
+                        </span>
+                      </div>
+                    </>
                   )}
                   <div className="flex justify-between items-center text-[#69665F] dark:text-[#8E8B83]">
                     <span>Durations:</span>
@@ -187,7 +197,7 @@ export default function InternshipsPortal() {
                   <div className="text-[11px] text-[#69665F] dark:text-[#8E8B83] pt-1 border-t border-[#DED9CE]/50">
                     {hidePurchasesInApp
                       ? 'Mentored sprint track with direct code reviews and completion certificate.'
-                      : 'Official certificate unlocked upon verified fee payment and mentor completion review.'}
+                      : 'Official certificate unlocked upon verified fee payment and mentor completion review. Optional Offer Letter unlocks after approval.'}
                   </div>
                 </div>
               </div>
@@ -206,13 +216,22 @@ export default function InternshipsPortal() {
                     Apply Now (₹99) →
                   </Link>
                 )}
-                <button
-                  type="button"
-                  onClick={() => openSamplePreview(program.domain)}
-                  className="px-3.5 py-2.5 text-xs font-semibold text-[#69665F] hover:text-[#EF592A] transition-colors whitespace-nowrap"
-                >
-                  Preview Cert ↗
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openSamplePreview(program.domain)}
+                    className="px-3 py-2.5 text-xs font-semibold text-[#69665F] hover:text-[#EF592A] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Preview Cert ↗
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOfferPreviewOpen(true)}
+                    className="px-3 py-2.5 text-xs font-semibold text-[#28533D] dark:text-[#88C49F] hover:underline transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Preview Offer ↗
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -323,6 +342,12 @@ export default function InternshipsPortal() {
         certificate={sampleModal.certificate}
         mode="SAMPLE"
         onClose={() => setSampleModal(prev => ({ ...prev, isOpen: false }))}
+      />
+
+      <OfferLetterPreviewModal
+        isOpen={offerPreviewOpen}
+        mode="sample"
+        onClose={() => setOfferPreviewOpen(false)}
       />
 
       <Footer />

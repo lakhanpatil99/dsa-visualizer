@@ -20,6 +20,11 @@ import {
   failDigitalProductFromWebhook,
   revokeOrderFromRefundWebhook,
 } from '../../../lib/payments/digitalProductService.js';
+import {
+  grantOfferFromWebhook,
+  revokeOfferFromRefund,
+} from '../../../lib/internships/offerLetterService.js';
+import { OFFER_LETTER_FEE_PAISE, OFFER_LETTER_ORDER_TYPE } from '../../../lib/internships/offerLetterConfig.js';
 
 // Disable Next.js body parsing to receive raw body for signature verification
 export const config = {
@@ -166,13 +171,39 @@ async function handler(req, res) {
     ) {
       const refundEntity = body.payload?.refund?.entity || {};
       const refundPaymentId = refundEntity.payment_id || razorpayPaymentId || null;
-      processingResult = await revokeOrderFromRefundWebhook({
-        razorpayOrderId,
-        razorpayPaymentId: refundPaymentId,
-        refundEntity,
-        eventId,
-        isConnected,
-      });
+      let refundedOrder = null;
+      if (isConnected) {
+        if (razorpayOrderId) {
+          refundedOrder = await PaymentOrder.findOne({ razorpayOrderId });
+        } else if (refundPaymentId) {
+          refundedOrder = await PaymentOrder.findOne({ razorpayPaymentId: refundPaymentId });
+        }
+      } else {
+        refundedOrder = razorpayOrderId
+          ? memoryStore.getPaymentOrderByRazorpayOrderId(razorpayOrderId)
+          : memoryStore
+              .getAllPaymentOrders()
+              .find((o) => refundPaymentId && o.razorpayPaymentId === refundPaymentId) || null;
+      }
+
+      if (refundedOrder?.orderType === OFFER_LETTER_ORDER_TYPE) {
+        const revokedOffer = await revokeOfferFromRefund({
+          order: refundedOrder,
+          razorpayOrderId,
+          razorpayPaymentId: refundPaymentId,
+          refundEntity,
+          isConnected,
+        });
+        processingResult = revokedOffer ? 'offer_letter_revoked' : 'offer_order_refunded';
+      } else {
+        processingResult = await revokeOrderFromRefundWebhook({
+          razorpayOrderId,
+          razorpayPaymentId: refundPaymentId,
+          refundEntity,
+          eventId,
+          isConnected,
+        });
+      }
     } else {
       processingResult = `ignored_event_type:${eventType}`;
     }
@@ -241,6 +272,16 @@ async function handlePaymentCaptured(razorpayOrderId, razorpayPaymentId, payment
     }
   }
 
+  // For offer letters, enforce canonical ₹59 amount & currency strictly
+  if (order.orderType === OFFER_LETTER_ORDER_TYPE) {
+    if (typeof paymentEntity?.amount === 'number' && paymentEntity.amount !== OFFER_LETTER_FEE_PAISE) {
+      return 'amount_mismatch';
+    }
+    if (paymentEntity?.currency && paymentEntity.currency !== 'INR') {
+      return 'currency_mismatch';
+    }
+  }
+
   // Atomic: only update if not already CAPTURED (never re-process)
   const capturedUpdates = {
     razorpayPaymentId,
@@ -273,12 +314,23 @@ async function handlePaymentCaptured(razorpayOrderId, razorpayPaymentId, payment
   if (!updated) {
     if (order.orderType === 'digital_product') {
       await grantDigitalProductFromWebhook({ order, paymentEntity, isConnected });
+    } else if (order.orderType === OFFER_LETTER_ORDER_TYPE) {
+      await grantOfferFromWebhook({ order, paymentId: razorpayPaymentId, paymentEntity, isConnected });
     }
     return 'already_captured';
   }
 
   if (order.orderType === 'digital_product') {
     return grantDigitalProductFromWebhook({ order: updated, paymentEntity, isConnected });
+  }
+
+  if (order.orderType === OFFER_LETTER_ORDER_TYPE) {
+    return grantOfferFromWebhook({
+      order: updated,
+      paymentId: razorpayPaymentId,
+      paymentEntity,
+      isConnected,
+    });
   }
 
   // Update internship application
@@ -328,10 +380,12 @@ async function handlePaymentFailed(razorpayOrderId, razorpayPaymentId, paymentEn
       }
     );
 
-    await InternshipApplication.findOneAndUpdate(
-      { applicationId: order.applicationId, paymentStatus: { $ne: 'PAID_VERIFIED' } },
-      { paymentStatus: 'FAILED' }
-    );
+    if (order.orderType !== OFFER_LETTER_ORDER_TYPE && order.orderType !== 'digital_product') {
+      await InternshipApplication.findOneAndUpdate(
+        { applicationId: order.applicationId, paymentStatus: { $ne: 'PAID_VERIFIED' } },
+        { paymentStatus: 'FAILED' }
+      );
+    }
   } else {
     const eventIds = order.webhookEventIds || [];
     if (!eventIds.includes(eventId)) eventIds.push(eventId);
@@ -339,14 +393,20 @@ async function handlePaymentFailed(razorpayOrderId, razorpayPaymentId, paymentEn
       ...failedUpdates,
       webhookEventIds: eventIds,
     });
-    const app = memoryStore.getApplication(order.applicationId);
-    if (app && app.paymentStatus !== 'PAID_VERIFIED') {
-      memoryStore.updateApplication(order.applicationId, { paymentStatus: 'FAILED' });
+    if (order.orderType !== OFFER_LETTER_ORDER_TYPE && order.orderType !== 'digital_product') {
+      const app = memoryStore.getApplication(order.applicationId);
+      if (app && app.paymentStatus !== 'PAID_VERIFIED') {
+        memoryStore.updateApplication(order.applicationId, { paymentStatus: 'FAILED' });
+      }
     }
   }
 
   if (order.orderType === 'digital_product') {
     return failDigitalProductFromWebhook({ order, isConnected });
+  }
+
+  if (order.orderType === OFFER_LETTER_ORDER_TYPE) {
+    return 'offer_payment_marked_failed';
   }
 
   return 'marked_failed';

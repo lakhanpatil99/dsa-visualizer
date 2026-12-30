@@ -19,6 +19,8 @@ import memoryStore from '../../../lib/memoryStore.js';
 import { paymentProvider } from '../../../lib/payments/PaymentProvider.js';
 import { INTERNSHIP_FEE_PAISE } from '../../../lib/payments/razorpayConfig.js';
 import { verifyDigitalProductPayment } from '../../../lib/payments/digitalProductService.js';
+import { verifyOfferLetterPayment } from '../../../lib/internships/offerLetterService.js';
+import { OFFER_LETTER_ORDER_TYPE } from '../../../lib/internships/offerLetterConfig.js';
 import { checkRateLimit, getRateLimitClientKey } from '../../../lib/rateLimit.js';
 
 async function handler(req, res) {
@@ -85,6 +87,18 @@ async function handler(req, res) {
 
   if (!paymentOrder) {
     return res.status(404).json({ success: false, message: 'Payment order not found.' });
+  }
+
+  // Offer letter verification path
+  if (paymentOrder.orderType === OFFER_LETTER_ORDER_TYPE) {
+    const result = await verifyOfferLetterPayment({
+      user,
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      isConnected,
+    });
+    return res.status(result.statusCode).json(result.body);
   }
 
   // Digital product verification path

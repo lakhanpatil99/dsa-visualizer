@@ -25,12 +25,12 @@ export default function RefundPolicyPage() {
       body: (
         <ul className="list-disc pl-5 space-y-2">
           <li>
-            <strong>Digital Products &amp; Live Webinars:</strong> If a network interruption or
-            double payment results in two captured payments for the exact same product or webinar on
-            your account, our payment verification system automatically detects the extra captured
-            payment and triggers a full refund through Razorpay. If a temporary gateway error
-            prevents automatic initiation, the record is flagged and refunded manually once you
-            write to us.
+            <strong>Digital Products, Live Webinars &amp; Optional Internship Offer Letters (₹59):</strong>{' '}
+            If a network interruption or double payment results in two captured payments for the exact
+            same product, webinar, or Internship Offer Letter on an application, our payment verification
+            system automatically detects the extra captured payment and triggers a full refund through
+            Razorpay. If a temporary gateway error prevents automatic initiation, the record is flagged
+            and refunded manually once you write to us.
           </li>
           <li>
             <strong>Mentored Internship Registration (₹99):</strong> Our checkout prevents creating
@@ -97,11 +97,15 @@ export default function RefundPolicyPage() {
             revokes webinar access and any associated participation certificate.
           </li>
           <li>
-            <strong>Rejected or Cancelled Internship Applications:</strong> If AlgoMania rejects
-            your internship application prior to mentoring/onboarding or cancels a programme track,
-            your ₹99 registration fee is eligible for a <strong>full refund</strong> processed
-            manually via email support. Once an application is approved and onboarding begins, the
-            registration fee is non-refundable unless required by law.
+            <strong>Rejected or Cancelled Internship Applications &amp; Internship Offer Letters:</strong>{' '}
+            If AlgoMania rejects your internship application prior to mentoring/onboarding or cancels
+            a programme track, your ₹99 registration fee is eligible for a <strong>full refund</strong>{' '}
+            processed manually via email support. Once an application is approved and onboarding
+            begins, the registration fee is non-refundable unless required by law. Once an optional
+            ₹59 Internship Offer Letter is unlocked and delivered, it is non-refundable except for
+            duplicate charges, paid-but-not-delivered technical non-delivery, cancellation or
+            rejection by AlgoMania, or where required by law. Refunding an Internship Offer Letter
+            immediately revokes it in the verification registry and disables PDF downloads.
           </li>
         </ul>
       ),

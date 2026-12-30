@@ -21,7 +21,7 @@ const PaymentRecordSchema = new mongoose.Schema({
   purpose: {
     type: String,
     required: true,
-    enum: ['internship_certificate', 'competition_certificate']
+    enum: ['internship_certificate', 'competition_certificate', 'internship_offer_letter']
   },
   referenceId: {
     type: String,
