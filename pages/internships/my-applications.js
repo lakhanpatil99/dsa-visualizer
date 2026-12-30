@@ -6,6 +6,7 @@ import Footer from '../../src/components/Footer';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { startVisibilityPolling } from '../../src/utils/visibilityPolling';
 import { APP_UNAVAILABLE_NOTICE, useHidePurchasesInApp } from '../../lib/platform/appShell';
+import OfferLetterSection from '../../src/components/internships/OfferLetterSection';
 
 export default function MyApplications() {
   const { user, isAuthenticated, getIdToken, loading: authLoading } = useAuth();
@@ -470,6 +471,22 @@ export default function MyApplications() {
                     ) : null}
                   </div>
                 </div>
+
+                {/* Optional Internship Offer Letter Section */}
+                <OfferLetterSection
+                  application={app}
+                  hidePurchasesInApp={hidePurchasesInApp}
+                  getAuthToken={getAuthToken}
+                  onOfferUpdated={(appId, nextOfferState) => {
+                    setApplications((prev) =>
+                      prev.map((item) =>
+                        item.applicationId === appId
+                          ? { ...item, offerLetterState: nextOfferState }
+                          : item
+                      )
+                    );
+                  }}
+                />
               </div>
             ))}
           </div>

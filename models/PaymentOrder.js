@@ -14,7 +14,7 @@ const PaymentOrderSchema = new mongoose.Schema(
     },
     orderType: {
       type: String,
-      enum: ['internship', 'digital_product'],
+      enum: ['internship', 'digital_product', 'internship_offer_letter'],
       default: 'internship',
       index: true,
     },
@@ -163,6 +163,32 @@ const PaymentOrderSchema = new mongoose.Schema(
 PaymentOrderSchema.index({ applicationId: 1, status: 1 });
 PaymentOrderSchema.index({ firebaseUid: 1, applicationId: 1 });
 PaymentOrderSchema.index({ firebaseUid: 1, productId: 1, status: 1 });
+
+// Partial unique indexes for optional Internship Offer Letter orders:
+// enforce at most one active order and one captured payment per applicationId.
+PaymentOrderSchema.index(
+  { applicationId: 1, orderType: 1 },
+  {
+    name: 'offer_letter_one_active_order_per_app',
+    unique: true,
+    partialFilterExpression: {
+      orderType: 'internship_offer_letter',
+      status: { $in: ['CREATED', 'PENDING', 'AUTHORIZED'] },
+    },
+  }
+);
+
+PaymentOrderSchema.index(
+  { applicationId: 1, orderType: 1 },
+  {
+    name: 'offer_letter_one_paid_order_per_app',
+    unique: true,
+    partialFilterExpression: {
+      orderType: 'internship_offer_letter',
+      status: { $in: ['CAPTURED', 'PAID_VERIFIED'] },
+    },
+  }
+);
 
 export default mongoose.models.PaymentOrder ||
   mongoose.model('PaymentOrder', PaymentOrderSchema);

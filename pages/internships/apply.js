@@ -1268,6 +1268,10 @@ export default function InternshipApplicationWizard() {
                   <span className="text-[#24231F] dark:text-[#FFFDF8]">Internship Registration Fee:</span>
                   <span className="font-mono text-[#28533D] dark:text-[#88C49F] text-base">₹99.00</span>
                 </div>
+                <div className="flex items-center justify-between text-xs text-[#69665F] dark:text-[#A09D95]">
+                  <span>Optional Internship Offer Letter (after ₹99 payment &amp; approval):</span>
+                  <span className="font-mono font-bold text-[#24231F] dark:text-[#FFFDF8]">₹59.00 (Optional)</span>
+                </div>
                 <div className="text-[11px] text-[#69665F] dark:text-[#8E8B83] leading-relaxed">
                   Currency: INR | Payment Gateway: Razorpay Standard Web Checkout.
                   <br />
@@ -1362,6 +1366,10 @@ export default function InternshipApplicationWizard() {
                 <div className="bg-[#FAF8F3] dark:bg-[#1C1B18] px-4 py-3 flex justify-between items-center font-bold">
                   <span className="text-[#24231F] dark:text-[#FFFDF8]">Total Payable Amount:</span>
                   <span className="font-mono text-base text-[#28533D] dark:text-[#88C49F]">₹99.00 INR</span>
+                </div>
+                <div className="px-4 py-2.5 bg-[#FFFDF8] dark:bg-[#24231F] border-t border-[#DED9CE] dark:border-[#383630] text-[11px] text-[#69665F] dark:text-[#A09D95]">
+                  Optional Internship Offer Letter: <strong className="text-[#24231F] dark:text-[#FFFDF8]">₹59.00</strong>{' '}
+                  (available separately after your ₹99 registration is verified and your application is approved).
                 </div>
               </div>
 

@@ -13,7 +13,7 @@ export const VERIFIED_TICK_PATHS = Object.freeze({
 
 export function resolveVerifiedTickShape(type) {
   const raw = typeof type === 'string' ? type.trim().toLowerCase() : '';
-  if (raw === 'internship' || raw.includes('intern')) {
+  if (raw === 'internship' || raw.includes('intern') || raw === 'offer_letter') {
     return { kind: 'internship', path: VERIFIED_TICK_PATHS.internship };
   }
   if (raw === 'webinar' || raw.includes('webinar')) {

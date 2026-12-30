@@ -187,6 +187,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
   const langAcc = parseLanguageAcceptance(certificate?.competitionDetails?.languageAcceptanceLine);
   const hasTechStack =
     Array.isArray(certificate?.projectDetails?.techStack) && certificate.projectDetails.techStack.length > 0;
+  const isOfferLetter = certificate?.type === 'offer_letter';
   const issuedByText = [certificate?.founderTitle || 'Founder & CEO', 'AlgoMania'].filter(Boolean).join(', ');
 
   return (
@@ -205,7 +206,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
             AlgoMania · Credential Registry
           </div>
           <h1 className="mt-3 text-3xl sm:text-[42px] font-serif font-bold leading-[1.1] text-[#1c1712] dark:text-[#f6efe3]">
-            Certificate verification
+            {isOfferLetter ? 'Offer letter verification' : 'Certificate verification'}
           </h1>
           <p className="mt-1.5 text-sm sm:text-[15px] text-[#5c544b] dark:text-[#a4b3aa]">
             An independently accessible record of an AlgoMania credential.
@@ -311,8 +312,8 @@ export default function CertificateVerificationPage({ certificateId, verificatio
 
               <Detail
                 label="Credential type"
-                value={certificate.type?.replace(/_/g, ' ').toUpperCase()}
-                isMono={true}
+                value={isOfferLetter ? 'Offer letter' : certificate.type?.replace(/_/g, ' ').toUpperCase()}
+                isMono={!isOfferLetter}
               />
 
               {(formatDate(certificate.issueDate) || issuedByText) && (
@@ -335,12 +336,12 @@ export default function CertificateVerificationPage({ certificateId, verificatio
               )}
 
               <Detail
-                label="Program / domain"
+                label={isOfferLetter ? 'Internship role' : 'Program / domain'}
                 value={certificate.domain || (certificate.tier ? `${certificate.tier} competition tier` : null)}
               />
               <Detail label="Duration" value={certificate.duration} />
-              <Detail label="Program start" value={formatDate(certificate.startDate)} />
-              <Detail label="Completion date" value={formatDate(certificate.endDate)} />
+              <Detail label={isOfferLetter ? 'Offer period start' : 'Program start'} value={formatDate(certificate.startDate)} />
+              <Detail label={isOfferLetter ? 'Offer period end' : 'Completion date'} value={formatDate(certificate.endDate)} />
 
               {/* Competition Analytics Tiles */}
               {diffCounts ? (
@@ -479,7 +480,7 @@ export default function CertificateVerificationPage({ certificateId, verificatio
                   Registry status
                 </p>
                 <h2 className="text-xl sm:text-2xl font-bold text-red-900 dark:text-red-100">
-                  Certificate revoked
+                  {isOfferLetter ? 'Offer letter revoked' : 'Certificate revoked'}
                 </h2>
               </div>
             </div>

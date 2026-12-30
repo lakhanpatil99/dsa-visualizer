@@ -173,13 +173,13 @@ export default function PrivacyPolicyPage() {
         <>
           <p>
             On our website (<code>www.algomania.in</code>), INR payments for digital playbooks,
-            trackers, live webinars, and mentored internship registrations are processed securely by{' '}
-            <strong>Razorpay</strong>.
+            trackers, live webinars, mentored internship registrations, and optional Internship
+            Offer Letters are processed securely by <strong>Razorpay</strong>.
           </p>
           <p>
             Inside the official AlgoMania Android app, all Razorpay checkouts and new purchases are
-            disabled. Signed-in users can view items and certificates already unlocked on their
-            account.
+            disabled. Signed-in users can view items, certificates, and Internship Offer Letters
+            already unlocked on their account.
           </p>
         </>
       ),
@@ -190,12 +190,13 @@ export default function PrivacyPolicyPage() {
       preview: 'Information visible to anyone checking an issued Credential ID.',
       body: (
         <p>
-          Every earned internship, coding milestone, or webinar certificate carries a unique
-          Credential ID and verification link. Any visitor or employer opening that verification link
-          or scanning the certificate QR code can see whether the credential is valid or revoked,
-          along with the recipient&apos;s name, certificate title, track or tier, issue date, and
-          completion summary. Candidate phone numbers, email addresses, and payment records are never
-          displayed on public verification pages.
+          Every earned internship, coding milestone, or webinar certificate—as well as any issued
+          Internship Offer Letter—carries a unique ID and verification link. Any visitor or
+          employer opening that verification link or scanning the QR code can see whether the record
+          is valid or revoked, along with the recipient&apos;s name, credential or offer role/title,
+          track or duration, and issue date. Candidate phone numbers, email addresses, college
+          details (for offer letters), and payment records are never displayed on public
+          verification pages.
         </p>
       ),
     },
@@ -301,11 +302,13 @@ export default function PrivacyPolicyPage() {
               </tr>
               <tr>
                 <td className="py-3 pr-4 align-top font-medium">
-                  Issued Certificates
+                  Issued Certificates &amp; Internship Offer Letters
                 </td>
                 <td className="py-3 align-top">
-                  Retained in the verification registry so earned credentials remain verifiable
-                  unless revoked or removed upon verified email request.
+                  Retained in the verification registry so earned certificates and issued Internship
+                  Offer Letters remain verifiable unless revoked or removed upon verified email
+                  request. Related order and payment references are retained as required by tax and
+                  accounting laws.
                 </td>
               </tr>
             </tbody>

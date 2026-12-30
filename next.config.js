@@ -10,6 +10,12 @@ const nextConfig = {
       '/api/system-design-notes/download': ['./private-assets/**/*'],
       '/api/certificates/download/[id]': ['./public/brand/algomania-logo.png'],
       '/api/webinars/certificate/claim': ['./public/brand/algomania-logo.png'],
+      '/api/internships/offer/download/[applicationId]': [
+        './lib/internships/offer-assets/**/*',
+        './public/brand/algomania-logo.png',
+        './public/om_dandagvhalsignature.png',
+        './public/LakhansingSignature.png',
+      ],
     },
   },
   reactStrictMode: true,
